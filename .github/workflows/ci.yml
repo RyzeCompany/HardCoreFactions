@@ -17,6 +17,8 @@ jobs:
           coverage: none
       - name: Sintaxis PHP
         run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Pruebas del resolvedor de rangos
+        run: php tests/RankPermissionResolverTest.php
       - name: Validar JSON y YAML
         run: |
           php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'

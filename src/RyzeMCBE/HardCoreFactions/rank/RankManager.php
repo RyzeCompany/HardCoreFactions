@@ -245,50 +245,15 @@ final class RankManager{
         $this->refreshByName($name);
     }
 
-    /** @param array<string, bool> $visited
-     *  @param array<string, bool> $stack
-     *  @return array<string, bool>
-     */
-    private function inheritedPermissions(string $rank, array &$visited, array &$stack) : array{
-        if(isset($stack[$rank])){
-            throw new DomainException("Herencia circular de rangos: " . $rank);
-        }
-        if(isset($visited[$rank])){
-            return [];
-        }
-        $stack[$rank] = true;
-        $result = [];
-        $data = $this->rankData($rank);
-        foreach($data["inherits"] ?? [] as $parent){
-            if(!is_string($parent) || !$this->hasRank($parent)){
-                continue;
-            }
-            $result = array_replace($result, $this->inheritedPermissions($parent, $visited, $stack));
-        }
-        foreach($data["permissions"] ?? [] as $node => $value){
-            if(is_string($node) && is_bool($value)){
-                $result[$node] = $value;
-            }
-        }
-        unset($stack[$rank]);
-        $visited[$rank] = true;
-        return $result;
-    }
-
     /** @return array<string, bool> */
     private function effectivePermissions(string $name) : array{
-        $visited = [];
-        $stack = [];
-        $permissions = $this->inheritedPermissions($this->getRank($name), $visited, $stack);
-        $individual = $this->profile($name)["permissions"] ?? [];
-        if(is_array($individual)){
-            foreach($individual as $node => $value){
-                if(is_string($node) && is_bool($value)){
-                    $permissions[$node] = $value;
-                }
-            }
-        }
-        return $permissions;
+        $profile = $this->profile($name);
+        $individual = $profile["permissions"] ?? [];
+        return RankPermissionResolver::resolve(
+            $this->ranks->getAll(),
+            $this->getRank($name),
+            is_array($individual) ? $individual : []
+        );
     }
 
     public function attach(Player $player) : void{
