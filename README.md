@@ -30,7 +30,7 @@ La configuración inicial está en resources/ranks.yml. Los datos de jugadores s
 - No hay API de migración/importación de PurePerms ni comandos de herencia dinámica.
 - El modo multiversión de RyzeMP no se modifica.
 - Hay CI sintáctica, pruebas aisladas del resolvedor y empaquetado PHAR, pero todavía faltan pruebas funcionales dentro de RyzeMP.
-- La subida de PHAR a GitHub Actions queda desactivada por defecto: la organización alcanzó la cuota de almacenamiento de artefactos. Cuando se libere, definir la variable de repositorio HCF_UPLOAD_ARTIFACTS=true para activarla.
+- GitHub Actions genera `HardCoreFactions.phar` y lo publica en el artefacto `HardCoreFactions-dev` de los eventos push, con retención de 7 días.
 - Los permisos explícitos se asignan como nodos; no se expande el comodín '*' automáticamente.
 - Los jugadores offline sin identidad registrada quedan pendientes por nombre hasta su primera conexión.
 
