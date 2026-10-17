@@ -23,3 +23,11 @@ jobs:
         run: |
           php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'
           php -r 'foreach (["plugin.yml", "resources/ranks.yml"] as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
+      - name: Empaquetar PHAR para pruebas
+        run: php -dphar.readonly=0 scripts/build-phar.php
+      - name: Publicar artefacto de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: HardCoreFactions-dev
+          path: build/HardCoreFactions.phar
+          if-no-files-found: error

@@ -29,7 +29,7 @@ La configuración inicial está en resources/ranks.yml. Los datos de jugadores s
 - No hay integración de prefijos en el chat ni scoreboard.
 - No hay API de migración/importación de PurePerms ni comandos de herencia dinámica.
 - El modo multiversión de RyzeMP no se modifica.
-- Solo hay CI sintáctica; faltan test de servidor, pruebas funcionales y empaquetado PHAR.
+- Hay CI sintáctica, pruebas aisladas del resolvedor y empaquetado PHAR, pero todavía faltan pruebas funcionales dentro de RyzeMP.
 - Los permisos explícitos se asignan como nodos; no se expande el comodín '*' automáticamente.
 - Los jugadores offline sin identidad registrada quedan pendientes por nombre hasta su primera conexión.
 
@@ -45,4 +45,4 @@ No se deben incluir dependencias vendor, claves o bases de datos en Git.
 2. Completar paridad funcional del sistema de rangos inspirado en PurePerms.
 3. Factions + claims + DTR + raidable.
 4. Combate, clases HCF, kits, eventos, crates y scoreboard.
-5. Validaciones, perfiles de rendimiento, compilación PHAR y release.
+5. Validaciones completas, perfiles de rendimiento y release.
