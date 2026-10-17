@@ -21,6 +21,8 @@ use pocketmine\utils\Config;
 use RyzeMCBE\HardCoreFactions\claim\ClaimManager;
 use RyzeMCBE\HardCoreFactions\claim\TerritoryListener;
 use RyzeMCBE\HardCoreFactions\claim\TerritoryCommandHandler;
+use RyzeMCBE\HardCoreFactions\claim\SubclaimManager;
+use RyzeMCBE\HardCoreFactions\claim\SubclaimListener;
 
 final class HardCoreFactions extends PluginBase{
 
@@ -32,6 +34,7 @@ final class HardCoreFactions extends PluginBase{
     private bool $ready = false;
     private bool $stopping = false;
     private ClaimManager $claimManager;
+    private SubclaimManager $subclaimManager;
     private Messages $messages;
     private TerritoryCommandHandler $territoryCommands;
 
@@ -39,6 +42,7 @@ final class HardCoreFactions extends PluginBase{
         $this->stopping = false;
         $this->messages = new Messages($this);
         $this->getServer()->getPluginManager()->registerEvents(new TerritoryListener($this), $this);
+        $this->getServer()->getPluginManager()->registerEvents(new SubclaimListener($this), $this);
         $this->storage = new StateStore(new LibasynqlExecutor($this), $this->storageError(...));
         $this->storage->open(function() : void{
             try{
@@ -54,6 +58,7 @@ final class HardCoreFactions extends PluginBase{
         $settings = new Config($this->getDataFolder() . "hcf.yml", Config::YAML);
         $this->claimManager = new ClaimManager($this->factionManager, $this->getServer(), $this->messages,
             (string) $settings->get("end-world", "End"), (bool) $settings->get("spread-water", true));
+        $this->subclaimManager = new SubclaimManager($this->factionManager);
         $this->territoryCommands = new TerritoryCommandHandler($this->factionManager, $this->claimManager, $this->getServer(), $this->messages);
         $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages);
         $this->rankManager = new RankManager($this, $this->storage);
@@ -119,6 +124,7 @@ final class HardCoreFactions extends PluginBase{
     }
 
     public function isReady() : bool{return $this->ready && isset($this->storage) && $this->storage->isReady();}
+    public function getSubclaimManager() : SubclaimManager{return $this->subclaimManager;}
     public function getClaimManager() : ClaimManager{return $this->claimManager;}
     public function getMessages() : Messages{return $this->messages;}
 

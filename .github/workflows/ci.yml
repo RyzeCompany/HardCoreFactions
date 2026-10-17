@@ -32,6 +32,10 @@ jobs:
         run: php tests/TerritoryStateTest.php
       - name: Flujo administrativo independiente
         run: php tests/AdministrativeClaimTest.php
+      - name: Mapas, subclaims y Nether_Spawn
+        run: |
+          php tests/MapSubclaimStateTest.php
+          php tests/MapSubclaimFlowTest.php
       - name: Validar JSON y YAML
         run: |
           php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'
@@ -44,7 +48,7 @@ jobs:
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta4
+          name: HardCoreFactions-beta5
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7

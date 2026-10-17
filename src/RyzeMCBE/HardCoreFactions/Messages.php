@@ -12,7 +12,11 @@ final class Messages{
 
     public function __construct(PluginBase $plugin){
         $plugin->saveResource("messages.yml");
-        $this->messages = (new Config($plugin->getDataFolder() . "messages.yml", Config::YAML))->getAll();
+        $stream = $plugin->getResource("messages.yml");
+        if($stream === null){throw new \RuntimeException("Faltan los mensajes del nucleo.");}
+        try{$defaults = yaml_parse(stream_get_contents($stream));}finally{fclose($stream);}
+        $configured = (new Config($plugin->getDataFolder() . "messages.yml", Config::YAML))->getAll();
+        $this->messages = array_replace(is_array($defaults) ? $defaults : [], $configured);
     }
 
     public function get(string $key, array $parameters = []) : string{

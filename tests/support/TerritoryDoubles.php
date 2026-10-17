@@ -22,6 +22,7 @@ namespace pocketmine\utils{
 namespace pocketmine\plugin{
     class PluginBase{
         public function __construct(private string $folder){}
+        public function getResource(string $name){return fopen(__DIR__ . "/../../resources/" . $name, "rb");}
         public function getDataFolder() : string{return $this->folder . "/";}
         public function saveResource(string $name) : void{
             if(!is_file($this->getDataFolder() . $name)){copy(__DIR__ . "/../../resources/" . $name, $this->getDataFolder() . $name);}
@@ -31,12 +32,25 @@ namespace pocketmine\plugin{
 namespace pocketmine\math{
     class Vector3{
         public function __construct(public int $x, public int $y, public int $z){}
+        public function getFloorX() : int{return $this->x;}
+        public function getFloorY() : int{return $this->y;}
+        public function getFloorZ() : int{return $this->z;}
     }
 }
 namespace pocketmine\world{
     use pocketmine\math\Vector3;
     class World{
         public array $restored = [];
+        public array $tiles = [];
+        public array $blocks = [];
+        public array $unloadedChunks = [];
+        public function isChunkLoaded(int $x, int $z) : bool{return !isset($this->unloadedChunks[$x . ":" . $z]);}
+        public function getMinY() : int{return -64;}
+        public function isInWorld(int $x, int $y, int $z) : bool{return $y >= -64 && $y < 320;}
+        public function getTile(Vector3 $p) : ?object{return $this->tiles[$p->x . ":" . $p->y . ":" . $p->z] ?? null;}
+        public function getBlockAt(int $x, int $y, int $z) : object{
+            return $this->blocks[$x . ":" . $y . ":" . $z] ?? new \pocketmine\block\Block(new Position($x, $y, $z, $this));
+        }
         public function __construct(private string $name){}
         public function getFolderName() : string{return $this->name;}
         public function getMaxY() : int{return 320;}
@@ -105,6 +119,8 @@ namespace pocketmine\player{
     use pocketmine\world\World;
     class Player implements CommandSender{
         public array $messages = [];
+        public int $x = 500, $y = 64, $z = 500;
+        public function getPosition() : \pocketmine\world\Position{return new \pocketmine\world\Position($this->x, $this->y, $this->z, $this->world);}
         public bool $permission = false;
         private TestInventory $inventory;
         private TestInventory $cursor;

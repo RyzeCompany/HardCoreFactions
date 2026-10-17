@@ -36,6 +36,8 @@ use pocketmine\event\player\PlayerDropItemEvent;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\event\player\PlayerQuitEvent;
+use pocketmine\event\player\PlayerMoveEvent;
+use pocketmine\event\player\PlayerPostChunkSendEvent;
 use pocketmine\inventory\Inventory;
 use pocketmine\inventory\transaction\action\SlotChangeAction;
 use pocketmine\item\Bucket;
@@ -75,7 +77,7 @@ final class TerritoryListener implements Listener{
             return;
         }
         foreach($event->getBlock()->getAffectedBlocks() as $block){
-            if(!$this->allowed($player, $block->getPosition())){$event->cancel(); return;}
+            if(!$this->allowed($player, $block->getPosition()) || !$this->core->getSubclaimManager()->canModify($player, $block->getPosition())){$event->cancel(); return;}
         }
     }
 
@@ -84,7 +86,7 @@ final class TerritoryListener implements Listener{
         if(!$this->core->isReady()){$event->cancel(); return;}
         foreach($event->getTransaction()->getBlocks() as [$x, $y, $z, $block]){
             $p = new Position($x, $y, $z, $event->getBlockAgainst()->getPosition()->getWorld());
-            if(!$this->allowed($event->getPlayer(), $p)){$event->cancel(); return;}
+            if(!$this->allowed($event->getPlayer(), $p) || !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $p)){$event->cancel(); return;}
         }
     }
 
@@ -105,6 +107,9 @@ final class TerritoryListener implements Listener{
         $block = $event->getBlock();
         $item = $event->getItem();
         $p = $block->getPosition();
+        if(!$this->core->getSubclaimManager()->canAccess($player, $p)){
+            $event->cancel(); $this->core->getClaimManager()->deny($player, $p); return;
+        }
         $container = $p->getWorld()->getTile($p) instanceof Container;
         if($block instanceof Door || $block instanceof Trapdoor || $block instanceof FenceGate || $block instanceof Fence ||
             $block instanceof ItemFrame || $container || $item instanceof Bucket || $item instanceof Hoe || $item instanceof Shovel ||
@@ -116,11 +121,14 @@ final class TerritoryListener implements Listener{
     public function onEmpty(PlayerBucketEmptyEvent $event) : void{
         $clicked = $event->getBlockClicked();
         $destination = $clicked->getSide($event->getBlockFace())->getPosition();
-        if(!$this->allowed($event->getPlayer(), $clicked->getPosition()) || !$this->allowed($event->getPlayer(), $destination)){$event->cancel();}
+        if(!$this->allowed($event->getPlayer(), $clicked->getPosition()) || !$this->allowed($event->getPlayer(), $destination) ||
+            !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $clicked->getPosition()) ||
+            !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $destination)){$event->cancel();}
     }
 
     public function onFill(PlayerBucketFillEvent $event) : void{
-        if(!$this->allowed($event->getPlayer(), $event->getBlockClicked()->getPosition())){$event->cancel();}
+        if(!$this->allowed($event->getPlayer(), $event->getBlockClicked()->getPosition()) ||
+            !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $event->getBlockClicked()->getPosition())){$event->cancel();}
     }
 
     /** @priority LOWEST */
@@ -145,7 +153,7 @@ final class TerritoryListener implements Listener{
 
     public function onOpen(InventoryOpenEvent $event) : void{
         foreach($this->inventoryPositions($event->getInventory()) as $p){
-            if(!$this->allowed($event->getPlayer(), $p)){$event->cancel(); return;}
+            if(!$this->allowed($event->getPlayer(), $p) || !$this->core->getSubclaimManager()->canAccess($event->getPlayer(), $p)){$event->cancel(); return;}
         }
     }
 
@@ -157,7 +165,7 @@ final class TerritoryListener implements Listener{
             }
             if($action instanceof SlotChangeAction){
                 foreach($this->inventoryPositions($action->getInventory()) as $p){
-                    if(!$this->allowed($transaction->getSource(), $p)){$event->cancel(); return;}
+                    if(!$this->allowed($transaction->getSource(), $p) || !$this->core->getSubclaimManager()->canAccess($transaction->getSource(), $p)){$event->cancel(); return;}
                 }
             }
         }
@@ -170,6 +178,7 @@ final class TerritoryListener implements Listener{
         $origin = $state->regionAt($hopper->getWorld()->getFolderName(), $hopper->getFloorX(), $hopper->getFloorZ());
         foreach([$event->getSourceInventory(), $event->getDestinationInventory()] as $inventory){
             foreach($this->inventoryPositions($inventory) as $p){
+                if(!$this->core->getSubclaimManager()->canAccess(null, $p)){$event->cancel(); return;}
                 $region = $state->regionAt($p->getWorld()->getFolderName(), $p->getFloorX(), $p->getFloorZ());
                 if(($origin["id"] ?? null) !== ($region["id"] ?? null) && !$this->core->getClaimManager()->canBuild(null, $p)){
                     $event->cancel(); return;
@@ -191,7 +200,8 @@ final class TerritoryListener implements Listener{
 
     private function vulnerableBlocks(array $blocks) : array{
         if(!$this->core->isReady()){return [];}
-        return array_values(array_filter($blocks, fn(Block $b) : bool => $this->core->getClaimManager()->canBuild(null, $b->getPosition())));
+        return array_values(array_filter($blocks, fn(Block $b) : bool => $this->core->getClaimManager()->canBuild(null, $b->getPosition()) &&
+            $this->core->getSubclaimManager()->canModify(null, $b->getPosition())));
     }
 
     public function onEntityExplosion(EntityExplodeEvent $event) : void{
@@ -205,11 +215,13 @@ final class TerritoryListener implements Listener{
     }
 
     public function onBurn(BlockBurnEvent $event) : void{
-        if(!$this->core->isReady() || !$this->core->getClaimManager()->canBuild(null, $event->getBlock()->getPosition())){$event->cancel();}
+        if(!$this->core->isReady() || (!$this->core->getClaimManager()->canBuild(null, $event->getBlock()->getPosition()) ||
+            !$this->core->getSubclaimManager()->canModify(null, $event->getBlock()->getPosition()))){$event->cancel();}
     }
 
     public function onSpread(BlockSpreadEvent $event) : void{
-        if(!$this->core->isReady() || !$this->core->getClaimManager()->allowsSpread($event->getBlock()->getPosition())){$event->cancel();}
+        if(!$this->core->isReady() || (!$this->core->getClaimManager()->allowsSpread($event->getBlock()->getPosition()) ||
+            !$this->core->getSubclaimManager()->canModify(null, $event->getBlock()->getPosition()))){$event->cancel();}
     }
 
     public function onTrample(EntityTrampleFarmlandEvent $event) : void{
@@ -228,6 +240,14 @@ final class TerritoryListener implements Listener{
     public function onDeath(PlayerDeathEvent $event) : void{
         $event->setDrops(array_values(array_filter($event->getDrops(), static fn(Item $item) : bool => !ClaimManager::isTool($item))));
         if($this->core->isReady()){$this->core->getClaimManager()->clear($event->getPlayer());}
+    }
+
+    public function onMove(PlayerMoveEvent $event) : void{
+        if($this->core->isReady()){$this->core->getClaimManager()->reconcileMap($event->getPlayer());}
+    }
+
+    public function onChunkSent(PlayerPostChunkSendEvent $event) : void{
+        if($this->core->isReady()){$this->core->getClaimManager()->resendMarkers($event->getPlayer(), $event->getChunkX(), $event->getChunkZ());}
     }
 
     public function onTeleport(EntityTeleportEvent $event) : void{

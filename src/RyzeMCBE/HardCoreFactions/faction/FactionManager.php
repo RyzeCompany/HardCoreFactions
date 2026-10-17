@@ -19,13 +19,15 @@ final class FactionManager{
         $settings = new Config($plugin->getDataFolder() . "hcf.yml", Config::YAML);
         $this->state = new FactionState(
             ["factions" => $storage->collection("factions"), "users" => $storage->collection("users"),
-                "invites" => $storage->collection("invites"), "system-claims" => $storage->collection("system-claims")],
+                "invites" => $storage->collection("invites"), "system-claims" => $storage->collection("system-claims"),
+                "subclaims" => $storage->collection("subclaims")],
             (int) $settings->get("dtr-recovery-seconds", 1800),
             (float) $settings->get("dtr-loss-on-death", 1),
             (float) $settings->get("minimum-dtr", -1),
             (float) $settings->get("dtr-per-member", 1),
             (float) $settings->get("maximum-faction-dtr", 5)
         );
+        $this->flush();
     }
 
     public static function uuid(Player $player) : string{

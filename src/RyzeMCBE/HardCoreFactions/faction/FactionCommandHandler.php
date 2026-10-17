@@ -63,6 +63,10 @@ final class FactionCommandHandler{
             }
             $uuid = FactionManager::uuid($sender);
             switch($sub){
+                case "map":
+                    if($args !== []){throw new DomainException("Uso: /f map");}
+                    $this->claims->toggleMap($sender);
+                    break;
                 case "claim":
                     if($args !== []){throw new DomainException("Uso: /f claim");}
                     $this->claims->start($sender);
@@ -146,13 +150,14 @@ final class FactionCommandHandler{
                     self::reply($sender, "§aCambio aplicado a §f" . $name);
                     break;
                 default:
-                    self::reply($sender, "§eComandos: §f/f create, invite, invites, accept, join, deny, info, list, leave, kick, promote, demote, disband, claim, unclaim, deposit, withdraw");
+                    self::reply($sender, "§eComandos: §f/f create, invite, invites, accept, join, deny, info, list, leave, kick, promote, demote, disband, claim, unclaim, map, deposit, withdraw");
             }
         }catch(DomainException $e){
             $sender->sendMessage($this->messages->get($e->getMessage(),
                 ["money" => $sender instanceof Player ? $state->balance(FactionManager::uuid($sender)) : 0]));
         }finally{
             $this->manager->flush();
+            $this->claims->reconcileMaps();
         }
         return true;
     }

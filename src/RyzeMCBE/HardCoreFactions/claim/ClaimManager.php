@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\claim;
 
 use DomainException;
-use pocketmine\block\VanillaBlocks;
 use pocketmine\item\Item;
 use pocketmine\item\VanillaItems;
 use pocketmine\math\Vector3;
-use pocketmine\network\mcpe\protocol\types\BlockPosition;
-use pocketmine\network\mcpe\protocol\UpdateBlockPacket;
 use pocketmine\player\Player;
 use pocketmine\Server;
 use pocketmine\world\Position;
@@ -23,9 +20,11 @@ final class ClaimManager{
     private array $sessions = [];
     private array $god = [];
     private array $lastDenial = [];
+    private array $maps = [];
+    private ClientMarkers $markers;
 
     public function __construct(private FactionManager $factions, private Server $server,
-        private Messages $messages, private string $endWorld = "End", private bool $spreadWater = true){}
+        private Messages $messages, private string $endWorld = "End", private bool $spreadWater = true){$this->markers = new ClientMarkers();}
 
     public function isGod(Player $player) : bool{
         return $this->server->isOp($player->getName()) && isset($this->god[FactionManager::uuid($player)]);
@@ -64,7 +63,7 @@ final class ClaimManager{
         if(!$player->getInventory()->canAddItem($tool)){throw new DomainException("Necesitas un espacio libre en el inventario.");}
         $player->getInventory()->addItem($tool);
         $this->sessions[FactionManager::uuid($player)] = ["administrative" => $administrative,
-            "faction" => $faction, "world" => $player->getWorld(), "points" => [], "markers" => []];
+            "faction" => $faction, "world" => $player->getWorld(), "points" => []];
         $player->sendMessage($this->messages->get("faction_claim_zone_help"));
     }
 
@@ -121,7 +120,7 @@ final class ClaimManager{
         $this->requirePoints($session);
         $this->factions->state()->administrativeClaim($name, $session["points"][1], $session["points"][2], $this->isGod($player));
         $this->factions->flush();
-        $this->clear($player);
+        $this->finishSelection($player);
         $player->sendMessage($this->messages->get("faction_zone_accept"));
     }
 
@@ -133,7 +132,7 @@ final class ClaimManager{
         if(!$this->active($player) || !in_array($text, ["accept", "cancel"], true)){return false;}
         try{
             if($text === "cancel"){
-                $this->clear($player);
+                $this->finishSelection($player);
                 $player->sendMessage($this->messages->get("faction_zone_cancel"));
             }else{
                 $session = $this->validateSession($player);
@@ -141,7 +140,7 @@ final class ClaimManager{
                 if($session["administrative"]){throw new DomainException("Confirma con /opclaim <nombre>.");}
                 $this->factions->state()->claim(FactionManager::uuid($player), $session["points"][1], $session["points"][2], $this->isGod($player));
                 $this->factions->flush();
-                $this->clear($player);
+                $this->finishSelection($player);
                 $player->sendMessage($this->messages->get("faction_zone_accept"));
             }
         }catch(DomainException $e){$player->sendMessage($this->messages->get($e->getMessage()));}
@@ -149,32 +148,61 @@ final class ClaimManager{
     }
 
     private function showMarkers(Player $player) : void{
-        $id = FactionManager::uuid($player);
-        $session = $this->sessions[$id];
-        $network = $player->getNetworkSession();
-        $networkId = $network->getTypeConverter()->getBlockTranslator()->internalIdToNetworkId(VanillaBlocks::GLASS()->getStateId());
-        $markers = [];
-        foreach($session["points"] as $p){
-            for($y = $p["y"] + 1; $y <= min($p["y"] + 20, $session["world"]->getMaxY() - 1); ++$y){
-                $position = new Vector3($p["x"], $y, $p["z"]);
-                $markers[] = $position;
-                $network->sendDataPacket(UpdateBlockPacket::create(BlockPosition::fromVector3($position), $networkId,
-                    UpdateBlockPacket::FLAG_NETWORK, UpdateBlockPacket::DATA_LAYER_NORMAL));
+        $session = $this->sessions[FactionManager::uuid($player)];
+        $positions = [];
+        foreach($session["points"] as $point){
+            for($y = $point["y"] + 1; $y < min($point["y"] + 21, $session["world"]->getMaxY()); ++$y){
+                $positions[] = new Vector3($point["x"], $y, $point["z"]);
             }
         }
-        $this->sessions[$id]["markers"] = $markers;
+        $this->markers->set($player, "selection", $session["world"], $positions);
     }
 
     private function restoreMarkers(Player $player) : void{
-        $id = FactionManager::uuid($player);
-        $session = $this->sessions[$id] ?? null;
-        if($session !== null && $player->isConnected() && $session["world"] === $player->getWorld()){
-            $network = $player->getNetworkSession();
-            foreach($session["world"]->createBlockUpdatePackets($network->getTypeConverter(), $session["markers"]) as $packet){
-                $network->sendDataPacket($packet);
-            }
+        $this->markers->hide($player, "selection");
+    }
+
+    public function toggleMap(Player $player) : void{
+        $uuid = FactionManager::uuid($player);
+        if(isset($this->maps[$uuid])){
+            $this->hideMap($player);
+            $player->sendMessage($this->messages->get("sender_hide_zone"));
+            return;
         }
-        if($session !== null){$this->sessions[$id]["markers"] = [];}
+        $id = $this->factions->state()->getFactionId($uuid);
+        if($id === null){throw new DomainException("sender_not_in_faction");}
+        $claim = $this->factions->state()->claimFor($id);
+        if($claim === null){throw new DomainException("faction_zone_not_exists");}
+        $world = $player->getWorld();
+        if($claim["world"] !== $world->getFolderName()){throw new DomainException("Debes estar en el mundo del claim para visualizarlo.");}
+        $points = array_map(static fn(array $p) : Vector3 => new Vector3(...$p),
+            MapGeometry::pillars($claim, $player->getPosition()->getFloorY(), $world->getMinY(), $world->getMaxY()));
+        $this->maps[$uuid] = ["faction" => $id, "claim" => $claim];
+        $this->markers->set($player, "map", $world, $points);
+        $player->sendMessage($this->messages->get("sender_see_zone"));
+    }
+
+    private function hideMap(Player $player) : void{
+        unset($this->maps[FactionManager::uuid($player)]);
+        $this->markers->hide($player, "map");
+    }
+
+    public function reconcileMap(Player $player) : void{
+        $uuid = FactionManager::uuid($player);
+        $map = $this->maps[$uuid] ?? null;
+        if($map === null){return;}
+        $id = $this->factions->state()->getFactionId($uuid);
+        if($id !== $map["faction"] || $this->factions->state()->claimFor($id) !== $map["claim"] ||
+            $player->getWorld()->getFolderName() !== $map["claim"]["world"]){$this->hideMap($player);}
+    }
+
+    public function reconcileMaps() : void{
+        foreach($this->server->getOnlinePlayers() as $player){$this->reconcileMap($player);}
+    }
+
+    public function resendMarkers(Player $player, int $chunkX, int $chunkZ) : void{
+        $this->reconcileMap($player);
+        $this->markers->resendChunk($player, $chunkX, $chunkZ);
     }
 
     private function removeTools(Player $player) : void{
@@ -185,11 +213,16 @@ final class ClaimManager{
         if(self::isTool($player->getOffHandInventory()->getItem(0))){$player->getOffHandInventory()->setItem(0, VanillaItems::AIR());}
     }
 
+    private function finishSelection(Player $player) : void{
+        $this->markers->hide($player, "selection");
+        unset($this->sessions[FactionManager::uuid($player)]);
+        $this->removeTools($player);
+    }
+
     public function clear(Player $player, bool $logout = false) : void{
         $id = FactionManager::uuid($player);
-        $this->restoreMarkers($player);
-        unset($this->sessions[$id]);
-        $this->removeTools($player);
+        $this->finishSelection($player);
+        $this->hideMap($player);
         if($logout){unset($this->god[$id], $this->lastDenial[$id]);}
     }
 

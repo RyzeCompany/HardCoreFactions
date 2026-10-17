@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.4
+version: 0.1.0-beta.5
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
@@ -24,7 +24,7 @@ commands:
     permission: hardcorefactions.economy.use
   f:
     description: Gestiona las facciones HCF
-    usage: "/f <create|invite|invites|accept|join|deny|info|leave|kick|promote|demote|disband|list|claim|unclaim|deposit|withdraw>"
+    usage: "/f <create|invite|invites|accept|join|deny|info|leave|kick|promote|demote|disband|list|claim|unclaim|map|deposit|withdraw>"
     aliases: [faction, fac]
     permission: hardcorefactions.faction.use
   rank:

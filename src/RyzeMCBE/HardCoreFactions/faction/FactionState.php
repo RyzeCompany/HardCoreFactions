@@ -21,6 +21,7 @@ final class FactionState{
     private array $invites;
     private bool $dirty = false;
     private array $systemClaims;
+    private array $subclaims;
     private ?array $regionsByWorld = null;
 
     /**
@@ -38,6 +39,15 @@ final class FactionState{
         $this->users = is_array($state["users"] ?? null) ? $state["users"] : [];
         $this->invites = is_array($state["invites"] ?? null) ? $state["invites"] : [];
         $this->systemClaims = $state["system-claims"] ?? [];
+        $this->subclaims = $state["subclaims"] ?? [];
+        // Nether_Spawn from earlier betas was a generic protected region.
+        foreach($this->systemClaims as $id => &$region){
+            if(in_array(strtolower((string) $id), ["spawn", "nether_spawn"], true) && ($region["type"] ?? null) !== "spawn"){
+                $region["type"] = "spawn";
+                $this->dirty = true;
+            }
+        }
+        unset($region);
         if($recoverySeconds < 1 || $deathLoss <= 0 || $dtrPerMember <= 0 || $maxDtr <= 0 || $minDtr > 0){
             throw new DomainException("Valores DTR invalidos.");
         }
@@ -288,6 +298,7 @@ final class FactionState{
             }
         }
         unset($this->factions[$id]);
+        $this->removeFactionSubclaims($id);
         $this->regionsByWorld = null;
         $this->dirty = true;
     }
@@ -472,7 +483,8 @@ final class FactionState{
         if(isset($this->systemClaims[$id]) || isset($this->factions[$id])){throw new DomainException("faction_zone_exists");}
         $region = ClaimGeometry::rectangle($a, $b);
         $this->validateAdministrativeSelection($a, $b, $god);
-        $this->systemClaims[$id] = $region + ["name" => $name, "type" => $id === "spawn" ? "spawn" : "protection"];
+        $this->systemClaims[$id] = $region + ["name" => $name,
+            "type" => in_array($id, ["spawn", "nether_spawn"], true) ? "spawn" : "protection"];
         $this->regionsByWorld = null;
         $this->dirty = true;
     }
@@ -482,6 +494,7 @@ final class FactionState{
         if($this->info($id, $now)["raidable"]){throw new DomainException("faction_is_raid");}
         if($this->claimFor($id) === null){throw new DomainException("faction_zone_not_exists");}
         $this->factions[$id]["claim"] = null;
+        $this->removeFactionSubclaims($id);
         $this->regionsByWorld = null;
         $this->dirty = true;
     }
@@ -492,6 +505,7 @@ final class FactionState{
             unset($this->systemClaims[$id]);
         }elseif(isset($this->factions[$id]) && $this->claimFor($id) !== null){
             $this->factions[$id]["claim"] = null;
+            $this->removeFactionSubclaims($id);
         }else{
             throw new DomainException("faction_zone_not_exists");
         }
@@ -513,10 +527,61 @@ final class FactionState{
         return !ClaimGeometry::nearOrigin($x, $y, $z, 100);
     }
 
+    public static function subclaimKey(string $world, int $x, int $y, int $z) : string{
+        return json_encode([$world, $x, $y, $z], JSON_THROW_ON_ERROR);
+    }
+
+    public function registerSubclaim(string $actor, string $world, int $x, int $y, int $z, int $now) : array{
+        $old = $this->subclaimAt($world, $x, $y, $z);
+        if($old !== null && !$this->canUseSubclaim($actor, $old, $now, true)){
+            throw new DomainException("Solo el propietario puede editar este cartel de subclaim.");
+        }
+        $id = $this->getFactionId($actor);
+        $region = $this->regionAt($world, $x, $z);
+        if($id === null || ($region["type"] ?? null) !== "faction" || $region["id"] !== $id || $this->info($id, $now)["raidable"]){
+            throw new DomainException("El subclaim debe estar dentro del claim protegido de tu faccion.");
+        }
+        $record = ["world" => $world, "x" => $x, "y" => $y, "z" => $z,
+            "owner" => $actor, "ownerName" => $this->getPlayerName($actor), "faction" => $id];
+        $this->subclaims[self::subclaimKey($world, $x, $y, $z)] = $record;
+        $this->dirty = true;
+        return $record;
+    }
+
+    public function subclaimAt(string $world, int $x, int $y, int $z) : ?array{
+        return $this->subclaims[self::subclaimKey($world, $x, $y, $z)] ?? null;
+    }
+
+    public function removeSubclaim(string $world, int $x, int $y, int $z) : void{
+        $key = self::subclaimKey($world, $x, $y, $z);
+        if(isset($this->subclaims[$key])){unset($this->subclaims[$key]); $this->dirty = true;}
+    }
+
+    private function removeFactionSubclaims(string $id) : void{
+        foreach($this->subclaims as $key => $record){
+            if($record["faction"] === $id){unset($this->subclaims[$key]);}
+        }
+    }
+
+    public function subclaimActive(array $record, int $now) : bool{
+        $id = $record["faction"];
+        $region = $this->regionAt($record["world"], $record["x"], $record["z"]);
+        return $this->getFactionId($record["owner"]) === $id && ($region["type"] ?? null) === "faction" &&
+            $region["id"] === $id && !$this->info($id, $now)["raidable"];
+    }
+
+    /** Vital permits leaders/co-leaders on chests, but only the owner on the sign itself. */
+    public function canUseSubclaim(?string $actor, array $record, int $now, bool $sign = false) : bool{
+        if(!$this->subclaimActive($record, $now) || $actor === $record["owner"]){return true;}
+        if($actor === null || $sign){return false;}
+        $f = $this->factions[$record["faction"]];
+        return $actor === $f["leader"] || in_array($actor, $f["coLeaders"], true);
+    }
+
     /** @return array<string, mixed> */
     public function snapshot() : array{
         return ["factions" => $this->factions, "users" => $this->users, "invites" => $this->invites,
-            "system-claims" => $this->systemClaims];
+            "system-claims" => $this->systemClaims, "subclaims" => $this->subclaims];
     }
 
     public function consumeDirty() : bool{

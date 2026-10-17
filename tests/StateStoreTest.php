@@ -135,6 +135,7 @@ $factions->create("alice", "TestClan", 1000);
 $factions->setFactionBalance("TestClan", 2000);
 $factions->claim("alice", ["world" => "world", "x" => 500, "y" => 64, "z" => 500],
     ["world" => "world", "x" => 510, "y" => 64, "z" => 510]);
+$factions->registerSubclaim("alice", "world", 505, 64, 506, 1000);
 $factions->administrativeClaim("Spawn", ["world" => "world", "x" => -20, "y" => 64, "z" => -20],
     ["world" => "world", "x" => 20, "y" => 64, "z" => 20], true);
 $factions->invite("alice", "bob", 1000);
@@ -166,7 +167,9 @@ $store->open(static function() : void{});
 $sql->drain();
 $restored = new FactionState(["factions" => $store->collection("factions"),
     "users" => $store->collection("users"), "invites" => $store->collection("invites"),
-    "system-claims" => $store->collection("system-claims")]);
+    "system-claims" => $store->collection("system-claims"), "subclaims" => $store->collection("subclaims")]);
+check($restored->subclaimAt("world", 505, 64, 506)["owner"] === "alice" &&
+    $restored->subclaimAt("world", 505, 65, 506) === null, "subclaim conserva propietario UUID y coordenadas tras reiniciar SQLite");
 check($restored->claimFor("testclan")["x2"] === 510 && $restored->factionBalance("testclan") === 1440 &&
     $restored->regionAt("world", 0, 0)["type"] === "spawn", "claims, cobro y zonas administrativas sobreviven reinicio SQL");
 $info = $restored->info("TestClan", 1100);
@@ -199,9 +202,15 @@ $sql->drain();
 $store->replace("profiles", ["uuid:bob" => ["rank" => "vip"]]);
 $store->flush();
 $store->replace("profiles", ["uuid:bob" => ["rank" => "final"]]);
+$cleanup = new FactionState(["factions" => $store->collection("factions"), "users" => $store->collection("users"),
+    "invites" => $store->collection("invites"), "system-claims" => $store->collection("system-claims"), "subclaims" => $store->collection("subclaims")]);
+$cleanup->administrativeUnclaim("TestClan");
+foreach($cleanup->snapshot() as $scope => $records){$store->replace($scope, $records);}
 $store->flush();
 $store->close();
 $verify = new SQLite3($file);
+check((int) $verify->querySingle("SELECT COUNT(*) FROM hcf_records WHERE collection='subclaims'") === 0,
+    "quitar claim borra tambien sus subclaims pendientes antes de cerrar SQL");
 check(json_decode($verify->querySingle("SELECT payload FROM hcf_records WHERE collection='profiles'"), true)["rank"] === "final",
     "apagado guarda tambien los cambios mas recientes en espera");
 $verify->exec("UPDATE hcf_records SET payload='invalid JSON' WHERE collection='profiles'");

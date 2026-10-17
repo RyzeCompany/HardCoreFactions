@@ -42,3 +42,6 @@ player_pay_money_correctly: '&aYou paid &l&e{playerName}&r&a a quantity of  &l&e
 player_total_money: '&aYou have &l&e{money}&r &aof money!'
 not_is_numeric: '&cYou are entering a string, it must be numeric!'
 not_float_number: '&cYou cannot place decimal numbers'
+
+sender_see_zone: '&aYou are seeing your zone correctly!'
+sender_hide_zone: '&aYou hid your zone correctly!'

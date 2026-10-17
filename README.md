@@ -1,4 +1,4 @@
-# HardCoreFactions — beta 0.1.0-beta.4
+# HardCoreFactions — beta 0.1.0-beta.5
 
 Núcleo HCF para RyzeMCBE/RyzeMP API 5. RyzeMP es la única fuente de firmas, clases, eventos y comportamiento de integración. VitalHCF, GreekHCF, AuraPvP y PurePerms sirven como referencias funcionales.
 
@@ -6,7 +6,7 @@ Núcleo HCF para RyzeMCBE/RyzeMP API 5. RyzeMP es la única fuente de firmas, cl
 
 - Rangos globales, herencia y permisos individuales/grupales.
 - `/rank`, `/listranks`, `/setrank`, `/addrank`, `/delrank`, `/setgperm`, `/unsetgperm`, `/setuperm`, `/unsetuperm`.
-- `/f create`, `invite`, `invites`, `accept`, `join`, `deny`, `info`, `list`, `leave`, `kick`, `promote`, `demote`, `disband`, `claim`, `unclaim`, `deposit`/`d`, `withdraw`/`w`.
+- `/f create`, `invite`, `invites`, `accept`, `join`, `deny`, `info`, `list`, `leave`, `kick`, `promote`, `demote`, `disband`, `claim`, `unclaim`, `map`, `deposit`/`d`, `withdraw`/`w`.
 - Identidad por UUID; roles Leader, Co-Leader y Member. `/f promote` asigna Co-Leader y `/f demote` devuelve Member; ambos requieren al líder. No hay comandos `/f officer` ni `/f leader`.
 - DTR progresivo, pérdida por muerte, recuperación persistente y raidable con DTR <= 0.
 - Cancelación de daño aliado cuando el atacante del evento es Player, incluidos los proyectiles expuestos así por RyzeMP.
@@ -25,8 +25,10 @@ El comando administrativo es **`/opclaim`**, separado de `/f` por petición del 
 
 1. Ejecutar `/opclaim` para recibir la herramienta. Exige `faction.command.use` (predeterminado OP); no exige facción ni saldo.
 2. Marcar ambas esquinas igual que en la selección normal. Para marcar dentro de los 400 bloques del origen o superar el límite normal, activar `/god`, que exige OP como en Vital.
-3. Confirmar con `/opclaim Spawn` para una zona segura sin daño, o `/opclaim <otroNombre>` para una zona protegida donde sigue permitido el combate. Por ejemplo, `/opclaim SouthRoad`.
+3. Confirmar con `/opclaim Spawn` o `/opclaim Nether_Spawn` para una zona segura sin daño, o `/opclaim <otroNombre>` para una zona protegida donde sigue permitido el combate. Por ejemplo, `/opclaim SouthRoad`.
 4. `cancel` en el chat cancela; `accept` no confirma zonas administrativas. El comando vuelve a comprobar el permiso y ambas esquinas, sin acceder al banco ni a la facción del administrador.
+
+`Nether_Spawn` tiene exactamente el mismo tipo seguro que `Spawn`: no permite daño ambiental, recibir ataques ni atacar desde dentro hacia fuera. Las zonas `Nether_Spawn` guardadas por beta.4 se reclasifican al cargar y se guarda la corrección asíncronamente, conservando sus coordenadas y mundo.
 
 Los nombres administrativos no generan facciones ficticias. `/f unclaim <nombre>` conserva el borrado OP de zonas del ZIP. No hay subcomando `/f opclaim`.
 
@@ -38,9 +40,28 @@ Se conservan las distancias tridimensionales del wilderness usadas por el ZIP (o
 
 Correcciones sobre el código original: exigir las dos esquinas, volver a validar rol/saldo/ocupación al aceptar, impedir superposición incluso en raidable o usando god, impedir extracción por límites de inventarios y limpiar solo la herramienta marcada. Las torres se retiran restaurando bloques reales, en lugar de enviar aire.
 
+## /f map
+
+`/f map` alterna la visualización del claim propio. Cualquier miembro puede usarlo si la facción tiene claim y el jugador está en su mundo. Se muestran cuatro columnas de cristal de 40 bloques desde la altura del jugador, como en Vital; no se modifica el mundo.
+
+Al ocultarlo se restauran los bloques reales de las coordenadas originalmente mostradas, aunque el jugador haya cambiado de altura. Se recortan los límites verticales de RyzeMP y se reenvían los marcadores al volver a recibir su chunk. Un cambio de mundo, muerte, desconexión, expulsión, salida, disolución o eliminación del claim limpia la visualización. Las capas de selección y mapa no se borran entre sí.
+
+## Subclaims con carteles
+
+Dentro del claim protegido de su facción, cualquier miembro puede escribir `[Subclaim]` en la primera línea de la cara frontal de un cartel. El núcleo la convierte en `§c[Subclaim]` y asigna la segunda línea al jugador que lo creó, conservando las dos líneas restantes. No hay un comando adicional ni un coste.
+
+- El cartel limita los cofres situados a sus cuatro lados horizontales, a la misma altura. Se revisan ambas mitades si el cofre es doble.
+- El propietario, líder y co-líder pueden abrir y romper el cofre; otros miembros quedan excluidos.
+- El cartel solo puede editarlo o romperlo su propietario mientras el subclaim esté activo. Esta diferencia respecto al cofre procede del ZIP; `/god` no salta esa restricción privada.
+- Con DTR <= 0 desaparece la restricción privada. Si el propietario deja la facción, el subclaim queda inactivo; las reglas normales de territorio continúan aplicándose.
+- La propiedad usa UUID y persiste en SQLite con mundo/coordenadas/facción. El texto del cartel lo guarda RyzeMP en el mundo. Un registro SQL solo impone privacidad si coincide con un cartel real.
+- Quitar el cartel, su soporte autorizado, el claim o la facción limpia los registros asociados. Se impide evadirlo mediante la otra mitad del cofre, transacciones abiertas, tolvas o cubos, o apropiándose del cofre con otro cartel.
+
+Para mantener el mecanismo del ZIP, un subclaim nuevo se crea en la cara frontal. No se añade un segundo sistema de privacidad por la cara posterior ni se importan automáticamente carteles de otros núcleos.
+
 ## Persistencia SQLite con libasynql
 
-`plugin_data/HardCoreFactions/db/hcf.sqlite` contiene facciones con claims/bancos, jugadores con saldo, zonas administrativas, invitaciones, rangos, perfiles y el índice de nombres. Los datos se cargan de forma asíncrona antes de habilitar los gestores y comandos.
+`plugin_data/HardCoreFactions/db/hcf.sqlite` contiene facciones con claims/bancos, jugadores con saldo, zonas administrativas, subclaims, invitaciones, rangos, perfiles y el índice de nombres. Los datos se cargan de forma asíncrona antes de habilitar los gestores y comandos.
 
 - libasynql 4.2.3 está incluido y aislado dentro del PHAR; no requiere instalar un plugin/virion adicional ni DEVirion.
 - Un trabajador SQL dedicado, límite 1, conserva el orden. Las consultas no utilizan el AsyncPool de RyzeMP.
@@ -57,7 +78,7 @@ Valores DTR actuales: recuperación 1800 segundos, muerte -1, mínimo -1, por mi
 
 ## Probar en RyzeMP
 
-1. Descarga el artefacto `HardCoreFactions-beta4` de la ejecución de Actions correspondiente al último commit de la rama `feature/ryzemp-foundation-ranks` y extrae `HardCoreFactions.phar`.
+1. Descarga el artefacto `HardCoreFactions-beta5` de la ejecución de Actions correspondiente al último commit de la rama `feature/ryzemp-foundation-ranks` y extrae `HardCoreFactions.phar`.
 2. Instálalo en `plugins/` de un servidor RyzeMP de pruebas con la extensión PHP `sqlite3` habilitada. Arranca y comprueba `SQLite cargado con libasynql: rangos y facciones listos`.
 3. Con dos cuentas: crea una facción, invita, acepta y prueba `/f promote` y `/f demote`. Un miembro no puede cambiar los roles ni disolverla.
 4. Asigna un rango y permisos individuales/grupales. Reinicia y confirma roles, miembros, permisos, invitaciones pendientes y DTR con su plazo de recuperación.
@@ -67,10 +88,13 @@ Valores DTR actuales: recuperación 1800 segundos, muerte -1, mínimo -1, por mi
 
 1. Como OP sin facción: `/god`, `/opclaim`, marcar esquinas y `/opclaim Spawn`. Confirmar que una sola esquina se rechaza y que no se cobra nada.
 2. Crear `SouthRoad` del mismo modo. Desactivar `/god`: en Spawn no debe recibirse ni infligirse daño; en SouthRoad debe mantenerse el PvP pero bloquearse edición/uso de contenedores.
-3. Crear una facción, usar `/f setbalance <nombre> 10000`, `/f claim`, marcar y escribir `accept`. Revisar descuento exacto con `/f info`.
-4. Con otra cuenta probar ruptura, puertas/cofres, cubos y colocaciones en el límite; repetir con miembros y después con DTR raidable. OP sin god también debe quedar bloqueado.
-5. Probar `cancel`, desconexión, muerte y cambio de mundo durante selección. La herramienta normal del jugador debe conservarse y no deben quedar torres falsas.
-6. Reiniciar: comprobar claims, zonas administrativas, bancos, saldos y recuperación DTR. Revisar la consola.
+3. En Nether crear `Nether_Spawn` y comprobar bloqueo de daño ambiental, ataques entrantes y ataques desde dentro hacia fuera. Las roads deben conservar PvP.
+4. Crear una facción, usar `/f setbalance <nombre> 10000`, `/f claim`, marcar y escribir `accept`. Revisar descuento exacto con `/f info`.
+5. Con otra cuenta probar ruptura, puertas/cofres, cubos y colocaciones en el límite; repetir con miembros y después con DTR raidable. OP sin god también debe quedar bloqueado.
+6. Probar `cancel`, desconexión, muerte y cambio de mundo durante selección. La herramienta normal del jugador debe conservarse y no deben quedar torres falsas.
+7. Probar `/f map` dos veces, moverse de altura y cambiar de mundo. Verificar columnas de cristal y restauración de bloques reales.
+8. Poner `[Subclaim]` junto a un cofre doble: probar propietario, otro miembro, líder/co-líder, intento de romper el soporte y DTR raidable.
+9. Reiniciar: comprobar claims, zonas administrativas, bancos, saldos y recuperación DTR. Revisar la consola.
 
 ## Compilar
 
@@ -83,6 +107,8 @@ php tests/RankPermissionResolverTest.php
 php tests/FactionStateTest.php
 php tests/TerritoryStateTest.php
 php tests/AdministrativeClaimTest.php
+php tests/MapSubclaimStateTest.php
+php tests/MapSubclaimFlowTest.php
 php -dphar.readonly=0 scripts/build-phar.php
 php tests/StateStoreTest.php
 ```
@@ -91,6 +117,6 @@ El empaquetador reubica los nombres PHP de libasynql bajo el namespace del núcl
 
 ## Pendiente
 
-Combat Logger, PvP Timer, Combat Tag, DeathBan, clases, kits, crates, KOTH, scoreboard, chat con rangos, `/f map`, subclaims de carteles y paridad completa con las referencias. Esta beta es parcial.
+Combat Logger, PvP Timer, Combat Tag, DeathBan, clases, kits, crates, KOTH, scoreboard, chat con rangos y paridad completa con las referencias. Esta beta es parcial.
 
-CI valida PHP 8.1, YAML/JSON, facciones/DTR, herencia de permisos, reglas territoriales/económicas, el flujo de `/opclaim` con dobles de prueba, persistencia SQL, rollback, cambios concurrentes en cola y empaquetado. Las pruebas SQL utilizan SQLite real y callbacks diferidos controlados; el trabajador de libasynql y el arranque real deben comprobarse dentro de RyzeMP. El PR permanece en borrador.
+CI valida PHP 8.1, YAML/JSON, facciones/DTR, herencia de permisos, reglas territoriales/económicas, los flujos de `/opclaim`, mapas y subclaims con dobles de prueba, protección PvP de `Nether_Spawn`, persistencia SQL, rollback, cambios concurrentes en cola y empaquetado. Las pruebas SQL utilizan SQLite real y callbacks diferidos controlados; el trabajador de libasynql y el arranque real deben comprobarse dentro de RyzeMP. El PR permanece en borrador.
