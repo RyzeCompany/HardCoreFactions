@@ -8,6 +8,7 @@ use pocketmine\event\Listener;
 use pocketmine\event\entity\EntityDamageByEntityEvent;
 use pocketmine\event\player\PlayerDeathEvent;
 use pocketmine\event\player\PlayerJoinEvent;
+use pocketmine\event\player\PlayerLoginEvent;
 use pocketmine\event\player\PlayerQuitEvent;
 use RyzeMCBE\HardCoreFactions\player\StatsManager;
 use pocketmine\player\Player;
@@ -18,6 +19,13 @@ final class FactionListener implements Listener{
 
     public function onJoin(PlayerJoinEvent $event) : void{
         $this->factions->observe($event->getPlayer());
+    }
+
+    /** @priority MONITOR */
+    public function onLogin(PlayerLoginEvent $event) : void{
+        // RyzeMP adds accepted logins to getOnlinePlayers() before chunks and
+        // PlayerJoinEvent. Periodic managers must already know their identity.
+        if(!$event->isCancelled()){$this->factions->observe($event->getPlayer());}
     }
 
     public function onDeath(PlayerDeathEvent $event) : void{

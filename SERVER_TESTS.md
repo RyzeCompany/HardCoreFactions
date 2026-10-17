@@ -5,6 +5,7 @@ Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una so
 | Bloque | Comprobaciones |
 | --- | --- |
 | Arranque | Carga de SQL antes de aceptar sesiones; sin plugins externos; actualización desde beta.6 y segundo reinicio |
+| Ingreso | Primer login con chunks lentos: sin «Jugador no registrado» durante la carga; caminar al terminar; sidebar tras entrar; reconexión conserva saldo y facción |
 | Facciones | Crear/invitar/aceptar/rechazar, límites de ocho miembros, roles y permisos, kick/leave/disband, list/top/focus y persistencia |
 | Claims | OP sin facción: `/god`, `/opclaim`, dos esquinas, `/opclaim Spawn`; repetir con Nether_Spawn en Nether; no cobro ni facción artificial |
 | Protección | Spawn y Nether_Spawn: daño ambiental, cuerpo a cuerpo, flechas y fuego, atacar desde dentro, puertas/cofres/cubos, OP sin god; roads con PvP |

@@ -75,6 +75,12 @@ namespace pocketmine\event\player{
         public function getPlayer() : Player{return $this->player;}
     }
     class PlayerQuitEvent extends PlayerJoinEvent{}
+    class PlayerLoginEvent extends PlayerJoinEvent{
+        use TestCancellation;
+        private string $kickMessage = "Plugin reason";
+        public function setKickMessage(string $message) : void{$this->kickMessage = $message;}
+        public function getKickMessage() : string{return $this->kickMessage;}
+    }
     class PlayerDeathEvent extends PlayerJoinEvent{}
     class PlayerItemUseEvent extends PlayerJoinEvent{
         use TestCancellation;

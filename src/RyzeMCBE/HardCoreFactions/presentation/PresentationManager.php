@@ -88,7 +88,7 @@ final class PresentationManager implements Listener{
 
     public function tick() : void{
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
-            if(!$player->isConnected()){continue;}
+            if(!$player->isConnected() || !$this->core->getLoggerManager()->hasJoined($player)){continue;}
             $uuid = FactionManager::uuid($player); $variables = $this->variables($player);
             if($this->core->getClassManager()->archerRemaining($player) > 0){$variables["{{player}}"] = "§e" . $player->getName();}
             $nametag = $this->render((string) $this->settings["nametag-format"], $variables);

@@ -21,6 +21,7 @@ namespace pocketmine\utils{
 }
 namespace pocketmine\plugin{
     class PluginBase{
+        public array $testLog = [];
         private ?\pocketmine\Server $testServer = null;
         private ?object $testScheduler = null;
         public function setTestServer(\pocketmine\Server $server) : void{$this->testServer = $server;}
@@ -30,7 +31,12 @@ namespace pocketmine\plugin{
             public function scheduleTask(object $task) : void{$this->tasks[] = $task;}
             public function scheduleRepeatingTask(object $task, int $ticks) : void{$this->tasks[] = $task;}
         };}
-        public function getLogger() : object{return new class{public function info(string $text) : void{}public function critical(string $text) : void{}public function warning(string $text) : void{}};}
+        public function getLogger() : object{return new class($this){
+            public function __construct(private PluginBase $plugin){}
+            public function info(string $text) : void{}
+            public function critical(string $text) : void{$this->plugin->testLog[] = $text;}
+            public function warning(string $text) : void{}
+        };}
         public function __construct(private string $folder){}
         public function getResource(string $name){return fopen(__DIR__ . "/../../resources/" . $name, "rb");}
         public function getDataFolder() : string{return $this->folder . "/";}
@@ -212,12 +218,23 @@ namespace pocketmine\player{
             public function toString() : string{return strtolower($this->name);}
         };}
         public function getName() : string{return $this->name;}
+        public string $nameTag = "";
+        public function setNameTag(string $text) : void{$this->nameTag = $text;}
         private array $hidden = [];
         public function canSee(Player $p) : bool{return !isset($this->hidden[$p->getName()]);}
         public function hidePlayer(Player $p) : void{$this->hidden[$p->getName()]=true;}
         public function showPlayer(Player $p) : void{unset($this->hidden[$p->getName()]);}
         public function getWorld() : World{return $this->world;}
         public function hasPermission(string $permission) : bool{return $this->permission;}
+        public function addAttachment(object $plugin) : object{
+            return new class{
+                private array $permissions = [];
+                public function getPermissions() : array{return $this->permissions;}
+                public function setPermissions(array $permissions) : void{$this->permissions = $permissions;}
+                public function unsetPermissions(array $permissions) : void{foreach($permissions as $name){unset($this->permissions[$name]);}}
+            };
+        }
+        public function removeAttachment(object $attachment) : void{}
         public function sendTip(string $text) : void{$this->messages[] = $text;}
         public function sendMessage(string $text) : void{$this->messages[] = $text;}
         protected function initEntity(\pocketmine\nbt\tag\CompoundTag $nbt) : void{

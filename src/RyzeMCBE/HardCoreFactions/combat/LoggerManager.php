@@ -44,6 +44,7 @@ final class LoggerManager{
 
     private function stage() : void{$this->storage->replace("loggers", $this->state->snapshot());}
     public function isPending(Player $player) : bool{return isset($this->pending[FactionManager::uuid($player)]);}
+    public function hasJoined(Player $player) : bool{return isset($this->joined[FactionManager::uuid($player)]);}
     public function joined(Player $player) : void{$this->joined[FactionManager::uuid($player)] = true;}
     public function logoutRemaining(Player $player) : int{
         return max(0, (int) ceil(($this->logout[FactionManager::uuid($player)] ?? 0) - microtime(true)));
