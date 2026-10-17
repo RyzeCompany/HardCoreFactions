@@ -116,7 +116,20 @@ namespace pocketmine\item{
         public function setNamedTag(TestTag $tag) : self{$this->tag = $tag; return $this;}
     }
     class VanillaItems{
-        public static function __callStatic(string $method, array $args) : Item{return new Item(strtolower($method));}
+        public static function __callStatic(string $method, array $args) : Item{
+            require_once __DIR__ . "/RyzeItemRegistry.php";
+            if(!\RyzeItemRegistry::has($method)){
+                throw new \BadMethodCallException("VanillaItems::" . $method . " no existe en RyzeMP.");
+            }
+            // Keep the semantic names used by inventory doubles; native leather
+            // factories have different names but produce the same armour types.
+            return new Item(match($method){
+                "LEATHER_CAP" => "leather_helmet",
+                "LEATHER_TUNIC" => "leather_chestplate",
+                "LEATHER_PANTS" => "leather_leggings",
+                default => strtolower($method)
+            });
+        }
         public static function DIAMOND_HOE() : Item{return new Item("hoe");}
         public static function AIR() : Item{return new Item("air");}
     }

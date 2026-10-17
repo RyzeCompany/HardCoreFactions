@@ -37,7 +37,18 @@ final class ClassManager{
         $this->rules = new ClassRules($this->settings["classes"] ?? []);
         foreach($this->rules->definitions() as $definition){
             foreach(array_merge($definition["armor"], array_keys($definition["abilities"] ?? []), array_keys($definition["held"] ?? [])) as $name){
-                $method = strtoupper($name); $item = VanillaItems::$method();
+                // Existing classes.yml uses Minecraft aliases, while RyzeMP's
+                // leather factories are named CAP, TUNIC and PANTS.
+                $method = match($name){
+                    "leather_helmet" => "LEATHER_CAP",
+                    "leather_chestplate" => "LEATHER_TUNIC",
+                    "leather_leggings" => "LEATHER_PANTS",
+                    default => strtoupper($name)
+                };
+                if(!is_callable([VanillaItems::class, $method])){
+                    throw new \RuntimeException("Objeto de clase no compatible con RyzeMP en classes.yml: " . $name);
+                }
+                $item = VanillaItems::$method();
                 $this->itemNames[$item->getTypeId()] = $name;
             }
         }

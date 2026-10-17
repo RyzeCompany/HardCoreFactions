@@ -1,4 +1,4 @@
-# HardCoreFactions — 0.1.0-beta.7
+# HardCoreFactions — 0.1.0-beta.8
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
@@ -100,7 +100,9 @@ La base SQL es compatible con beta.6. No importa automáticamente partidas YAML,
 
 ## Verificación y compilación
 
-Se contrastó la integración con RyzeMP `940b04bd6acd131b4bf64c99ceb5ef9c3363dde7` y su BedrockProtocol fijado. Las dependencias NBT/BinaryUtils de pruebas usan los commits indicados en CI. El PHAR solo incluye el núcleo y libasynql, no el servidor ni las dependencias usadas para simular pruebas.
+Se contrastó la integración con RyzeMP `940b04bd6acd131b4bf64c99ceb5ef9c3363dde7` y su BedrockProtocol fijado. Las dependencias NBT/BinaryUtils de pruebas usan los commits indicados en CI. Los dobles de objetos rechazan factories ausentes de una instantánea de los nombres del registro real, con revisión y hashes en `tests/fixtures/ryzemp-item-registry.json`. Si se prepara el archivo nativo en `.build-deps/ryzemp/generated/item/VanillaItems.php`, la prueba contrasta también su hash y sus métodos mediante reflexión; esta comparación se ejecutó localmente. CI usa la instantánea porque RyzeMP es privado. El PHAR solo incluye el núcleo y libasynql, no el servidor ni las dependencias usadas para simular pruebas.
+
+Beta.8 corrige el fallo de arranque de beta.7 al resolver armaduras de cuero: conserva `leather_helmet`, `leather_chestplate` y `leather_leggings` de `classes.yml`, usando las factories nativas `LEATHER_CAP`, `LEATHER_TUNIC` y `LEATHER_PANTS`. No requiere borrar configuración ni datos. La regresión reproduce el fallo anterior con un doble restringido por el registro real y verifica las seis clases.
 
 ```sh
 php -dphar.readonly=0 scripts/build-phar.php

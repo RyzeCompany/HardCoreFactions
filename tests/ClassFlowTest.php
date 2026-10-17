@@ -17,6 +17,10 @@ $a=new Player("Alice",$world);$b=new Player("Bob",$world);$c=new Player("Carol",
 foreach($server->players as $p){$core->getFactionManager()->observe($p);$core->getCombatManager()->connect($p);}
 $s=$core->getFactionManager()->state();$s->create("alice","Alpha",time());$s->invite("alice","carol",time());$s->join("carol","Alpha",time());$sql->drain();
 $classes=$core->getClassManager();
+foreach(yaml_parse_file(__DIR__."/../resources/classes.yml")["classes"] as $name=>$definition){
+    armorClass($a,$definition["armor"]);
+    classFlowCheck($classes->classOf($a)===$name,"armadura completa detecta ".$name." con factories nativas de RyzeMP");
+}
 armorClass($a,["golden_helmet","chainmail_chestplate","chainmail_leggings","golden_boots"]);
 foreach(range(1,40) as $_){$classes->tick();}
 classFlowCheck($classes->classOf($a)==="mage" && $classes->energy($a)===40,"armadura Mage acumula energia en ciclos compartidos");
