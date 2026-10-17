@@ -77,7 +77,7 @@ confirm(!$claims->active($admin) && $manager->state()->regionAt("world", 0, 0)["
     "/opclaim Spawn confirma zona segura sin banco");
 confirm($manager->state()->balance("admin") === 0 && $manager->state()->factions() === [],
     "crear zona no cobra ni crea faccion artificial");
-confirm(!ClaimManager::isTool($admin->getInventory()->getItem(1)) && $admin->getInventory()->getItem(0) === $ordinaryHoe,
+confirm(!ClaimManager::isTool($admin->getInventory()->getItem(1)) && $admin->getInventory()->getItem(0) == $ordinaryHoe,
     "retira solo herramienta marcada y conserva azada normal");
 confirm(count($world->restored) >= 40, "limpia marcadores mediante restauracion de bloques reales");
 

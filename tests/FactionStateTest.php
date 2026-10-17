@@ -61,5 +61,12 @@ $restored = new FactionState($dump);
 assertion($restored->getFactionId("bob-uuid") === "testfaction", "persistencia/restauracion");
 $restored->disband("alice-uuid");
 assertion($restored->getFactionId("alice-uuid") === null, "disolucion libera miembros");
+$capped = new FactionState();
+for($i=0; $i<9; ++$i){$capped->observe("u".$i, "Player".$i);}
+$capped->create("u0", "Capped", 1000);
+for($i=1; $i<8; ++$i){$capped->invite("u0", "u".$i, 1000); $capped->join("u".$i, "Capped", 1000);}
+$capped->invite("u0", "u8", 1000);
+try{$capped->join("u8", "Capped", 1000); throw new LogicException("Se permitio un noveno miembro");}
+catch(DomainException){assertion($capped->getFactionId("u8") === null && count($capped->info("Capped",1000)["members"]) === 8, "limite de ocho miembros se revalida al aceptar invitacion");}
 echo "Todas las pruebas de facciones superadas." . PHP_EOL;
 

@@ -1,11 +1,100 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.6
+version: 0.1.0-beta.7
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
 website: https://github.com/RyzeMCBE/HardCoreFactions
 commands:
+  holo:
+    description: Mueve el holograma de bienvenida
+    permission: hardcorefactions.items.admin
+  items:
+    description: Entrega los items especiales HCF
+    permission: hardcorefactions.items.admin
+  spawn:
+    description: spawn HCF
+    permission: hardcorefactions.utility.use
+  tpa:
+    description: tpa HCF
+    permission: hardcorefactions.utility.use
+  players:
+    description: players HCF
+    permission: hardcorefactions.utility.use
+  endplayers:
+    description: endplayers HCF
+    permission: hardcorefactions.utility.use
+  netherplayers:
+    description: netherplayers HCF
+    permission: hardcorefactions.utility.use
+  near:
+    description: near HCF
+    permission: hardcorefactions.utility.use
+  tl:
+    description: tl HCF
+    permission: hardcorefactions.utility.use
+  feed:
+    description: feed HCF
+    permission: hardcorefactions.utility.use
+  autofeed:
+    description: autofeed HCF
+    permission: hardcorefactions.utility.use
+  fix:
+    description: fix HCF
+    permission: hardcorefactions.utility.use
+  rename:
+    description: rename HCF
+    permission: hardcorefactions.utility.use
+  craft:
+    description: craft HCF
+    permission: hardcorefactions.utility.use
+  enderchest:
+    description: enderchest HCF
+    permission: hardcorefactions.utility.use
+    aliases: [ec]
+  brewer:
+    description: brewer HCF
+    permission: hardcorefactions.utility.use
+  geffects:
+    description: geffects HCF
+    permission: hardcorefactions.utility.use
+  clearentitys:
+    description: clearentitys HCF
+    permission: hardcorefactions.utility.use
+  rb:
+    description: rb HCF
+    permission: hardcorefactions.utility.use
+  reclaim:
+    description: Reclama recompensas de rango
+    permission: hardcorefactions.reclaim.use
+  sotw:
+    description: Administra el evento SOTW
+    permission: hardcorefactions.events.admin
+  eotw:
+    description: Administra el evento EOTW
+    permission: hardcorefactions.events.admin
+  keyall:
+    description: Administra el evento KEYALL
+    permission: hardcorefactions.events.admin
+  koth:
+    description: Administra y consulta eventos KOTH
+    permission: hardcorefactions.koth.use
+  kit:
+    description: Administra kits con el inventario actual
+    permission: hardcorefactions.kit.admin
+  gkit:
+    description: Abre el selector de kits
+    permission: hardcorefactions.kit.use
+  crate:
+    description: Administra crates y recompensas
+    permission: hardcorefactions.crate.admin
+  key:
+    description: Entrega llaves de crates
+    permission: hardcorefactions.crate.admin
+  logout:
+    description: Salir de forma segura tras esperar sin moverse
+    usage: "/logout"
+    permission: hardcorefactions.logout.use
   pvp:
     description: Desactiva tu PvP Timer
     usage: "/pvp enable"
@@ -67,6 +156,50 @@ commands:
     usage: "/unsetuperm <jugador> <permiso>"
     permission: hardcorefactions.rank.admin
 permissions:
+  hardcorefactions.items.admin:
+    default: op
+  use.egg.item:
+    default: false
+  hardcorefactions.utility.use:
+    default: true
+  endplayers.command.use:
+    default: op
+  netherplayers.command.use:
+    default: op
+  near.command.use:
+    default: op
+  feed.command.use:
+    default: op
+  autofeed.command.use:
+    default: op
+  rename.command.use:
+    default: op
+  craft.command.use:
+    default: op
+  rb.command.use:
+    default: op
+  fixall.command.use:
+    default: op
+  fixhand.command.use:
+    default: op
+  fixallother.command.use:
+    default: op
+  hardcorefactions.reclaim.use:
+    default: true
+  hardcorefactions.koth.use:
+    default: true
+  koth.start:
+    default: op
+  hardcorefactions.events.admin:
+    default: op
+  hardcorefactions.kit.admin:
+    default: op
+  hardcorefactions.kit.use:
+    default: true
+  hardcorefactions.crate.admin:
+    default: op
+  hardcorefactions.logout.use:
+    default: true
   hardcorefactions.pvp.use:
     default: true
     description: Desactivar la proteccion PvP propia

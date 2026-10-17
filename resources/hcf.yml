@@ -14,3 +14,7 @@ spread-water: true
 # Vital: una hora al entrar por primera vez y al reaparecer; pausa en zonas seguras.
 pvp-timer-seconds: 3600
 combat-tag-seconds: 25
+logout-seconds: 30
+
+maximum-faction-members: 8
+nether-world: Nether

@@ -14,7 +14,8 @@ use Throwable;
  * from replacing newer ones. Acknowledgement advances only after COMMIT.
  */
 final class StateStore{
-    private const COLLECTIONS = ["factions", "users", "invites", "ranks", "profiles", "name-index", "system-claims", "subclaims", "combat"];
+    private const COLLECTIONS = ["factions", "users", "invites", "ranks", "profiles", "name-index", "system-claims", "subclaims", "combat", "loggers",
+        "deliveries", "kits", "kit-cooldowns", "crates", "reclaims", "reclaim-cooldowns", "koths", "events", "stats", "holograms", "shops"];
     private array $data = [];
     private array $committed = [];
     private bool $ready = false;
@@ -23,6 +24,9 @@ final class StateStore{
     private bool $closing = false;
     private bool $closed = false;
     private Closure $onError;
+    private int $revision = 0;
+    private int $committedRevision = 0;
+    private array $commitCallbacks = [];
 
     public function __construct(private SqlExecutor $sql, callable $onError){
         $this->onError = Closure::fromCallable($onError);
@@ -84,7 +88,20 @@ final class StateStore{
 
     public function replace(string $scope, array $records) : void{
         $this->collection($scope);
+        if(($this->data[$scope] ?? []) === $records){return;}
         $this->data[$scope] = $records;
+        ++$this->revision;
+    }
+
+    /** Run a world-side action only after the current cached revision is durable. */
+    public function afterCommit(callable $callback) : void{
+        if(!$this->isReady()){throw new RuntimeException("La base de datos no esta disponible.");}
+        if($this->committedRevision >= $this->revision){
+            try{$callback();}catch(Throwable $e){$this->fail($e);}
+            return;
+        }
+        $this->commitCallbacks[] = [$this->revision, Closure::fromCallable($callback)];
+        $this->flush();
     }
 
     /** Enqueue changed rows only; never wait for disk during gameplay. */
@@ -93,6 +110,7 @@ final class StateStore{
             return;
         }
         $target = $this->data;
+        $targetRevision = $this->revision;
         $queries = ["BEGIN IMMEDIATE;"];
         $parameters = [[]];
         try{
@@ -120,19 +138,24 @@ final class StateStore{
             return;
         }
         if(count($queries) === 1){
+            $this->committedRevision = $targetRevision;
+            $this->runCommittedCallbacks();
             return;
         }
         $queries[] = "COMMIT;";
         $parameters[] = [];
         $this->writing = true;
-        $this->sql->batch($queries, $parameters, function() use ($target) : void{
+        $this->sql->batch($queries, $parameters, function() use ($target, $targetRevision) : void{
             $this->committed = $target;
+            $this->committedRevision = $targetRevision;
             $this->writing = false;
+            $this->runCommittedCallbacks();
             $this->flush(); // Changes made while this transaction was in flight.
         }, function(Throwable $e) : void{
             // libasynql stops at the failed statement; explicitly roll back
             // before any future work or shutdown can close this connection.
             $this->failed = true;
+            $this->commitCallbacks = [];
             $this->sql->generic("hcf.rollback", function() use ($e) : void{
                 $this->writing = false;
                 ($this->onError)($e);
@@ -145,7 +168,20 @@ final class StateStore{
 
     private function fail(Throwable $e) : void{
         $this->failed = true;
+        $this->commitCallbacks = [];
         ($this->onError)($e);
+    }
+
+    private function runCommittedCallbacks() : void{
+        $pending = []; $ready = [];
+        foreach($this->commitCallbacks as [$revision, $callback]){
+            if($revision <= $this->committedRevision){$ready[] = $callback;}else{$pending[] = [$revision, $callback];}
+        }
+        $this->commitCallbacks = $pending;
+        foreach($ready as $callback){
+            if(!$this->isReady()){break;}
+            try{$callback();}catch(Throwable $e){$this->fail($e); break;}
+        }
     }
 
     /** Drain pending changes and callbacks before stopping the dedicated worker. */

@@ -21,6 +21,16 @@ namespace pocketmine\utils{
 }
 namespace pocketmine\plugin{
     class PluginBase{
+        private ?\pocketmine\Server $testServer = null;
+        private ?object $testScheduler = null;
+        public function setTestServer(\pocketmine\Server $server) : void{$this->testServer = $server;}
+        public function getServer() : \pocketmine\Server{return $this->testServer;}
+        public function getScheduler() : object{return $this->testScheduler ??= new class{
+            public array $tasks = [];
+            public function scheduleTask(object $task) : void{$this->tasks[] = $task;}
+            public function scheduleRepeatingTask(object $task, int $ticks) : void{$this->tasks[] = $task;}
+        };}
+        public function getLogger() : object{return new class{public function info(string $text) : void{}public function critical(string $text) : void{}public function warning(string $text) : void{}};}
         public function __construct(private string $folder){}
         public function getResource(string $name){return fopen(__DIR__ . "/../../resources/" . $name, "rb");}
         public function getDataFolder() : string{return $this->folder . "/";}
@@ -31,16 +41,20 @@ namespace pocketmine\plugin{
 }
 namespace pocketmine\math{
     class Vector3{
-        public function __construct(public int $x, public int $y, public int $z){}
-        public function getFloorX() : int{return $this->x;}
-        public function getFloorY() : int{return $this->y;}
-        public function getFloorZ() : int{return $this->z;}
+        public function __construct(public int|float $x, public int|float $y, public int|float $z){}
+        public function distanceSquared(Vector3 $p) : float{return ($this->x-$p->x)**2+($this->y-$p->y)**2+($this->z-$p->z)**2;}
+        public function distance(Vector3 $p) : float{return sqrt($this->distanceSquared($p));}
+        public function getFloorX() : int{return (int) floor($this->x);}
+        public function getFloorY() : int{return (int) floor($this->y);}
+        public function getFloorZ() : int{return (int) floor($this->z);}
     }
 }
 namespace pocketmine\world{
     use pocketmine\math\Vector3;
     class World{
         public array $restored = [];
+        public array $drops = [];
+        public function dropItem(Vector3 $p, object $item) : void{$this->drops[] = $item;}
         public array $tiles = [];
         public array $blocks = [];
         public array $unloadedChunks = [];
@@ -53,26 +67,47 @@ namespace pocketmine\world{
         }
         public function __construct(private string $name){}
         public function getFolderName() : string{return $this->name;}
+        public function getSpawnLocation() : Position{return new Position(0,64,0,$this);}
+        public function getSafeSpawn(?Vector3 $p = null) : Position{return $p === null ? $this->getSpawnLocation() : new Position($p->x,$p->y,$p->z,$this);}
         public function getMaxY() : int{return 320;}
         public function createBlockUpdatePackets(object $converter, array $blocks) : array{
             array_push($this->restored, ...$blocks); return [];
         }
     }
     class Position extends Vector3{
-        public function __construct(int $x, int $y, int $z, private World $world){parent::__construct($x, $y, $z);}
+        public function __construct(int|float $x, int|float $y, int|float $z, private World $world){parent::__construct($x, $y, $z);}
         public function getWorld() : World{return $this->world;}
-        public function getFloorX() : int{return $this->x;}
-        public function getFloorY() : int{return $this->y;}
-        public function getFloorZ() : int{return $this->z;}
+        public function getFloorX() : int{return (int) floor($this->x);}
+        public function getFloorY() : int{return (int) floor($this->y);}
+        public function getFloorZ() : int{return (int) floor($this->z);}
     }
 }
 namespace pocketmine\item{
     class TestTag{
-        private array $values = [];
+        public array $values = [];
+        public function getString(string $key, string $default = "") : string{return (string)($this->values[$key] ?? $default);}
+        public function setString(string $key, string $value) : self{$this->values[$key]=$value; return $this;}
+        public function getInt(string $key, int $default = 0) : int{return (int)($this->values[$key] ?? $default);}
+        public function setInt(string $key, int $value) : self{$this->values[$key]=$value; return $this;}
         public function getByte(string $key, int $default) : int{return $this->values[$key] ?? $default;}
         public function setByte(string $key, int $value) : self{$this->values[$key] = $value; return $this;}
     }
     class Item{
+        public function __clone(){$this->tag=clone $this->tag;}
+        public int $count = 1;
+        public function getCount() : int{return $this->count;}
+        public function setCount(int $count) : self{$this->count=$count; return $this;}
+        public function pop() : self{$copy=clone $this; $copy->count=1; --$this->count; return $copy;}
+        public function isNull() : bool{return $this->kind === "air" || $this->count <= 0;}
+        public function getEnchantments() : array{return [];}
+        public function nbtSerialize(int $slot=-1) : \pocketmine\nbt\tag\CompoundTag{
+            $tag=\pocketmine\nbt\tag\CompoundTag::create()->setString("Name",$this->kind)->setInt("Count",$this->count)->setInt("Slot",$slot);
+            $private=\pocketmine\nbt\tag\CompoundTag::create(); foreach($this->tag->values as $k=>$v){if(is_int($v)){$private->setInt($k,$v);}else{$private->setString($k,$v);}} return $tag->setTag("tag",$private);
+        }
+        public static function nbtDeserialize(\pocketmine\nbt\tag\CompoundTag $tag) : self{
+            $item=new self($tag->getString("Name")); $item->count=$tag->getInt("Count"); foreach($tag->getCompoundTag("tag")??[] as $k=>$value){$item->tag->values[$k]=$value->getValue();} return $item;
+        }
+        public function getTypeId() : int{return crc32($this->kind);}
         private TestTag $tag;
         public function __construct(public string $kind){$this->tag = new TestTag();}
         public function setCustomName(string $name) : self{return $this;}
@@ -81,6 +116,7 @@ namespace pocketmine\item{
         public function setNamedTag(TestTag $tag) : self{$this->tag = $tag; return $this;}
     }
     class VanillaItems{
+        public static function __callStatic(string $method, array $args) : Item{return new Item(strtolower($method));}
         public static function DIAMOND_HOE() : Item{return new Item("hoe");}
         public static function AIR() : Item{return new Item("air");}
     }
@@ -106,11 +142,20 @@ namespace pocketmine\inventory{
     class TestInventory{
         public array $contents = [];
         public bool $full = false;
+        public function clearAll() : void{$this->contents=[];}
         public function getContents() : array{return $this->contents;}
-        public function getItem(int $slot) : Item{return $this->contents[$slot] ?? new Item("air");}
+        public function getItem(int $slot) : Item{return clone ($this->contents[$slot] ?? new Item("air"));}
+        public function getItemInHand() : Item{return $this->getItem(0);}
+        public function setItemInHand(Item $item) : void{$this->setItem(0,$item);}
         public function setItem(int $slot, Item $item) : void{$this->contents[$slot] = $item;}
         public function canAddItem(Item $item) : bool{return !$this->full;}
-        public function addItem(Item $item) : void{$this->contents[] = $item;}
+        public function addItem(Item $item) : array{if($item->isNull()){return [];} if($this->full){return [clone $item];} $this->contents[]=clone $item; return [];}
+        public function contains(Item $item) : bool{$n=0; foreach($this->contents as $held){if($held->kind===$item->kind && $held->getNamedTag()->values===$item->getNamedTag()->values){$n+=$held->count;}} return $n >= $item->count;}
+        public function removeItem(Item $item) : void{$left=$item->count; foreach($this->contents as $slot=>$held){if($held->kind!==$item->kind || $held->getNamedTag()->values!==$item->getNamedTag()->values){continue;} $take=min($left,$held->count); $this->contents[$slot]=(clone $held)->setCount($held->count-$take); $left-=$take; if($left===0){return;}}}
+        public function getHelmet() : Item{return $this->getItem(0);}
+        public function getChestplate() : Item{return $this->getItem(1);}
+        public function getLeggings() : Item{return $this->getItem(2);}
+        public function getBoots() : Item{return $this->getItem(3);}
     }
 }
 namespace pocketmine\player{
@@ -127,11 +172,16 @@ namespace pocketmine\player{
         public function getPosition() : \pocketmine\world\Position{return new \pocketmine\world\Position($this->x, $this->y, $this->z, $this->world);}
         public bool $permission = false;
         private TestInventory $inventory;
+        private TestInventory $armor;
+        public int $saves = 0;
+        public bool $connected = true;
         private TestInventory $cursor;
         private TestInventory $offhand;
         private object $network;
         public function __construct(private string $name, public World $world){
             $this->inventory = new TestInventory(); $this->cursor = new TestInventory(); $this->offhand = new TestInventory();
+            $this->armor = new TestInventory();
+            if(class_exists(\pocketmine\nbt\tag\CompoundTag::class)){$this->initEntity(\pocketmine\nbt\tag\CompoundTag::create());}
             $this->network = new class{
                 public array $sent = [];
                 public function getTypeConverter() : object{
@@ -149,18 +199,57 @@ namespace pocketmine\player{
             public function toString() : string{return strtolower($this->name);}
         };}
         public function getName() : string{return $this->name;}
+        private array $hidden = [];
+        public function canSee(Player $p) : bool{return !isset($this->hidden[$p->getName()]);}
+        public function hidePlayer(Player $p) : void{$this->hidden[$p->getName()]=true;}
+        public function showPlayer(Player $p) : void{unset($this->hidden[$p->getName()]);}
         public function getWorld() : World{return $this->world;}
         public function hasPermission(string $permission) : bool{return $this->permission;}
+        public function sendTip(string $text) : void{$this->messages[] = $text;}
         public function sendMessage(string $text) : void{$this->messages[] = $text;}
+        protected function initEntity(\pocketmine\nbt\tag\CompoundTag $nbt) : void{
+            foreach(["Inventory"=>$this->inventory,"Armor"=>$this->armor] as $name=>$inventory){$inventory->contents=[]; foreach($nbt->getListTag($name)??[] as $tag){$inventory->contents[$tag->getInt("Slot")]=\pocketmine\item\Item::nbtDeserialize($tag);}}
+        }
+        public function saveNBT() : \pocketmine\nbt\tag\CompoundTag{
+            $nbt=\pocketmine\nbt\tag\CompoundTag::create(); foreach(["Inventory"=>$this->inventory,"Armor"=>$this->armor] as $name=>$inventory){$list=[]; foreach($inventory->getContents() as $slot=>$item){$list[]=$item->nbtSerialize($slot);} $nbt->setTag($name,new \pocketmine\nbt\tag\ListTag($list));} return $nbt;
+        }
+        public function save() : void{++$this->saves;}
+        public function getArmorInventory() : TestInventory{return $this->armor;}
+        private ?object $effects = null;
+        public float $health = 20;
+        public float $yaw = 0;
+        public ?object $lastDamage = null;
+        public function setLastDamageCause(object $source) : void{$this->lastDamage=$source;}
+        public function getId() : int{return spl_object_id($this);}
+        public function getViewers() : array{return [];}
+        public function getLocation() : object{return (object)["yaw"=>$this->yaw];}
+        public function getEnderInventory() : TestInventory{return $this->offhand;}
+        public function getHealth() : float{return $this->health;}
+        public function getMaxHealth() : int{return 20;}
+        public function setHealth(float $health) : void{$this->health=$health;}
+        public int $xp = 99;
+        public function getXpManager() : object{return new class($this){public function __construct(private Player $p){}public function setXpAndProgressNoEvent(int $xp,float $progress) : void{$this->p->xp=$xp;}};}
+        public function getCraftingGrid() : TestInventory{return $this->offhand;}
+        public function teleport(\pocketmine\math\Vector3 $p, ?float $yaw = null, ?float $pitch = null) : bool{$this->x=(int)$p->x;$this->y=(int)$p->y;$this->z=(int)$p->z;if($p instanceof \pocketmine\world\Position){$this->world=$p->getWorld();}return true;}
+        public function getEffects() : object{return $this->effects ??= new \pocketmine\entity\effect\TestEffects();}
         public function getInventory() : TestInventory{return $this->inventory;}
         public function getCursorInventory() : TestInventory{return $this->cursor;}
         public function getOffHandInventory() : TestInventory{return $this->offhand;}
         public function getNetworkSession() : object{return $this->network;}
-        public function isConnected() : bool{return true;}
+        public function isConnected() : bool{return $this->connected;}
     }
 }
 namespace pocketmine{
     class Server{
+        public array $listeners = [];
+        public function getPluginManager() : object{return new class($this){
+            public function __construct(private Server $server){}
+            public function registerEvents(object $listener, object $plugin) : void{$this->server->listeners[] = $listener;}
+        };}
+        public int $tick = 100;
+        public function getTick() : int{return $this->tick;}
+        public array $broadcasts = [];
+        public function broadcastMessage(string $message) : void{$this->broadcasts[] = $message;}
         public array $ops = [];
         public array $players = [];
         public function __construct(private \pocketmine\world\World $world){}
@@ -169,6 +258,8 @@ namespace pocketmine{
         public function getPlayerExact(string $name) : ?\pocketmine\player\Player{return $this->players[$name] ?? null;}
         public function getWorldManager() : object{return new class($this->world){
             public function __construct(private object $world){}
+            public function loadWorld(string $name) : bool{return $name===$this->world->getFolderName();}
+            public function getWorldByName(string $name) : ?object{return $name===$this->world->getFolderName() ? $this->world : null;}
             public function getDefaultWorld() : object{return $this->world;}
         };}
     }

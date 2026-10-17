@@ -13,6 +13,8 @@ use function time;
 final class FactionManager{
 
     private FactionState $state;
+    private array $factionChat = [];
+    private array $focus = [];
 
     public function __construct(PluginBase $plugin, private StateStore $storage){
         $plugin->saveResource("hcf.yml");
@@ -25,7 +27,8 @@ final class FactionManager{
             (float) $settings->get("dtr-loss-on-death", 1),
             (float) $settings->get("minimum-dtr", -1),
             (float) $settings->get("dtr-per-member", 1),
-            (float) $settings->get("maximum-faction-dtr", 5)
+            (float) $settings->get("maximum-faction-dtr", 5),
+            (int) $settings->get("maximum-faction-members", 8)
         );
         $this->flush();
     }
@@ -46,21 +49,36 @@ final class FactionManager{
         $this->flush();
     }
 
-    public function death(Player $player) : ?float{
+    public function death(Player $player, bool $enqueue = true) : ?float{
         if(!$this->storage->isReady()){
             return null;
         }
         $result = $this->state->death(self::uuid($player), time());
-        $this->flush();
+        $this->flush($enqueue);
         return $result;
     }
+
+    public function setFactionChat(Player $player, bool $enabled) : void{$this->factionChat[self::uuid($player)] = $enabled;}
+    public function isFactionChat(Player $player) : bool{
+        return $this->state->getFactionId(self::uuid($player)) !== null && ($this->factionChat[self::uuid($player)] ?? false);
+    }
+    public function focus(Player $player, ?string $name) : void{
+        if($name === null){unset($this->focus[self::uuid($player)]); return;}
+        $this->focus[self::uuid($player)] = $this->state->info($name, time())["id"];
+    }
+    public function focused(Player $player) : ?array{
+        $id = $this->focus[self::uuid($player)] ?? null;
+        if($id === null){return null;}
+        try{return $this->state->info($id, time());}catch(\DomainException){unset($this->focus[self::uuid($player)]); return null;}
+    }
+    public function forgetSession(Player $player) : void{unset($this->factionChat[self::uuid($player)], $this->focus[self::uuid($player)]);}
 
     public function sameFaction(Player $a, Player $b) : bool{
         $aId = $this->state->getFactionId(self::uuid($a));
         return $aId !== null && $aId === $this->state->getFactionId(self::uuid($b));
     }
 
-    public function flush() : void{
+    public function flush(bool $enqueue = true) : void{
         if(!$this->storage->isReady()){
             return;
         }
@@ -70,7 +88,7 @@ final class FactionManager{
         foreach($this->state->snapshot() as $scope => $records){
             $this->storage->replace($scope, $records);
         }
-        $this->storage->flush();
+        if($enqueue){$this->storage->flush();}
     }
 }
 

@@ -14,7 +14,7 @@ use RyzeMCBE\HardCoreFactions\Messages;
 final class FactionCommandHandler{
 
     public function __construct(private FactionManager $manager, private Server $server,
-        private ClaimManager $claims, private Messages $messages){}
+        private ClaimManager $claims, private Messages $messages, private ?\RyzeMCBE\HardCoreFactions\gameplay\GameplayManager $gameplay = null){}
 
     private static function reply(CommandSender $sender, string $message) : void{
         $sender->sendMessage("§8[§6HCF§8] §r" . $message);
@@ -35,11 +35,41 @@ final class FactionCommandHandler{
                 self::reply($sender, "§aSaldo de faccion actualizado.");
                 return true;
             }
-            if($sub === "list"){
-                self::reply($sender, "§eFacciones: §f" . implode(", ", $state->factions()));
+            if(in_array($sub, ["setdtr", "setpoints", "dtrall", "freezeall", "disbandall", "forcedisband", "forceleave", "save"], true)){
+                if(!$sender->hasPermission("faction.command.use")){throw new DomainException("You have not permissions to use this command");}
+                if(in_array($sub, ["setdtr", "setpoints"], true)){
+                    if(count($args) !== 2 || !is_numeric($args[1])){throw new DomainException("Uso: /f " . $sub . " <faccion> <valor>");}
+                    if($sub === "setdtr"){$state->setDtr($args[0], (float) $args[1]);}
+                    else{
+                        $n = filter_var($args[1], FILTER_VALIDATE_INT);
+                        if($n === false){throw new DomainException("Los puntos deben ser un entero valido.");}
+                        $state->setPoints($args[0], $n);
+                    }
+                }elseif($sub === "forcedisband"){
+                    if(count($args) !== 1){throw new DomainException("Uso: /f forcedisband <faccion>");}
+                    $state->forceDisband($args[0]);
+                }elseif($sub === "forceleave"){
+                    $id = $this->findUuid(implode(" ", $args));
+                    if($id === null){throw new DomainException("Jugador desconocido.");}
+                    $state->forceLeave($id, time());
+                }elseif($sub === "disbandall"){
+                    foreach($state->factions() as $id){$state->forceDisband($id);}
+                }elseif($sub !== "save"){$state->resetDtr($sub === "dtrall", time());}
+                self::reply($sender, "§aCambio aplicado; persistencia SQL en curso."); return true;
+            }
+            if($sub === "list" || $sub === "top"){
+                $online = [];
+                foreach($this->server->getOnlinePlayers() as $p){$id = $state->getFactionId(FactionManager::uuid($p)); if($id !== null){$online[$id] = ($online[$id] ?? 0) + 1;}}
+                $rows = [];
+                foreach($state->factions() as $id){$f = $state->info($id, time()); $rows[$id] = $sub === "top" ? (int) ($f["points"] ?? 0) : ($online[$id] ?? 0);}
+                arsort($rows); $page = max(1, (int) ($args[0] ?? 1)); $pages = max(1, (int) ceil(count($rows) / 10));
+                $page = min($page, $pages); self::reply($sender, "§eFactions " . $sub . " (" . $page . "/" . $pages . ")");
+                foreach(array_slice($rows, ($page - 1) * 10, 10, true) as $id => $value){
+                    $f = $state->info($id, time()); self::reply($sender, "§6" . $f["name"] . " §7| §f" . ($sub === "top" ? $value . " points" : $value . "/" . count($f["members"]) . " online") . " §7| DTR §f" . number_format($f["dtr"], 2));
+                }
                 return true;
             }
-            if($sub === "info" || $sub === "show"){
+            if(in_array($sub, ["info", "show", "who", "i"], true)){
                 $name = trim(implode(" ", $args));
                 if($name === "" && $sender instanceof Player){
                     $name = $state->getFactionId(FactionManager::uuid($sender)) ?? "";
@@ -47,6 +77,8 @@ final class FactionCommandHandler{
                 if($name === ""){
                     throw new DomainException("Uso: /f info <faccion>");
                 }
+                $targetUuid = $state->findUuid($name);
+                if($targetUuid !== null){$name = $state->getFactionId($targetUuid) ?? $name;}
                 $info = $state->info($name, time());
                 $memberNames = array_map(fn(string $id) : string => $state->getPlayerName($id), $info["members"]);
                 $leader = $state->getPlayerName($info["leader"]);
@@ -55,6 +87,7 @@ final class FactionCommandHandler{
                     ($info["raidable"] ? " §cRAIDABLE" : " §aProtegida"));
                 self::reply($sender, "§7Miembros: §f" . implode(", ", $memberNames));
                 self::reply($sender, "§6Balance: §f$" . $state->factionBalance($info["id"]));
+                self::reply($sender, "§7Points: §f" . ($info["points"] ?? 0) . " §7| KOTH: §f" . ($info["kothCaptures"] ?? 0));
                 return true;
             }
             if(!($sender instanceof Player)){
@@ -63,6 +96,32 @@ final class FactionCommandHandler{
             }
             $uuid = FactionManager::uuid($sender);
             switch($sub){
+                case "sethome":
+                    $p = $sender->getPosition();
+                    $state->setHome($uuid, ["world" => $p->getWorld()->getFolderName(), "x" => $p->getFloorX() + 0.5, "y" => $p->getFloorY(), "z" => $p->getFloorZ() + 0.5]);
+                    $sender->sendMessage($this->messages->get("faction_place_home", ["playerName" => $sender->getName()]));
+                    break;
+                case "home":
+                case "stuck":
+                    if($this->gameplay === null){throw new DomainException("Teletransportes no disponibles.");}
+                    $this->gameplay->request($sender, $sub); break;
+                case "chat":
+                case "c":
+                    if($state->getFactionId($uuid) === null){throw new DomainException("sender_not_in_faction");}
+                    $channel = strtolower($args[0] ?? "");
+                    if(!in_array($channel, ["public", "p", "faction", "f"], true)){throw new DomainException("Use /f chat <public:faction>");}
+                    $factionChat = in_array($channel, ["faction", "f"], true);
+                    $this->manager->setFactionChat($sender, $factionChat);
+                    $sender->sendMessage($this->messages->get("sender_change_chat", ["currentChat" => $factionChat ? "Faction" : "Public"]));
+                    break;
+                case "focus":
+                    if(count($args) !== 1){throw new DomainException("Use /f focus <factionName>");}
+                    $this->manager->focus($sender, $args[0]);
+                    break;
+                case "unfocus":
+                    if($this->manager->focused($sender) === null){throw new DomainException("sender_did_not_focus_faction");}
+                    $this->manager->focus($sender, null);
+                    break;
                 case "map":
                     if($args !== []){throw new DomainException("Uso: /f map");}
                     $this->claims->toggleMap($sender);

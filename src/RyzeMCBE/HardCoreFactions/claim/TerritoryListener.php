@@ -107,6 +107,7 @@ final class TerritoryListener implements Listener{
         $block = $event->getBlock();
         $item = $event->getItem();
         $p = $block->getPosition();
+        if($this->core->getCrateManager()->at($p) !== null){return;}
         if(!$this->core->getSubclaimManager()->canAccess($player, $p)){
             $event->cancel(); $this->core->getClaimManager()->deny($player, $p); return;
         }
@@ -145,6 +146,7 @@ final class TerritoryListener implements Listener{
 
     /** Includes both halves of a double chest crossing a territory boundary. */
     private function inventoryPositions(Inventory $inventory) : array{
+        if($inventory instanceof \RyzeMCBE\HardCoreFactions\ui\ChestMenuInventory || $this->core->isVirtualInventory($inventory)){return [];}
         if($inventory instanceof DoubleChestInventory){
             return [$inventory->getLeftSide()->getHolder(), $inventory->getRightSide()->getHolder()];
         }
@@ -200,7 +202,7 @@ final class TerritoryListener implements Listener{
 
     private function vulnerableBlocks(array $blocks) : array{
         if(!$this->core->isReady()){return [];}
-        return array_values(array_filter($blocks, fn(Block $b) : bool => $this->core->getClaimManager()->canBuild(null, $b->getPosition()) &&
+        return array_values(array_filter($blocks, fn(Block $b) : bool => !$this->core->isProtectedFixture($b->getPosition()) && $this->core->getClaimManager()->canBuild(null, $b->getPosition()) &&
             $this->core->getSubclaimManager()->canModify(null, $b->getPosition())));
     }
 

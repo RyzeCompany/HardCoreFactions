@@ -1,0 +1,22 @@
+home-seconds: 25
+stuck-seconds: 35
+ender-pearl-seconds: 15
+golden-apple-seconds: 30
+enchanted-apple-seconds: 3600
+# Las crates deben existir antes de iniciar KeyAll.
+keyall-rewards:
+  Silver: 15
+  Hades: 8
+  Hermes: 5
+  Zeus: 4
+  Swox: 2
+  Summer: 2
+
+# Reglas del mundo de Vital; 0 desactiva el borde.
+border-limit: 1200
+auto-pickup-block-drops: true
+block-tnt-and-flint-steel: true
+portal-frames-transfer: true
+end-world: End
+end-exit: [250, 68, 0]
+spawner-delay-ticks: 400

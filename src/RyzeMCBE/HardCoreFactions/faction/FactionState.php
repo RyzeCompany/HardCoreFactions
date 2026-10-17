@@ -33,7 +33,8 @@ final class FactionState{
         private float $deathLoss = 1.0,
         private float $minDtr = -1.0,
         private float $dtrPerMember = 1.0,
-        private float $maxDtr = 5.0
+        private float $maxDtr = 5.0,
+        private int $maxPlayers = 8
     ){
         $this->factions = is_array($state["factions"] ?? null) ? $state["factions"] : [];
         $this->users = is_array($state["users"] ?? null) ? $state["users"] : [];
@@ -48,7 +49,7 @@ final class FactionState{
             }
         }
         unset($region);
-        if($recoverySeconds < 1 || $deathLoss <= 0 || $dtrPerMember <= 0 || $maxDtr <= 0 || $minDtr > 0){
+        if($recoverySeconds < 1 || $deathLoss <= 0 || $dtrPerMember <= 0 || $maxDtr <= 0 || $minDtr > 0 || $maxPlayers < 1){
             throw new DomainException("Valores DTR invalidos.");
         }
     }
@@ -203,6 +204,7 @@ final class FactionState{
             throw new DomainException("No tienes invitacion vigente.");
         }
         $f = $this->requireFaction($id);
+        if(count($f["members"]) >= $this->maxPlayers){throw new DomainException("La faccion alcanzo su limite de miembros.");}
         if(!isset($this->users[$uuid])){
             throw new DomainException("Jugador no registrado.");
         }
@@ -316,6 +318,45 @@ final class FactionState{
         return $lower;
     }
 
+    public function addPoints(string $uuid, int $points, bool $koth = false) : void{
+        $id = $this->getFactionId($uuid);
+        if($id === null){return;}
+        $this->factions[$id]["points"] = (int) ($this->factions[$id]["points"] ?? 0) + $points;
+        if($koth){$this->factions[$id]["kothCaptures"] = (int) ($this->factions[$id]["kothCaptures"] ?? 0) + 1;}
+        $this->dirty = true;
+    }
+
+    public function setHome(string $actor, array $position) : void{
+        $id = $this->managementFaction($actor);
+        $region = $this->regionAt($position["world"], (int) floor($position["x"]), (int) floor($position["z"]));
+        if(($region["type"] ?? null) !== "faction" || $region["id"] !== $id){throw new DomainException("player_is_not_in_your_zone");}
+        $this->factions[$id]["home"] = $position;
+        $this->dirty = true;
+    }
+
+    public function setDtr(string $name, float $value) : void{
+        $id = self::id($name); $f = $this->requireFaction($id);
+        if(!is_finite($value) || $value < $this->minDtr || $value > $this->maximum($f)){throw new DomainException("DTR fuera del intervalo permitido.");}
+        $this->factions[$id]["dtr"] = $value;
+        $this->factions[$id]["recoveryFrom"] = $this->factions[$id]["recoveryTo"] = 0;
+        $this->dirty = true;
+    }
+    public function setPoints(string $name, int $points) : void{
+        $id = self::id($name); $this->requireFaction($id);
+        $this->factions[$id]["points"] = $points; $this->dirty = true;
+    }
+    public function resetDtr(bool $fill, int $now) : void{
+        foreach($this->factions as &$f){
+            $f["dtr"] = $fill ? $this->maximum($f) : $this->dtrAt($f, $now);
+            $f["recoveryFrom"] = $f["recoveryTo"] = 0;
+        }
+        unset($f); $this->dirty = true;
+    }
+    public function forceDisband(string $name) : void{
+        $f = $this->requireFaction(self::id($name)); $this->disband($f["leader"]);
+    }
+    public function forceLeave(string $uuid, int $now) : void{$this->removeMember($uuid, $now);}
+
     /** Positive integers only: decimal/exponent/overflow inputs never reach a balance. */
     public static function amount(string $input) : int{
         if(preg_match('/^[0-9]+$/D', $input) !== 1){
@@ -340,6 +381,13 @@ final class FactionState{
     public function balance(string $uuid) : int{
         if(!isset($this->users[$uuid])){throw new DomainException("Jugador no registrado.");}
         return (int) ($this->users[$uuid]["balance"] ?? 0);
+    }
+
+    public function adjustBalance(string $uuid, int $delta) : void{
+        $balance = $this->balance($uuid);
+        if($delta < 0 && $balance < -$delta){throw new DomainException("player_money_not_enough");}
+        $this->users[$uuid]["balance"] = $delta >= 0 ? self::credit($balance, $delta) : $balance + $delta;
+        $this->dirty = true;
     }
 
     public function factionBalance(string $id) : int{
@@ -494,6 +542,7 @@ final class FactionState{
         if($this->info($id, $now)["raidable"]){throw new DomainException("faction_is_raid");}
         if($this->claimFor($id) === null){throw new DomainException("faction_zone_not_exists");}
         $this->factions[$id]["claim"] = null;
+        unset($this->factions[$id]["home"]);
         $this->removeFactionSubclaims($id);
         $this->regionsByWorld = null;
         $this->dirty = true;
@@ -505,6 +554,7 @@ final class FactionState{
             unset($this->systemClaims[$id]);
         }elseif(isset($this->factions[$id]) && $this->claimFor($id) !== null){
             $this->factions[$id]["claim"] = null;
+        unset($this->factions[$id]["home"]);
             $this->removeFactionSubclaims($id);
         }else{
             throw new DomainException("faction_zone_not_exists");

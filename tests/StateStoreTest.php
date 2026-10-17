@@ -22,96 +22,7 @@ function check(bool $ok, string $label) : void{
     echo "OK: " . $label . PHP_EOL;
 }
 
-/**
- * Deferred SQLite driver for deterministic tests without a running server.
- * Real libasynql threads and RyzeMP integration still require server testing.
- */
-final class DeferredSql implements SqlExecutor{
-    public SQLite3 $db;
-    public array $queue = [];
-    public int $waitCalls = 0;
-    public int $writes = 0;
-    public bool $closed = false;
-    public bool $failNextWrite = false;
-    private array $statements = [];
-
-    public function __construct(string $file){
-        $this->db = new SQLite3($file);
-        $this->db->enableExceptions(true);
-        $parser = new GenericStatementFileParser("sqlite.sql", fopen(__DIR__ . "/../resources/sql/sqlite.sql", "rb"));
-        $parser->parse();
-        foreach($parser->getResults() as $stmt){
-            $this->statements[$stmt->getName()] = $stmt;
-        }
-    }
-
-    private function named(string $name, bool $select, callable $success, callable $error) : void{
-        $queries = $this->statements[$name]->format([], null, $parameters);
-        $this->queue[] = [function() use ($queries, $parameters, $select) : array{
-            $rows = [];
-            foreach($queries as $i => $query){
-                $result = $this->execute($query, $parameters[$i]);
-                if($select){
-                    while(($row = $result->fetchArray(SQLITE3_ASSOC)) !== false){$rows[] = $row;}
-                }
-                $result->finalize();
-            }
-            return $rows;
-        }, $success, $error, $select];
-    }
-
-    public function generic(string $name, callable $success, callable $error) : void{
-        $this->named($name, false, $success, $error);
-    }
-
-    public function select(string $name, callable $success, callable $error) : void{
-        $this->named($name, true, $success, $error);
-    }
-
-    private function execute(string $query, array $parameters) : SQLite3Result{
-        $stmt = $this->db->prepare($query);
-        foreach($parameters as $key => $value){$stmt->bindValue($key, $value);}
-        return $stmt->execute();
-    }
-
-    public function batch(array $queries, array $parameters, callable $success, callable $error) : void{
-        ++$this->writes;
-        $this->queue[] = [function() use ($queries, $parameters) : array{
-            foreach($queries as $i => $query){
-                if($this->failNextWrite && $i === 2){
-                    $this->failNextWrite = false;
-                    throw new RuntimeException("Injected write failure after a partial update");
-                }
-                $this->execute($query, $parameters[$i])->finalize();
-            }
-            return [];
-        }, $success, $error, false];
-    }
-
-    public function drainOne() : void{
-        [$run, $success, $error, $select] = array_shift($this->queue);
-        try{$rows = $run();}catch(Throwable $e){$error($e); return;}
-        $select ? $success($rows) : $success();
-    }
-
-    public function drain() : void{
-        $limit = 100;
-        while($this->queue !== []){
-            if(--$limit <= 0){throw new RuntimeException("Queue did not settle");}
-            $this->drainOne();
-        }
-    }
-
-    public function waitAll() : void{
-        ++$this->waitCalls;
-        $this->drain();
-    }
-
-    public function close() : void{
-        $this->closed = true;
-        $this->db->close();
-    }
-}
+require_once __DIR__ . "/support/DeferredSql.php";
 
 libasynql::detectPackaged();
 check(libasynql::isPackaged(), "libasynql incluido y aislado en el PHAR, sin DEVirion");
@@ -151,6 +62,9 @@ $combat->location("alice", 1060, true);
 $store->replace("combat", $combat->snapshot());
 $store->flush();
 check($sql->writes === 1 && count($sql->queue) === 1, "una transaccion en vuelo para datos relacionados");
+$callbacks = [];
+$store->afterCommit(static function() use (&$callbacks) : void{$callbacks[] = "first";});
+check($callbacks === [], "acciones de mundo esperan al COMMIT de su revision");
 // Newer data arrives before the first commit callback.
 $factions->join("bob", "TestClan", 1001);
 $factions->setCoLeader("alice", "bob", true);
@@ -165,9 +79,13 @@ $combat->disconnect("alice", 1062);
 $combat->respawn("bob", 1062, true);
 $combat->disconnect("carol", 1073);
 $store->replace("combat", $combat->snapshot());
+$store->afterCommit(static function() use (&$callbacks) : void{$callbacks[] = "latest";});
 $store->flush();
 check($sql->writes === 1, "cambios posteriores esperan sin pisar la transaccion activa");
+$sql->drainOne();
+check($callbacks === ["first"], "primer COMMIT no confirma cambios nuevos aun pendientes");
 $sql->drain();
+check($callbacks === ["first", "latest"], "cada accion se confirma exactamente tras su propia revision");
 check($sql->writes === 2 && $sql->waitCalls === 0, "se guardan cambios pendientes sin waitAll durante juego");
 $store->flush();
 check($sql->writes === 2, "sin reescribir filas cuando no hay cambios");
@@ -208,10 +126,13 @@ $store->replace("factions", ["testclan" => ["name" => "ShouldRollback"]]);
 $store->replace("users", ["alice" => ["name" => "Changed"]]);
 $store->replace("combat", ["alice" => ["pvpRemaining" => 999, "tagUntil" => 0]]);
 $sql->failNextWrite = true;
+$failureCallback = false;
+$store->afterCommit(static function() use (&$failureCallback) : void{$failureCallback = true;});
 $store->flush();
 $sql->drainOne(); // BEGIN + faction row, then fail.
 check(!$store->isReady() && count($sql->queue) === 1, "error SQL bloquea nuevas escrituras y encola rollback");
 $sql->drain();
+check(!$failureCallback, "fallo SQL nunca libera acciones de mundo dependientes de esa escritura");
 check(count($errors) === 1 && $sql->db->querySingle(
     "SELECT payload FROM hcf_records WHERE collection='factions'", false) === $before,
     "rollback revierte actualizaciones parciales y reporta el error");

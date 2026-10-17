@@ -22,6 +22,20 @@ jobs:
           php-version: "8.1"
           extensions: yaml, sqlite3, mbstring
           coverage: none
+      - name: NBT real de la dependencia fijada por RyzeMP
+        uses: actions/checkout@v4
+        with:
+          repository: pmmp/NBT
+          ref: 51b8d6a97065fb93e0b4f660b65164b6e1ed2fff
+          path: .build-deps/nbt
+          persist-credentials: false
+      - name: BinaryUtils fijado por RyzeMP
+        uses: actions/checkout@v4
+        with:
+          repository: pmmp/BinaryUtils
+          ref: 14c044afa33cb581b4a6d1ea04a87e0bc99e824b
+          path: .build-deps/binaryutils
+          persist-credentials: false
       - name: Sintaxis PHP
         run: find src scripts tests -name "*.php" -print0 | xargs -0 -n1 php -l
       - name: Pruebas del resolvedor de rangos
@@ -40,19 +54,34 @@ jobs:
         run: |
           php tests/CombatStateTest.php
           php tests/CombatFlowTest.php
+      - name: Logger, clases, inventarios persistentes y KOTH
+        run: |
+          php tests/LoggerStateTest.php
+          php tests/ClassRulesTest.php
+          php tests/InventoryReceiptTest.php
+          php tests/KothStateTest.php
+          php tests/ActivationTest.php
+          php tests/PresentationTest.php
       - name: Validar JSON y YAML
         run: |
           php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'
-          php -r 'foreach (["plugin.yml", "resources/ranks.yml", "resources/hcf.yml", "resources/messages.yml"] as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
+          php -r 'foreach (array_merge(["plugin.yml"], glob("resources/*.yml")) as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
       - name: Empaquetar PHAR para pruebas
         run: php -dphar.readonly=0 scripts/build-phar.php
       - name: Pruebas de persistencia SQL y empaquetado libasynql
-        run: php tests/StateStoreTest.php
+        run: |
+          php tests/StateStoreTest.php
+          php tests/DeliveryFlowTest.php
+          php tests/LoggerFlowTest.php
+          php tests/ClassFlowTest.php
+          php tests/GameplayFlowTest.php
+          php tests/StorageFailureFlowTest.php
+          php tests/SpecialItemFlowTest.php
       - name: Publicar artefacto de prueba
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta6
+          name: HardCoreFactions-beta7
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7
