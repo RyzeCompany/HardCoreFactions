@@ -1,0 +1,50 @@
+name: HardCoreFactions
+main: RyzeMCBE\HardCoreFactions\HardCoreFactions
+version: 0.1.0-dev
+api: [5.0.0]
+author: RyzeMCBE
+description: Nucleo HCF nativo para RyzeMP (desarrollo)
+website: https://github.com/RyzeMCBE/HardCoreFactions
+commands:
+  rank:
+    description: Consulta el rango global
+    usage: "/rank [jugador]"
+    permission: hardcorefactions.rank.view
+  listranks:
+    description: Lista los rangos globales
+    permission: hardcorefactions.rank.view
+  setrank:
+    description: Cambia el rango de un jugador
+    usage: "/setrank <jugador> <rango>"
+    permission: hardcorefactions.rank.admin
+  addrank:
+    description: Crea un rango global
+    usage: "/addrank <rango> [prefijo]"
+    permission: hardcorefactions.rank.admin
+  delrank:
+    description: Elimina un rango global
+    usage: "/delrank <rango>"
+    permission: hardcorefactions.rank.admin
+  setgperm:
+    description: Establece un permiso de grupo
+    usage: "/setgperm <rango> <permiso> <true|false>"
+    permission: hardcorefactions.rank.admin
+  unsetgperm:
+    description: Elimina un permiso asignado a un grupo
+    usage: "/unsetgperm <rango> <permiso>"
+    permission: hardcorefactions.rank.admin
+  setuperm:
+    description: Establece un permiso individual
+    usage: "/setuperm <jugador> <permiso> <true|false>"
+    permission: hardcorefactions.rank.admin
+  unsetuperm:
+    description: Elimina un permiso individual
+    usage: "/unsetuperm <jugador> <permiso>"
+    permission: hardcorefactions.rank.admin
+permissions:
+  hardcorefactions.rank.view:
+    default: true
+    description: Consultar rangos
+  hardcorefactions.rank.admin:
+    default: op
+    description: Administrar rangos y permisos

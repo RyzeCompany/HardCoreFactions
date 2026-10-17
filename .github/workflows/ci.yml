@@ -1,0 +1,23 @@
+name: Verificar PHP y manifiestos
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          extensions: yaml
+          coverage: none
+      - name: Sintaxis PHP
+        run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Validar JSON y YAML
+        run: |
+          php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'
+          php -r 'foreach (["plugin.yml", "resources/ranks.yml"] as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'

@@ -1,0 +1,17 @@
+# Rangos globales del servidor. Independientes de los roles de faccion.
+# Los nombres internos se escriben en minusculas, sin espacios.
+default:
+  prefix: "§7[Default] "
+  suffix: ""
+  inherits: []
+  permissions: {}
+vip:
+  prefix: "§a[VIP] "
+  suffix: ""
+  inherits: [default]
+  permissions: {}
+admin:
+  prefix: "§c[Admin] "
+  suffix: ""
+  inherits: [vip]
+  permissions: {}

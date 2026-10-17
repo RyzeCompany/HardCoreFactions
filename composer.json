@@ -1,0 +1,28 @@
+{
+  "name": "ryzemcbe/hardcorefactions",
+  "description": "Nucleo HCF para RyzeMP (API 5)",
+  "type": "project",
+  "private": true,
+  "require": {
+    "php": "^8.1"
+  },
+  "require-dev": {
+    "ryzemcbe/ryzemp": "dev-main"
+  },
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/RyzeMCBE/RyzeMP.git"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "RyzeMCBE\\HardCoreFactions\\": "src/RyzeMCBE/HardCoreFactions/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "sort-packages": true
+  }
+}
