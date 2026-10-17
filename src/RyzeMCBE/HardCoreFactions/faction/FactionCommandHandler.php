@@ -65,12 +65,22 @@ final class FactionCommandHandler{
                     $this->manager->observe($target);
                     $state->invite($uuid, FactionManager::uuid($target), time());
                     self::reply($sender, "§aInvitacion enviada a §f" . $target->getName());
-                    $target->sendMessage("§6Invitacion HCF: §e/f join " . $state->getFactionId($uuid));
+                    $target->sendMessage("§6Invitacion HCF: §e/f accept " . $state->getFactionId($uuid));
                     break;
+                case "accept":
                 case "join":
-                    if(count($args) !== 1){throw new DomainException("Uso: /f join <faccion>");}
+                    if(count($args) !== 1){throw new DomainException("Uso: /f accept <faccion>");}
                     $state->join($uuid, $args[0], time());
                     self::reply($sender, "§aEntraste a la faccion.");
+                    break;
+                case "invites":
+                    $pending = $state->pendingInvites($uuid, time());
+                    self::reply($sender, "§eInvitaciones: §f" . ($pending === [] ? "Ninguna" : implode(", ", $pending)));
+                    break;
+                case "deny":
+                    if(count($args) !== 1){throw new DomainException("Uso: /f deny <faccion>");}
+                    $state->deny($uuid, $args[0], time());
+                    self::reply($sender, "§eInvitacion rechazada.");
                     break;
                 case "leave":
                     $state->leave($uuid, time());
@@ -81,24 +91,21 @@ final class FactionCommandHandler{
                     self::reply($sender, "§cFaccion disuelta.");
                     break;
                 case "kick":
-                case "officer":
+                case "promote":
                 case "demote":
-                case "leader":
                     if(count($args) < 1){throw new DomainException("Uso: /f " . $sub . " <jugador>");}
                     $name = implode(" ", $args);
                     $targetUuid = $this->findUuid($name);
                     if($targetUuid === null){throw new DomainException("Jugador desconocido; debe conectarse al menos una vez.");}
                     if($sub === "kick"){
                         $state->kick($uuid, $targetUuid, time());
-                    }elseif($sub === "leader"){
-                        $state->transfer($uuid, $targetUuid);
                     }else{
-                        $state->setOfficer($uuid, $targetUuid, $sub === "officer");
+                        $state->setOfficer($uuid, $targetUuid, $sub === "promote");
                     }
                     self::reply($sender, "§aCambio aplicado a §f" . $name);
                     break;
                 default:
-                    self::reply($sender, "§eComandos: §f/f create, invite, join, info, list, leave, kick, officer, demote, leader, disband");
+                    self::reply($sender, "§eComandos: §f/f create, invite, invites, accept, join, deny, info, list, leave, kick, promote, demote, disband");
             }
         }catch(DomainException $e){
             self::reply($sender, "§c" . $e->getMessage());

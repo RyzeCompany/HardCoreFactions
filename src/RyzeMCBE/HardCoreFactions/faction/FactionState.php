@@ -173,7 +173,7 @@ final class FactionState{
         if(!isset($this->users[$target])){
             throw new DomainException("Jugador no registrado.");
         }
-        $this->invites[$target] = ["faction" => $id, "expires" => $now + 600];
+        $this->invites[$target][$id] = $now + 600;
         $this->dirty = true;
     }
 
@@ -182,8 +182,8 @@ final class FactionState{
             throw new DomainException("Abandona tu faccion actual primero.");
         }
         $id = self::id($name);
-        $invite = $this->invites[$uuid] ?? null;
-        if(!is_array($invite) || ($invite["faction"] ?? "") !== $id || (int) ($invite["expires"] ?? 0) < $now){
+        $expiry = $this->invites[$uuid][$id] ?? null;
+        if(!is_int($expiry) || $expiry < $now){
             throw new DomainException("No tienes invitacion vigente.");
         }
         $f = $this->requireFaction($id);
@@ -196,6 +196,30 @@ final class FactionState{
         $this->factions[$id] = $f;
         $this->users[$uuid]["faction"] = $id;
         unset($this->invites[$uuid]);
+        $this->dirty = true;
+    }
+
+    /** @return string[] */
+    public function pendingInvites(string $uuid, int $now) : array{
+        $result = [];
+        foreach($this->invites[$uuid] ?? [] as $id => $expiry){
+            if(is_int($expiry) && $expiry >= $now && isset($this->factions[$id])){
+                $result[] = (string) $this->factions[$id]["name"];
+            }
+        }
+        return $result;
+    }
+
+    public function deny(string $uuid, string $name, int $now) : void{
+        $id = self::id($name);
+        $expiry = $this->invites[$uuid][$id] ?? null;
+        if(!is_int($expiry) || $expiry < $now){
+            throw new DomainException("No tienes invitacion vigente.");
+        }
+        unset($this->invites[$uuid][$id]);
+        if($this->invites[$uuid] === []){
+            unset($this->invites[$uuid]);
+        }
         $this->dirty = true;
     }
 
@@ -243,21 +267,6 @@ final class FactionState{
         $this->dirty = true;
     }
 
-    public function transfer(string $actor, string $target) : void{
-        $id = $this->getFactionId($actor);
-        if($id === null || $id !== $this->getFactionId($target)){
-            throw new DomainException("El jugador no pertenece a tu faccion.");
-        }
-        $f = $this->factions[$id];
-        if($f["leader"] !== $actor){throw new DomainException("Solo el lider puede transferir.");}
-        if($actor === $target){return;}
-        $f["officers"] = array_values(array_filter($f["officers"], static fn(string $m) : bool => $m !== $target));
-        $f["officers"][] = $actor;
-        $f["leader"] = $target;
-        $this->factions[$id] = $f;
-        $this->dirty = true;
-    }
-
     public function disband(string $actor) : void{
         $id = $this->getFactionId($actor);
         if($id === null){throw new DomainException("No tienes faccion.");}
@@ -266,8 +275,11 @@ final class FactionState{
         foreach($f["members"] as $uuid){
             if(isset($this->users[$uuid])){$this->users[$uuid]["faction"] = "";}
         }
-        foreach($this->invites as $uuid => $invite){
-            if(($invite["faction"] ?? "") === $id){unset($this->invites[$uuid]);}
+        foreach($this->invites as $uuid => $invites){
+            unset($this->invites[$uuid][$id]);
+            if($this->invites[$uuid] === []){
+                unset($this->invites[$uuid]);
+            }
         }
         unset($this->factions[$id]);
         $this->dirty = true;
