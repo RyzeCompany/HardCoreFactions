@@ -1,49 +1,37 @@
-# HardCoreFactions
+# HardCoreFactions — primera beta (0.1.0-beta.1)
 
-Núcleo HCF para **RyzeMP**, construido desde cero en PHP y preparado para API 5.
+Núcleo HCF desarrollado desde cero para RyzeMCBE/RyzeMP (única fuente de API). No se ha copiado código de VitalHCF, AuraPvP ni PurePerms.
 
-> En desarrollo. **Esta rama no es una core HCF completa ni un release de producción.**
+## Alcance de esta beta parcial
 
-## Fuente única de API
+- Rangos globales con herencia, permisos individuales y grupales en YAML.
+- /rank, /listranks, /setrank, /addrank, /delrank, /setgperm, /unsetgperm, /setuperm, /unsetuperm.
+- /f create, /f invite, /f join, /f info, /f list, /f leave, /f kick, /f officer, /f demote, /f leader, /f disband.
+- Facciones con miembros identificados por UUID, invitaciones que expiran a los 10 minutos y oficiales.
+- DTR persistente con regeneración progresiva, raidable con DTR <= 0 y pérdida por muerte.
+- Cancelación del daño directo y por proyectiles entre miembros de la misma facción, cuando el damager es Player.
+- Datos de facciones almacenados en plugin_data/HardCoreFactions/db/factions.yml.
 
-Toda integración con el servidor debe contrastarse con [RyzeMCBE/RyzeMP](https://github.com/RyzeMCBE/RyzeMP). GreekHCF / AuraPvP sirven de referencia de mecánicas; PurePerms sirve de referencia funcional para rangos, **no se copia código de esos plugins**.
+## Configuración
 
-Versión de RyzeMP inspeccionada al iniciar el desarrollo: commit **7f97a0c8acd6ead2fd47bec19e62f0c203431628**.
+resources/ranks.yml: rangos de ejemplo. resources/hcf.yml: DTR experimental configurable.
+Valores beta: recuperación 1800 segundos, muerte -1 DTR, mínimo -1, por miembro 1, máximo 5.
+Estos valores todavía no están certificados como idénticos a los ZIP HCF de referencia.
 
-## Primera fase implementada
+## Pruebas recomendadas
 
-- PluginBase y manifiesto verificados contra RyzeMP.
-- Rangos globales (independientes de roles de facción).
-- Rangos predeterminados: default, vip, admin, con herencia.
-- Asignación de rangos y permisos individuales/grupales.
-- Permisos efectivos mediante PermissionAttachment al conectar y al cambiar permisos.
-- Persistencia YAML; perfil UUID para usuarios conectados e índice de nombre para comandos offline.
+1. Descarga en GitHub Actions el artefacto HardCoreFactions-beta1 y extrae HardCoreFactions.phar.
+2. Instálalo en plugins/ de RyzeMP, reinicia y revisa el log.
+3. Usa /setrank <jugador> vip y /rank; prueba herencia y permisos con dos cuentas.
+4. /f create TestClan; con otra cuenta haz /f invite <jugador> y /f join TestClan.
+5. Prueba /f info, /f officer, /f kick, /f leader, /f disband y volver a entrar.
+6. Comprueba si el DTR baja tras una muerte y sigue recuperándose correctamente después de reiniciar.
+7. Prueba pegar y lanzar proyectiles a miembros de la propia facción y a terceros.
 
-Comandos: /rank, /listranks, /setrank, /addrank, /delrank, /setgperm, /unsetgperm, /setuperm, /unsetuperm.
+## No disponible todavía
 
-La configuración inicial está en resources/ranks.yml. Los datos de jugadores se guardan en plugin_data/HardCoreFactions/players.yml.
+Claims, protección spawn/roads, economía, Combat Logger, PvP Timer, DeathBan, clases, crates, KOTH, scoreboard, chat con prefijos, migración PurePerms, wildcard de permisos y todas las funciones originales de VitalHCF.
 
-## Limitaciones actuales
+CI verifica sintaxis PHP, YAML, herencia de rangos, lógica de facciones y empaqueta el PHAR para RyzeMP. La beta aún no está validada dentro de un servidor real.
 
-- No hay todavía facciones, DTR, claims, combate ni eventos HCF.
-- No hay integración de prefijos en el chat ni scoreboard.
-- No hay API de migración/importación de PurePerms ni comandos de herencia dinámica.
-- El modo multiversión de RyzeMP no se modifica.
-- Hay CI sintáctica, pruebas aisladas del resolvedor y empaquetado PHAR, pero todavía faltan pruebas funcionales dentro de RyzeMP.
-- GitHub Actions genera `HardCoreFactions.phar` y lo publica en el artefacto `HardCoreFactions-dev` de los eventos push, con retención de 7 días.
-- Los permisos explícitos se asignan como nodos; no se expande el comodín '*' automáticamente.
-- Los jugadores offline sin identidad registrada quedan pendientes por nombre hasta su primera conexión.
-
-## Desarrollo local
-
-El paquete Composer de referencia es **ryzemcbe/ryzemp**, no pocketmine/pocketmine-mp. El repositorio de RyzeMP es privado: Composer necesita acceso autorizado para resolver la dependencia de desarrollo.
-
-No se deben incluir dependencias vendor, claves o bases de datos en Git.
-
-## Próximas fases
-
-1. Probar carga y comandos en RyzeMP y consolidar el almacenamiento de identidades.
-2. Completar paridad funcional del sistema de rangos inspirado en PurePerms.
-3. Factions + claims + DTR + raidable.
-4. Combate, clases HCF, kits, eventos, crates y scoreboard.
-5. Validaciones completas, perfiles de rendimiento y release.
+Repositorio privado. RyzeMP es dependencia de desarrollo y no se incluye en el PHAR.

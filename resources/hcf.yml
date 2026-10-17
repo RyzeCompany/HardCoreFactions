@@ -1,0 +1,7 @@
+# Parametros experimentales de esta beta.
+# Las reglas definitivas se contrastaran con los ZIP HCF.
+dtr-recovery-seconds: 1800
+dtr-loss-on-death: 1.0
+minimum-dtr: -1.0
+dtr-per-member: 1.0
+maximum-faction-dtr: 5.0

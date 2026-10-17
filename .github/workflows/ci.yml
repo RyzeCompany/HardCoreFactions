@@ -19,17 +19,19 @@ jobs:
         run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
       - name: Pruebas del resolvedor de rangos
         run: php tests/RankPermissionResolverTest.php
+      - name: Pruebas aisladas de facciones, invitaciones y DTR
+        run: php tests/FactionStateTest.php
       - name: Validar JSON y YAML
         run: |
           php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'
-          php -r 'foreach (["plugin.yml", "resources/ranks.yml"] as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
+          php -r 'foreach (["plugin.yml", "resources/ranks.yml", "resources/hcf.yml"] as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
       - name: Empaquetar PHAR para pruebas
         run: php -dphar.readonly=0 scripts/build-phar.php
       - name: Publicar artefacto de prueba
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-dev
+          name: HardCoreFactions-beta1
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7
