@@ -8,10 +8,13 @@ use DomainException;
 use pocketmine\command\CommandSender;
 use pocketmine\player\Player;
 use pocketmine\Server;
+use RyzeMCBE\HardCoreFactions\claim\ClaimManager;
+use RyzeMCBE\HardCoreFactions\Messages;
 
 final class FactionCommandHandler{
 
-    public function __construct(private FactionManager $manager, private Server $server){}
+    public function __construct(private FactionManager $manager, private Server $server,
+        private ClaimManager $claims, private Messages $messages){}
 
     private static function reply(CommandSender $sender, string $message) : void{
         $sender->sendMessage("§8[§6HCF§8] §r" . $message);
@@ -25,6 +28,13 @@ final class FactionCommandHandler{
         $state = $this->manager->state();
         $sub = strtolower((string) array_shift($args));
         try{
+            if($sub === "setbalance"){
+                if(!$sender->hasPermission("faction.command.use")){throw new DomainException("You have not permissions to use this command");}
+                if(count($args) !== 2){throw new DomainException("Uso: /f setbalance <faccion> <cantidad>");}
+                $state->setFactionBalance($args[0], $args[1] === "0" ? 0 : FactionState::amount($args[1]));
+                self::reply($sender, "§aSaldo de faccion actualizado.");
+                return true;
+            }
             if($sub === "list"){
                 self::reply($sender, "§eFacciones: §f" . implode(", ", $state->factions()));
                 return true;
@@ -44,6 +54,7 @@ final class FactionCommandHandler{
                     " §7| DTR: §f" . number_format($info["dtr"], 2) . "/" . number_format($info["maxDtr"], 2) .
                     ($info["raidable"] ? " §cRAIDABLE" : " §aProtegida"));
                 self::reply($sender, "§7Miembros: §f" . implode(", ", $memberNames));
+                self::reply($sender, "§6Balance: §f$" . $state->factionBalance($info["id"]));
                 return true;
             }
             if(!($sender instanceof Player)){
@@ -52,6 +63,34 @@ final class FactionCommandHandler{
             }
             $uuid = FactionManager::uuid($sender);
             switch($sub){
+                case "claim":
+                    if($args !== []){throw new DomainException("Uso: /f claim");}
+                    $this->claims->start($sender);
+                    break;
+                case "unclaim":
+                    if($args !== []){
+                        if(count($args) !== 1 || !$this->server->isOp($sender->getName())){
+                            throw new DomainException("You have not permissions to use this command");
+                        }
+                        $state->administrativeUnclaim($args[0]);
+                    }else{
+                        $state->unclaim($uuid, time());
+                    }
+                    $sender->sendMessage($this->messages->get("faction_zone_delete_correctly"));
+                    break;
+                case "d":
+                case "deposit":
+                case "w":
+                case "withdraw":
+                    if(count($args) !== 1){throw new DomainException("Uso: /f " . $sub . " <cantidad|all>");}
+                    $deposit = $sub === "deposit" || $sub === "d";
+                    $amount = $deposit ? $state->deposit($uuid, $args[0]) : $state->withdraw($uuid, $args[0]);
+                    $message = $this->messages->get($deposit ? "faction_player_deposit_money" : "faction_player_withdraw_money",
+                        ["playerName" => $sender->getName(), "money" => $amount]);
+                    foreach($this->server->getOnlinePlayers() as $member){
+                        if($state->getFactionId(FactionManager::uuid($member)) === $state->getFactionId($uuid)){$member->sendMessage($message);}
+                    }
+                    break;
                 case "create":
                     if(count($args) !== 1){throw new DomainException("Uso: /f create <nombre>");}
                     $name = $state->create($uuid, $args[0], time());
@@ -84,10 +123,12 @@ final class FactionCommandHandler{
                     break;
                 case "leave":
                     $state->leave($uuid, time());
+                    $this->claims->clear($sender);
                     self::reply($sender, "§eAbandonaste tu faccion.");
                     break;
                 case "disband":
                     $state->disband($uuid);
+                    $this->claims->clear($sender);
                     self::reply($sender, "§cFaccion disuelta.");
                     break;
                 case "kick":
@@ -105,10 +146,11 @@ final class FactionCommandHandler{
                     self::reply($sender, "§aCambio aplicado a §f" . $name);
                     break;
                 default:
-                    self::reply($sender, "§eComandos: §f/f create, invite, invites, accept, join, deny, info, list, leave, kick, promote, demote, disband");
+                    self::reply($sender, "§eComandos: §f/f create, invite, invites, accept, join, deny, info, list, leave, kick, promote, demote, disband, claim, unclaim, deposit, withdraw");
             }
         }catch(DomainException $e){
-            self::reply($sender, "§c" . $e->getMessage());
+            $sender->sendMessage($this->messages->get($e->getMessage(),
+                ["money" => $sender instanceof Player ? $state->balance(FactionManager::uuid($sender)) : 0]));
         }finally{
             $this->manager->flush();
         }

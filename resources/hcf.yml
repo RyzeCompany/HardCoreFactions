@@ -5,3 +5,8 @@ dtr-loss-on-death: 1.0
 minimum-dtr: -1.0
 dtr-per-member: 1.0
 maximum-faction-dtr: 5.0
+
+
+# Valores del ZIP Vital para protecciones territoriales.
+end-world: End
+spread-water: true

@@ -17,6 +17,10 @@ use RyzeMCBE\HardCoreFactions\rank\RankManager;
 use RyzeMCBE\HardCoreFactions\storage\LibasynqlExecutor;
 use RyzeMCBE\HardCoreFactions\storage\StateStore;
 use Throwable;
+use pocketmine\utils\Config;
+use RyzeMCBE\HardCoreFactions\claim\ClaimManager;
+use RyzeMCBE\HardCoreFactions\claim\TerritoryListener;
+use RyzeMCBE\HardCoreFactions\claim\TerritoryCommandHandler;
 
 final class HardCoreFactions extends PluginBase{
 
@@ -27,9 +31,14 @@ final class HardCoreFactions extends PluginBase{
     private StateStore $storage;
     private bool $ready = false;
     private bool $stopping = false;
+    private ClaimManager $claimManager;
+    private Messages $messages;
+    private TerritoryCommandHandler $territoryCommands;
 
     protected function onEnable() : void{
         $this->stopping = false;
+        $this->messages = new Messages($this);
+        $this->getServer()->getPluginManager()->registerEvents(new TerritoryListener($this), $this);
         $this->storage = new StateStore(new LibasynqlExecutor($this), $this->storageError(...));
         $this->storage->open(function() : void{
             try{
@@ -42,13 +51,18 @@ final class HardCoreFactions extends PluginBase{
 
     private function activate() : void{
         $this->factionManager = new FactionManager($this, $this->storage);
-        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer());
+        $settings = new Config($this->getDataFolder() . "hcf.yml", Config::YAML);
+        $this->claimManager = new ClaimManager($this->factionManager, $this->getServer(), $this->messages,
+            (string) $settings->get("end-world", "End"), (bool) $settings->get("spread-water", true));
+        $this->territoryCommands = new TerritoryCommandHandler($this->factionManager, $this->claimManager, $this->getServer(), $this->messages);
+        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages);
         $this->rankManager = new RankManager($this, $this->storage);
         $this->rankCommands = new RankCommandHandler($this->rankManager);
         $this->getServer()->getPluginManager()->registerEvents(new RankListener($this->rankManager), $this);
         $this->getServer()->getPluginManager()->registerEvents(new FactionListener($this->factionManager), $this);
 
         foreach($this->getServer()->getOnlinePlayers() as $player){
+            $this->claimManager->clear($player, true);
             $this->rankManager->attach($player);
             $this->factionManager->observe($player);
         }
@@ -70,6 +84,9 @@ final class HardCoreFactions extends PluginBase{
     protected function onDisable() : void{
         $this->stopping = true;
         $this->ready = false;
+        if(isset($this->claimManager)){
+            foreach($this->getServer()->getOnlinePlayers() as $player){$this->claimManager->clear($player, true);}
+        }
         if(isset($this->rankManager)){
             foreach($this->getServer()->getOnlinePlayers() as $player){
                 $this->rankManager->detach($player);
@@ -91,12 +108,19 @@ final class HardCoreFactions extends PluginBase{
         if(strtolower($command->getName()) === "f"){
             return $this->factionCommands->execute($sender, $args);
         }
+        if(in_array(strtolower($command->getName()), ["opclaim", "god", "money", "pay"], true)){
+            return $this->territoryCommands->execute($sender, strtolower($command->getName()), $args);
+        }
         return $this->rankCommands->execute($sender, strtolower($command->getName()), $args);
     }
 
     public function getFactionManager() : FactionManager{
         return $this->factionManager;
     }
+
+    public function isReady() : bool{return $this->ready && isset($this->storage) && $this->storage->isReady();}
+    public function getClaimManager() : ClaimManager{return $this->claimManager;}
+    public function getMessages() : Messages{return $this->messages;}
 
     public function getRankManager() : RankManager{
         return $this->rankManager;

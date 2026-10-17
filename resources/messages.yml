@@ -1,0 +1,44 @@
+# Mensajes de las mecanicas de Vital incluidas en esta fase.
+sender_not_in_faction: '&cYou are not in any faction you cannot execute this!'
+sender_not_is_leader: '&cYou cannot erase this faction you are not the leader or co_leader!'
+sender_is_alredy_claiming: '&cThe &5Claim Tool&c is already added to your inventory,
+  please write &ecancel&c in the chat'
+sender_has_not_money: '&cYou don''t have enough money to do this, current money: &e{money}'
+player_not_drop_tool: '&eYou can not throw this object, place &l&ecancel&r&e in chat!'
+player_not_is_online: '&cThe player you are looking for is not connected!'
+faction_not_claim_other_zone: '&cYou cannot make your claim here, because it is already
+  busy!'
+faction_zone_is_big: '&cYour zone is very large, it must be at least &e250 blocks.'
+faction_zone_cost: '&aNow put &e''accept'' &a in the chat to claim your zone, cost
+  of your claim is &6${claimCost}'
+faction_zone_exists: '&cYou already claimed a zone place &e/f unclaim &cto delete
+  the one you already have!'
+faction_zone_not_exists: '&cYou cannot use this command, because you never created
+  a claim!'
+faction_zone_delete_correctly: '&aYou successfully deleted your claim, you can create
+  another one again using &e/f claim'
+faction_zone_accept: '&aYour area was claimed correctly &7(&eif you don''t like it
+  you can delete it with &6''/f unclaim''&7)'
+faction_zone_cancel: '&cYour request to claim a zone was canceled!'
+faction_small_distance_of_spawn: '&cYou can make your claim only in &r&7Wilderness&r&c,
+  or after 400 blocks away from the spawn!'
+faction_location_zone_first: '&aLocation of claim selection &efirst &ato: &6(&e{positionX},
+  {positionZ}&6)'
+faction_location_zone_second: '&aLocation of claim selection &esecond &ato: &6(&e{positionX},
+  {positionZ}&6)'
+faction_zone_not_select_position: '&cYou cannot accept because you did not mark the
+  2 positions correctly!'
+faction_claim_zone_help: '&aYou can make your claim, touch a block to register &eposition
+  1&a, then break a block for &eposition 2'
+faction_not_have_money_for_claim_zone: '&cThe money of your faction is not enough
+  to make your claim!'
+faction_cannot_interact: '&cYou cannot interact into the territory of &e{claimName}'
+faction_is_raid: '&cYou can''t do this while your faction is raid!'
+faction_player_deposit_money: '&a{playerName} &eI deposit a total of money &a${money}'
+faction_player_withdraw_money: '&a{playerName} &epulled out total of money &a${money}'
+player_money_not_enough: '&cYou don''t have that amount of money!'
+player_pay_money_correctly: '&aYou paid &l&e{playerName}&r&a a quantity of  &l&e${money}&r&a
+  of money!'
+player_total_money: '&aYou have &l&e{money}&r &aof money!'
+not_is_numeric: '&cYou are entering a string, it must be numeric!'
+not_float_number: '&cYou cannot place decimal numbers'

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\faction;
 
 use DomainException;
+use RyzeMCBE\HardCoreFactions\claim\ClaimGeometry;
 
 /**
  * Reglas y estado de facciones independientes de RyzeMP.
@@ -19,6 +20,8 @@ final class FactionState{
     /** @var array<string, array<string, mixed>> */
     private array $invites;
     private bool $dirty = false;
+    private array $systemClaims;
+    private ?array $regionsByWorld = null;
 
     /**
      * @param array<string, mixed> $state
@@ -34,6 +37,7 @@ final class FactionState{
         $this->factions = is_array($state["factions"] ?? null) ? $state["factions"] : [];
         $this->users = is_array($state["users"] ?? null) ? $state["users"] : [];
         $this->invites = is_array($state["invites"] ?? null) ? $state["invites"] : [];
+        $this->systemClaims = $state["system-claims"] ?? [];
         if($recoverySeconds < 1 || $deathLoss <= 0 || $dtrPerMember <= 0 || $maxDtr <= 0 || $minDtr > 0){
             throw new DomainException("Valores DTR invalidos.");
         }
@@ -136,7 +140,7 @@ final class FactionState{
             throw new DomainException("Ya tienes una faccion.");
         }
         $id = self::id($name);
-        if(isset($this->factions[$id])){
+        if(isset($this->factions[$id]) || isset($this->systemClaims[$id])){
             throw new DomainException("Ese nombre ya esta en uso.");
         }
         if(!isset($this->users[$uuid])){
@@ -149,7 +153,9 @@ final class FactionState{
             "members" => [$uuid],
             "dtr" => $this->dtrPerMember,
             "recoveryFrom" => 0,
-            "recoveryTo" => 0
+            "recoveryTo" => 0,
+            "balance" => 200,
+            "claim" => null
         ];
         $this->users[$uuid]["faction"] = $id;
         $this->dirty = true;
@@ -159,7 +165,7 @@ final class FactionState{
     private function checkCoLeader(string $actor, string $id) : void{
         $f = $this->requireFaction($id);
         if(($f["leader"] ?? "") !== $actor && !in_array($actor, $f["coLeaders"] ?? [], true)){
-            throw new DomainException("Necesitas ser lider u co-lider.");
+            throw new DomainException("sender_not_is_leader");
         }
     }
 
@@ -282,6 +288,7 @@ final class FactionState{
             }
         }
         unset($this->factions[$id]);
+        $this->regionsByWorld = null;
         $this->dirty = true;
     }
 
@@ -298,9 +305,218 @@ final class FactionState{
         return $lower;
     }
 
+    /** Positive integers only: decimal/exponent/overflow inputs never reach a balance. */
+    public static function amount(string $input) : int{
+        if(preg_match('/^[0-9]+$/D', $input) !== 1){
+            throw new DomainException("not_float_number");
+        }
+        $normalized = ltrim($input, "0");
+        $limit = (string) PHP_INT_MAX;
+        if($normalized === "" || strlen($normalized) > strlen($limit) ||
+            (strlen($normalized) === strlen($limit) && strcmp($normalized, $limit) > 0)){
+            throw new DomainException("Indica una cantidad entera positiva valida.");
+        }
+        return (int) $normalized;
+    }
+
+    private static function credit(int $balance, int $amount) : int{
+        if($amount < 0 || $balance > PHP_INT_MAX - $amount){
+            throw new DomainException("La cantidad supera el saldo permitido.");
+        }
+        return $balance + $amount;
+    }
+
+    public function balance(string $uuid) : int{
+        if(!isset($this->users[$uuid])){throw new DomainException("Jugador no registrado.");}
+        return (int) ($this->users[$uuid]["balance"] ?? 0);
+    }
+
+    public function factionBalance(string $id) : int{
+        return (int) ($this->requireFaction($id)["balance"] ?? 200);
+    }
+
+    public function setFactionBalance(string $name, int $amount) : void{
+        $id = self::id($name);
+        $this->requireFaction($id);
+        if($amount < 0){throw new DomainException("El saldo no puede ser negativo.");}
+        $this->factions[$id]["balance"] = $amount;
+        $this->dirty = true;
+    }
+
+    public function pay(string $actor, string $target, int $amount) : void{
+        if($actor === $target){throw new DomainException("No puedes pagarte a ti mismo.");}
+        $from = $this->balance($actor);
+        $to = $this->balance($target);
+        if($amount <= 0 || $from < $amount){throw new DomainException("player_money_not_enough");}
+        $newTo = self::credit($to, $amount);
+        $this->users[$actor]["balance"] = $from - $amount;
+        $this->users[$target]["balance"] = $newTo;
+        $this->dirty = true;
+    }
+
+    public function managementFaction(string $actor) : string{
+        $id = $this->getFactionId($actor);
+        if($id === null){throw new DomainException("sender_not_in_faction");}
+        $this->checkCoLeader($actor, $id);
+        return $id;
+    }
+
+    public function deposit(string $actor, string $input) : int{
+        $id = $this->getFactionId($actor);
+        if($id === null){throw new DomainException("sender_not_in_faction");}
+        $balance = $this->balance($actor);
+        $amount = $input === "all" ? $balance : self::amount($input);
+        if($amount <= 0 || $balance < $amount){throw new DomainException("sender_has_not_money");}
+        $bank = self::credit($this->factionBalance($id), $amount);
+        $this->users[$actor]["balance"] = $balance - $amount;
+        $this->factions[$id]["balance"] = $bank;
+        $this->dirty = true;
+        return $amount;
+    }
+
+    public function withdraw(string $actor, string $input) : int{
+        $id = $this->managementFaction($actor);
+        $bank = $this->factionBalance($id);
+        $amount = $input === "all" ? $bank : self::amount($input);
+        if($amount <= 0 || $bank < $amount){throw new DomainException("sender_has_not_money");}
+        $balance = self::credit($this->balance($actor), $amount);
+        $this->factions[$id]["balance"] = $bank - $amount;
+        $this->users[$actor]["balance"] = $balance;
+        $this->dirty = true;
+        return $amount;
+    }
+
+    public function claimFor(string $id) : ?array{
+        return $this->requireFaction($id)["claim"] ?? null;
+    }
+
+    public function requireClaimableFaction(string $actor) : string{
+        $id = $this->managementFaction($actor);
+        if($this->claimFor($id) !== null){throw new DomainException("faction_zone_exists");}
+        return $id;
+    }
+
+    private function regions() : array{
+        if($this->regionsByWorld === null){
+            $this->regionsByWorld = [];
+            foreach($this->factions as $id => $f){
+                if(($r = $f["claim"] ?? null) !== null){
+                    $this->regionsByWorld[$r["world"]][] = $r + ["id" => $id, "name" => $f["name"], "type" => "faction"];
+                }
+            }
+            foreach($this->systemClaims as $id => $r){
+                $this->regionsByWorld[$r["world"]][] = $r + ["id" => $id];
+            }
+        }
+        return $this->regionsByWorld;
+    }
+
+    public function regionAt(string $world, int $x, int $z) : ?array{
+        foreach($this->regions()[$world] ?? [] as $region){
+            if(ClaimGeometry::contains($region, $world, $x, $z)){return $region;}
+        }
+        return null;
+    }
+
+    private function checkAvailable(array $region) : void{
+        foreach($this->regions()[$region["world"]] ?? [] as $other){
+            // Raidable territory remains owned; it cannot be claimed over.
+            if(ClaimGeometry::overlaps($region, $other)){throw new DomainException("faction_not_claim_other_zone");}
+        }
+    }
+
+    public function quoteClaim(string $actor, array $a, array $b, bool $god = false) : int{
+        $this->requireClaimableFaction($actor);
+        $region = ClaimGeometry::rectangle($a, $b);
+        $distance = ClaimGeometry::distance($a, $b);
+        if(!$god){
+            foreach([$a, $b] as $p){
+                if(ClaimGeometry::nearOrigin($p["x"], $p["y"], $p["z"])){throw new DomainException("faction_small_distance_of_spawn");}
+            }
+            if($distance > 200){throw new DomainException("faction_zone_is_big");}
+            if(ClaimGeometry::overlapsWarzone($region)){throw new DomainException("faction_not_claim_other_zone");}
+        }
+        $this->checkAvailable($region);
+        if($distance > intdiv(PHP_INT_MAX, 40)){throw new DomainException("faction_zone_is_big");}
+        return $distance * 40;
+    }
+
+    public function claim(string $actor, array $a, array $b, bool $god = false) : int{
+        // Revalidate membership, role, overlap and cost at acceptance, not only when selecting.
+        $cost = $this->quoteClaim($actor, $a, $b, $god);
+        $id = $this->managementFaction($actor);
+        $balance = $this->factionBalance($id);
+        if($balance < $cost){throw new DomainException("faction_not_have_money_for_claim_zone");}
+        $this->factions[$id]["claim"] = ClaimGeometry::rectangle($a, $b);
+        $this->factions[$id]["balance"] = $balance - $cost;
+        $this->regionsByWorld = null;
+        $this->dirty = true;
+        return $cost;
+    }
+
+    public function validateAdministrativeSelection(array $a, array $b, bool $god) : void{
+        $region = ClaimGeometry::rectangle($a, $b);
+        if(!$god){
+            foreach([$a, $b] as $point){
+                if(ClaimGeometry::nearOrigin($point["x"], $point["y"], $point["z"])){throw new DomainException("faction_small_distance_of_spawn");}
+            }
+            if(ClaimGeometry::distance($a, $b) > 200){throw new DomainException("faction_zone_is_big");}
+            if(ClaimGeometry::overlapsWarzone($region)){throw new DomainException("faction_not_claim_other_zone");}
+        }
+        $this->checkAvailable($region);
+    }
+
+    public function administrativeClaim(string $name, array $a, array $b, bool $god = false) : void{
+        $id = strtolower($name);
+        if(preg_match('/^[a-z][a-z0-9_-]{0,31}$/D', $id) !== 1){throw new DomainException("Nombre de zona invalido.");}
+        if(isset($this->systemClaims[$id]) || isset($this->factions[$id])){throw new DomainException("faction_zone_exists");}
+        $region = ClaimGeometry::rectangle($a, $b);
+        $this->validateAdministrativeSelection($a, $b, $god);
+        $this->systemClaims[$id] = $region + ["name" => $name, "type" => $id === "spawn" ? "spawn" : "protection"];
+        $this->regionsByWorld = null;
+        $this->dirty = true;
+    }
+
+    public function unclaim(string $actor, int $now) : void{
+        $id = $this->managementFaction($actor);
+        if($this->info($id, $now)["raidable"]){throw new DomainException("faction_is_raid");}
+        if($this->claimFor($id) === null){throw new DomainException("faction_zone_not_exists");}
+        $this->factions[$id]["claim"] = null;
+        $this->regionsByWorld = null;
+        $this->dirty = true;
+    }
+
+    public function administrativeUnclaim(string $name) : void{
+        $id = strtolower($name);
+        if(isset($this->systemClaims[$id])){
+            unset($this->systemClaims[$id]);
+        }elseif(isset($this->factions[$id]) && $this->claimFor($id) !== null){
+            $this->factions[$id]["claim"] = null;
+        }else{
+            throw new DomainException("faction_zone_not_exists");
+        }
+        $this->regionsByWorld = null;
+        $this->dirty = true;
+    }
+
+    public function canBuild(?string $actor, string $world, int $x, int $y, int $z, int $now,
+        string $defaultWorld, string $endWorld = "End", bool $god = false) : bool{
+        if($god){return true;}
+        if($world === $endWorld || ($world === $defaultWorld && ClaimGeometry::nearOrigin($x, $y, $z))){return false;}
+        $region = $this->regionAt($world, $x, $z);
+        if($region !== null){
+            if($region["type"] !== "faction"){return false;}
+            return ($actor !== null && $this->getFactionId($actor) === $region["id"]) ||
+                $this->info($region["id"], $now)["raidable"];
+        }
+        // Preserve Vital's separate wilderness spheres and protected End world.
+        return !ClaimGeometry::nearOrigin($x, $y, $z, 100);
+    }
+
     /** @return array<string, mixed> */
     public function snapshot() : array{
-        return ["factions" => $this->factions, "users" => $this->users, "invites" => $this->invites];
+        return ["factions" => $this->factions, "users" => $this->users, "invites" => $this->invites,
+            "system-claims" => $this->systemClaims];
     }
 
     public function consumeDirty() : bool{

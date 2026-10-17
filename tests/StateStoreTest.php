@@ -132,6 +132,11 @@ $factions = new FactionState();
 $factions->observe("alice", "Alice");
 $factions->observe("bob", "Bob");
 $factions->create("alice", "TestClan", 1000);
+$factions->setFactionBalance("TestClan", 2000);
+$factions->claim("alice", ["world" => "world", "x" => 500, "y" => 64, "z" => 500],
+    ["world" => "world", "x" => 510, "y" => 64, "z" => 510]);
+$factions->administrativeClaim("Spawn", ["world" => "world", "x" => -20, "y" => 64, "z" => -20],
+    ["world" => "world", "x" => 20, "y" => 64, "z" => 20], true);
 $factions->invite("alice", "bob", 1000);
 foreach($factions->snapshot() as $scope => $records){$store->replace($scope, $records);}
 $store->replace("ranks", ["default" => ["permissions" => ["test.denied" => false]]]);
@@ -160,7 +165,10 @@ $store = new StateStore($sql, static function(Throwable $e) use (&$errors) : voi
 $store->open(static function() : void{});
 $sql->drain();
 $restored = new FactionState(["factions" => $store->collection("factions"),
-    "users" => $store->collection("users"), "invites" => $store->collection("invites")]);
+    "users" => $store->collection("users"), "invites" => $store->collection("invites"),
+    "system-claims" => $store->collection("system-claims")]);
+check($restored->claimFor("testclan")["x2"] === 510 && $restored->factionBalance("testclan") === 1440 &&
+    $restored->regionAt("world", 0, 0)["type"] === "spawn", "claims, cobro y zonas administrativas sobreviven reinicio SQL");
 $info = $restored->info("TestClan", 1100);
 check($info["leader"] === "alice" && $info["coLeaders"] === ["bob"], "lider y co-lider sobreviven reinicio");
 check($info["raidable"] && $info["recoveryTo"] === 2900, "DTR y recuperacion conservan valores tras reinicio");

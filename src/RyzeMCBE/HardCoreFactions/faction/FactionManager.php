@@ -19,7 +19,7 @@ final class FactionManager{
         $settings = new Config($plugin->getDataFolder() . "hcf.yml", Config::YAML);
         $this->state = new FactionState(
             ["factions" => $storage->collection("factions"), "users" => $storage->collection("users"),
-                "invites" => $storage->collection("invites")],
+                "invites" => $storage->collection("invites"), "system-claims" => $storage->collection("system-claims")],
             (int) $settings->get("dtr-recovery-seconds", 1800),
             (float) $settings->get("dtr-loss-on-death", 1),
             (float) $settings->get("minimum-dtr", -1),

@@ -1,14 +1,30 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.3
+version: 0.1.0-beta.4
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
 website: https://github.com/RyzeMCBE/HardCoreFactions
 commands:
+  opclaim:
+    description: Selecciona y registra una zona administrativa
+    usage: "/opclaim [nombre]"
+    permission: faction.command.use
+  god:
+    description: Activa el modo god de administracion
+    usage: "/god"
+    permission: hardcorefactions.god
+  money:
+    description: Consulta tu saldo
+    usage: "/money"
+    permission: hardcorefactions.economy.use
+  pay:
+    description: Paga a un jugador conectado
+    usage: "/pay <jugador> <cantidad>"
+    permission: hardcorefactions.economy.use
   f:
     description: Gestiona las facciones HCF
-    usage: "/f <create|invite|invites|accept|join|deny|info|leave|kick|promote|demote|disband|list>"
+    usage: "/f <create|invite|invites|accept|join|deny|info|leave|kick|promote|demote|disband|list|claim|unclaim|deposit|withdraw>"
     aliases: [faction, fac]
     permission: hardcorefactions.faction.use
   rank:
@@ -47,6 +63,15 @@ commands:
     usage: "/unsetuperm <jugador> <permiso>"
     permission: hardcorefactions.rank.admin
 permissions:
+  faction.command.use:
+    default: op
+    description: Administrar zonas y datos de facciones
+  hardcorefactions.god:
+    default: op
+    description: Modo god; ademas exige OP como en Vital
+  hardcorefactions.economy.use:
+    default: true
+    description: Consulta de saldo y pagos
   hardcorefactions.faction.use:
     default: true
     description: Acceso al sistema de facciones
