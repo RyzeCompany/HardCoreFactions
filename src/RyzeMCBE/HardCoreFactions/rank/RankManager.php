@@ -9,25 +9,36 @@ use pocketmine\permission\PermissionAttachment;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Config;
+use RyzeMCBE\HardCoreFactions\storage\StateStore;
 
 final class RankManager{
 
-    private Config $ranks;
-    private Config $players;
+    private array $ranks;
+    private array $players;
 
     /** @var array<string, PermissionAttachment> */
     private array $attachments = [];
 
-    public function __construct(private PluginBase $plugin){
+    public function __construct(private PluginBase $plugin, private StateStore $storage){
         $plugin->saveResource("ranks.yml");
-        $this->ranks = new Config($plugin->getDataFolder() . "ranks.yml", Config::YAML);
-        $this->players = new Config($plugin->getDataFolder() . "players.yml", Config::YAML, [
-            "profiles" => [],
-            "name-index" => []
-        ]);
-        if(!$this->hasRank("default")){
-            throw new DomainException("Se requiere el rango 'default' en ranks.yml");
+        $this->ranks = $storage->collection("ranks");
+        if($this->ranks === []){
+            // YAML is only the initial rank template; commands persist to SQLite.
+            $this->ranks = (new Config($plugin->getDataFolder() . "ranks.yml", Config::YAML))->getAll();
         }
+        $this->players = ["profiles" => $storage->collection("profiles"),
+            "name-index" => $storage->collection("name-index")];
+        if(!$this->hasRank("default")){
+            throw new DomainException("Se requiere el rango 'default'.");
+        }
+        $this->save();
+    }
+
+    private function save() : void{
+        $this->storage->replace("ranks", $this->ranks);
+        $this->storage->replace("profiles", $this->players["profiles"]);
+        $this->storage->replace("name-index", $this->players["name-index"]);
+        $this->storage->flush();
     }
 
     private static function rankId(string $name) : string{
@@ -56,11 +67,11 @@ final class RankManager{
 
     /** @return array<string, array<string, mixed>> */
     public function listRanks() : array{
-        return $this->ranks->getAll();
+        return $this->ranks;
     }
 
     public function hasRank(string $name) : bool{
-        return $this->ranks->exists(strtolower(trim($name)));
+        return isset($this->ranks[strtolower(trim($name))]);
     }
 
     private function requireRank(string $name) : string{
@@ -73,7 +84,7 @@ final class RankManager{
 
     /** @return array<string, mixed> */
     private function rankData(string $name) : array{
-        $entry = $this->ranks->get($name, []);
+        $entry = $this->ranks[$name] ?? [];
         if(!is_array($entry)){
             throw new DomainException("Configuracion invalida del rango '" . $name . "'.");
         }
@@ -83,20 +94,20 @@ final class RankManager{
     /** @return array<string, mixed> */
     private function profile(string $name) : array{
         $id = self::lowerName($name);
-        $index = $this->players->get("name-index", []);
+        $index = $this->players["name-index"];
         $key = $index[$id] ?? "name:" . $id;
-        $profiles = $this->players->get("profiles", []);
+        $profiles = $this->players["profiles"];
         return is_array($profiles[$key] ?? null) ? $profiles[$key] : ["rank" => "default", "permissions" => []];
     }
 
     private function updateProfile(string $name, array $profile) : void{
         $id = self::lowerName($name);
-        $index = $this->players->get("name-index", []);
+        $index = $this->players["name-index"];
         $key = $index[$id] ?? "name:" . $id;
-        $profiles = $this->players->get("profiles", []);
+        $profiles = $this->players["profiles"];
         $profiles[$key] = $profile;
-        $this->players->set("profiles", $profiles);
-        $this->players->save();
+        $this->players["profiles"] = $profiles;
+        $this->save();
     }
 
     /** Vincula el perfil conocido a UUID al conectar, incluyendo asignaciones offline previas. */
@@ -104,8 +115,8 @@ final class RankManager{
         $name = self::lowerName($player->getName());
         $key = "uuid:" . strtolower($player->getUniqueId()->toString());
         $pending = "name:" . $name;
-        $profiles = $this->players->get("profiles", []);
-        $index = $this->players->get("name-index", []);
+        $profiles = $this->players["profiles"];
+        $index = $this->players["name-index"];
         $changed = false;
 
         if(!isset($profiles[$key])){
@@ -127,9 +138,9 @@ final class RankManager{
             $changed = true;
         }
         if($changed){
-            $this->players->set("profiles", $profiles);
-            $this->players->set("name-index", $index);
-            $this->players->save();
+            $this->players["profiles"] = $profiles;
+            $this->players["name-index"] = $index;
+            $this->save();
         }
     }
 
@@ -159,10 +170,10 @@ final class RankManager{
         if($this->hasRank($id)){
             throw new DomainException("Ese rango ya existe.");
         }
-        $this->ranks->set($id, [
+        $this->ranks[$id] = [
             "prefix" => $prefix, "suffix" => "", "inherits" => ["default"], "permissions" => []
-        ]);
-        $this->ranks->save();
+        ];
+        $this->save();
     }
 
     public function deleteRank(string $name) : void{
@@ -170,24 +181,22 @@ final class RankManager{
         if($id === "default"){
             throw new DomainException("No puedes borrar el rango predeterminado.");
         }
-        $this->ranks->remove($id);
-        foreach($this->ranks->getAll() as $otherName => $data){
+        unset($this->ranks[$id]);
+        foreach($this->ranks as $otherName => $data){
             if(is_array($data)){
                 $data["inherits"] = array_values(array_filter($data["inherits"] ?? [], static fn($p) => $p !== $id));
-                $this->ranks->set((string) $otherName, $data);
+                $this->ranks[(string) $otherName] = $data;
             }
         }
-        $this->ranks->save();
-
-        $profiles = $this->players->get("profiles", []);
+        $profiles = $this->players["profiles"];
         foreach($profiles as &$profile){
             if(is_array($profile) && ($profile["rank"] ?? "default") === $id){
                 $profile["rank"] = "default";
             }
         }
         unset($profile);
-        $this->players->set("profiles", $profiles);
-        $this->players->save();
+        $this->players["profiles"] = $profiles;
+        $this->save();
         $this->refreshAll();
     }
 
@@ -201,8 +210,8 @@ final class RankManager{
         }
         $permissions[$node] = $granted;
         $data["permissions"] = $permissions;
-        $this->ranks->set($rank, $data);
-        $this->ranks->save();
+        $this->ranks[$rank] = $data;
+        $this->save();
         $this->refreshAll();
     }
 
@@ -215,8 +224,8 @@ final class RankManager{
             unset($permissions[$node]);
         }
         $data["permissions"] = $permissions;
-        $this->ranks->set($rank, $data);
-        $this->ranks->save();
+        $this->ranks[$rank] = $data;
+        $this->save();
         $this->refreshAll();
     }
 
@@ -250,13 +259,16 @@ final class RankManager{
         $profile = $this->profile($name);
         $individual = $profile["permissions"] ?? [];
         return RankPermissionResolver::resolve(
-            $this->ranks->getAll(),
+            $this->ranks,
             $this->getRank($name),
             is_array($individual) ? $individual : []
         );
     }
 
     public function attach(Player $player) : void{
+        if(!$this->storage->isReady()){
+            return;
+        }
         $this->bindIdentity($player);
         $key = strtolower($player->getUniqueId()->toString());
         $attachment = $this->attachments[$key] ??= $player->addAttachment($this->plugin);
@@ -291,3 +303,4 @@ final class RankManager{
         }
     }
 }
+

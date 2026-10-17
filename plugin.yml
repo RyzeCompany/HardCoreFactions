@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.2
+version: 0.1.0-beta.3
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
@@ -56,3 +56,4 @@ permissions:
   hardcorefactions.rank.admin:
     default: op
     description: Administrar rangos y permisos
+

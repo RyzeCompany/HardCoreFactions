@@ -7,27 +7,19 @@ namespace RyzeMCBE\HardCoreFactions\faction;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Config;
-use function mkdir;
-use function is_dir;
+use RyzeMCBE\HardCoreFactions\storage\StateStore;
 use function time;
 
 final class FactionManager{
 
-    private Config $storage;
     private FactionState $state;
 
-    public function __construct(PluginBase $plugin){
+    public function __construct(PluginBase $plugin, private StateStore $storage){
         $plugin->saveResource("hcf.yml");
         $settings = new Config($plugin->getDataFolder() . "hcf.yml", Config::YAML);
-        $folder = $plugin->getDataFolder() . "db";
-        if(!is_dir($folder) && !mkdir($folder, 0755, true) && !is_dir($folder)){
-            throw new \RuntimeException("No se pudo crear db/");
-        }
-        $this->storage = new Config($folder . "/factions.yml", Config::YAML, [
-            "factions" => [], "users" => [], "invites" => []
-        ]);
         $this->state = new FactionState(
-            $this->storage->getAll(),
+            ["factions" => $storage->collection("factions"), "users" => $storage->collection("users"),
+                "invites" => $storage->collection("invites")],
             (int) $settings->get("dtr-recovery-seconds", 1800),
             (float) $settings->get("dtr-loss-on-death", 1),
             (float) $settings->get("minimum-dtr", -1),
@@ -45,11 +37,17 @@ final class FactionManager{
     }
 
     public function observe(Player $player) : void{
+        if(!$this->storage->isReady()){
+            return;
+        }
         $this->state->observe(self::uuid($player), $player->getName());
         $this->flush();
     }
 
     public function death(Player $player) : ?float{
+        if(!$this->storage->isReady()){
+            return null;
+        }
         $result = $this->state->death(self::uuid($player), time());
         $this->flush();
         return $result;
@@ -61,10 +59,16 @@ final class FactionManager{
     }
 
     public function flush() : void{
+        if(!$this->storage->isReady()){
+            return;
+        }
         if(!$this->state->consumeDirty()){
             return;
         }
-        $this->storage->setAll($this->state->snapshot());
-        $this->storage->save();
+        foreach($this->state->snapshot() as $scope => $records){
+            $this->storage->replace($scope, $records);
+        }
+        $this->storage->flush();
     }
 }
+

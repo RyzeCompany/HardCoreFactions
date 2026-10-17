@@ -100,7 +100,7 @@ final class FactionCommandHandler{
                     if($sub === "kick"){
                         $state->kick($uuid, $targetUuid, time());
                     }else{
-                        $state->setOfficer($uuid, $targetUuid, $sub === "promote");
+                        $state->setCoLeader($uuid, $targetUuid, $sub === "promote");
                     }
                     self::reply($sender, "§aCambio aplicado a §f" . $name);
                     break;
@@ -115,3 +115,4 @@ final class FactionCommandHandler{
         return true;
     }
 }
+

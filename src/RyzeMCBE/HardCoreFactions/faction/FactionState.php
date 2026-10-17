@@ -145,7 +145,7 @@ final class FactionState{
         $this->factions[$id] = [
             "name" => trim($name),
             "leader" => $uuid,
-            "officers" => [],
+            "coLeaders" => [],
             "members" => [$uuid],
             "dtr" => $this->dtrPerMember,
             "recoveryFrom" => 0,
@@ -156,17 +156,17 @@ final class FactionState{
         return $id;
     }
 
-    private function checkOfficer(string $actor, string $id) : void{
+    private function checkCoLeader(string $actor, string $id) : void{
         $f = $this->requireFaction($id);
-        if(($f["leader"] ?? "") !== $actor && !in_array($actor, $f["officers"] ?? [], true)){
-            throw new DomainException("Necesitas ser lider u oficial.");
+        if(($f["leader"] ?? "") !== $actor && !in_array($actor, $f["coLeaders"] ?? [], true)){
+            throw new DomainException("Necesitas ser lider u co-lider.");
         }
     }
 
     public function invite(string $actor, string $target, int $now) : void{
         $id = $this->getFactionId($actor);
         if($id === null){throw new DomainException("No tienes faccion.");}
-        $this->checkOfficer($actor, $id);
+        $this->checkCoLeader($actor, $id);
         if($this->getFactionId($target) !== null){
             throw new DomainException("Ese jugador ya pertenece a una faccion.");
         }
@@ -232,7 +232,7 @@ final class FactionState{
         }
         $before = $this->dtrAt($f, $now);
         $f["members"] = array_values(array_filter($f["members"], static fn(string $m) : bool => $m !== $uuid));
-        $f["officers"] = array_values(array_filter($f["officers"], static fn(string $m) : bool => $m !== $uuid));
+        $f["coLeaders"] = array_values(array_filter($f["coLeaders"], static fn(string $m) : bool => $m !== $uuid));
         $this->beginRecovery($f, min($before, $this->maximum($f)), $now, true);
         $this->factions[$id] = $f;
         $this->users[$uuid]["faction"] = "";
@@ -248,21 +248,21 @@ final class FactionState{
         if($id === null || $id !== $this->getFactionId($target)){
             throw new DomainException("El jugador no pertenece a tu faccion.");
         }
-        $this->checkOfficer($actor, $id);
+        $this->checkCoLeader($actor, $id);
         if($actor === $target){throw new DomainException("No puedes expulsarte a ti mismo.");}
         $this->removeMember($target, $now);
     }
 
-    public function setOfficer(string $actor, string $target, bool $promote) : void{
+    public function setCoLeader(string $actor, string $target, bool $promote) : void{
         $id = $this->getFactionId($actor);
         if($id === null || $id !== $this->getFactionId($target)){
             throw new DomainException("El jugador no pertenece a tu faccion.");
         }
         $f = $this->factions[$id];
-        if($f["leader"] !== $actor){throw new DomainException("Solo el lider puede cambiar oficiales.");}
+        if($f["leader"] !== $actor){throw new DomainException("Solo el lider puede cambiar co-lideres.");}
         if($actor === $target){throw new DomainException("El lider ya tiene control completo.");}
-        $f["officers"] = array_values(array_filter($f["officers"], static fn(string $m) : bool => $m !== $target));
-        if($promote){$f["officers"][] = $target;}
+        $f["coLeaders"] = array_values(array_filter($f["coLeaders"], static fn(string $m) : bool => $m !== $target));
+        if($promote){$f["coLeaders"][] = $target;}
         $this->factions[$id] = $f;
         $this->dirty = true;
     }
@@ -309,3 +309,4 @@ final class FactionState{
         return $changed;
     }
 }
+

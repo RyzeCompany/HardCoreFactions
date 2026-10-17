@@ -10,13 +10,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: libasynql fijado para empaquetado
+        uses: actions/checkout@v4
+        with:
+          repository: poggit/libasynql
+          ref: 0cb1cb8451513d9fd2e903f7652083fe7b7d6717
+          path: .build-deps/libasynql
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.1"
-          extensions: yaml
+          extensions: yaml, sqlite3, mbstring
           coverage: none
       - name: Sintaxis PHP
-        run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
+        run: find src scripts tests -name "*.php" -print0 | xargs -0 -n1 php -l
       - name: Pruebas del resolvedor de rangos
         run: php tests/RankPermissionResolverTest.php
       - name: Pruebas aisladas de facciones, invitaciones y DTR
@@ -27,11 +34,14 @@ jobs:
           php -r 'foreach (["plugin.yml", "resources/ranks.yml", "resources/hcf.yml"] as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
       - name: Empaquetar PHAR para pruebas
         run: php -dphar.readonly=0 scripts/build-phar.php
+      - name: Pruebas de persistencia SQL y empaquetado libasynql
+        run: php tests/StateStoreTest.php
       - name: Publicar artefacto de prueba
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta2
+          name: HardCoreFactions-beta3
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7
+

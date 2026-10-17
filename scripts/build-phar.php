@@ -8,6 +8,10 @@ declare(strict_types=1);
  */
 $root = dirname(__DIR__);
 $out = $root . "/build/HardCoreFactions.phar";
+$dependency = $root . "/.build-deps/libasynql";
+if(!is_file($dependency . "/libasynql/src/poggit/libasynql/libasynql.php")){
+    throw new RuntimeException("Falta libasynql. Consulta README.md para preparar la dependencia fijada.");
+}
 
 if(!is_dir(dirname($out)) && !mkdir(dirname($out), 0775, true) && !is_dir(dirname($out))){
     throw new RuntimeException("No se pudo crear el directorio de salida");
@@ -40,10 +44,41 @@ foreach(["src", "resources"] as $dir){
         $phar->addFile($file->getPathname(), $relative);
     }
 }
+// Shade only PHP name tokens. Keep upstream's original class-name string in
+// detectPackaged(), so libasynql recognizes the packaged production variant.
+$prefix = "RyzeMCBE\\HardCoreFactions\\libs\\libasynql";
+$source = $dependency . "/libasynql/src/poggit/libasynql";
+$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS));
+foreach($iterator as $file){
+    if(!$file->isFile() || $file->getExtension() !== "php"){
+        continue;
+    }
+    $code = "";
+    foreach(token_get_all(file_get_contents($file->getPathname())) as $token){
+        if(is_array($token)){
+            $text = $token[1];
+            if(in_array($token[0], [T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true)){
+                $text = str_replace("poggit\\libasynql", $prefix, $text);
+            }
+            $code .= $text;
+        }else{
+            $code .= $token;
+        }
+    }
+    $relative = str_replace("\\", "/", substr($file->getPathname(), strlen($source) + 1));
+    $phar->addFromString("src/RyzeMCBE/HardCoreFactions/libs/libasynql/" . $relative, $code);
+}
+$phar->addFile($dependency . "/LICENSE", "licenses/libasynql-LICENSE");
+$phar->addFromString("licenses/libasynql-NOTICE", "libasynql 4.2.3, Copyright 2018 SOFe, Apache-2.0.\n" .
+    "Source: https://github.com/poggit/libasynql\nRevision: 0cb1cb8451513d9fd2e903f7652083fe7b7d6717\n" .
+    "PHP namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\libasynql during packaging.\n");
 $phar->stopBuffering();
 
 $check = new Phar($out);
-if(!isset($check["plugin.yml"]) || !isset($check["src/RyzeMCBE/HardCoreFactions/HardCoreFactions.php"])){
+if(!isset($check["plugin.yml"]) || !isset($check["src/RyzeMCBE/HardCoreFactions/HardCoreFactions.php"]) ||
+    !isset($check["src/RyzeMCBE/HardCoreFactions/libs/libasynql/libasynql.php"]) ||
+    !isset($check["resources/sql/sqlite.sql"])){
     throw new RuntimeException("Estructura PHAR invalida");
 }
 echo "PHAR creado: " . $out . PHP_EOL;
+

@@ -43,11 +43,11 @@ $f->death("alice-uuid", 3100); // Dos muertes sucesivas llevan a raid
 assertion($f->info("testfaction", 3100)["raidable"] === true, "faccion raidable con DTR <= cero");
 assertion($f->info("testfaction", 3100)["recoveryTo"] === 4900, "raid reinicia recuperacion");
 assertion(abs($f->info("testfaction", 4900)["dtr"] - 2.0) < 0.001, "regeneracion recupera maximo");
-$f->setOfficer("alice-uuid", "bob-uuid", true);
+$f->setCoLeader("alice-uuid", "bob-uuid", true);
 $f->invite("bob-uuid", "charlie-uuid", 4900);
 $f->join("charlie-uuid", "testfaction", 4901);
 $f->kick("bob-uuid", "charlie-uuid", 4902);
-assertion($f->getFactionId("charlie-uuid") === null, "oficial expulsa miembro");
+assertion($f->getFactionId("charlie-uuid") === null, "co-lider expulsa miembro");
 try{
     $f->disband("bob-uuid");
     throw new RuntimeException("Un no-lider disolvio la faccion");
@@ -62,3 +62,4 @@ assertion($restored->getFactionId("bob-uuid") === "testfaction", "persistencia/r
 $restored->disband("alice-uuid");
 assertion($restored->getFactionId("alice-uuid") === null, "disolucion libera miembros");
 echo "Todas las pruebas de facciones superadas." . PHP_EOL;
+
