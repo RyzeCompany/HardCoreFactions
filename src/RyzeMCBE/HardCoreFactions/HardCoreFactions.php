@@ -23,6 +23,8 @@ use RyzeMCBE\HardCoreFactions\claim\TerritoryListener;
 use RyzeMCBE\HardCoreFactions\claim\TerritoryCommandHandler;
 use RyzeMCBE\HardCoreFactions\claim\SubclaimManager;
 use RyzeMCBE\HardCoreFactions\claim\SubclaimListener;
+use RyzeMCBE\HardCoreFactions\combat\CombatManager;
+use RyzeMCBE\HardCoreFactions\combat\CombatListener;
 
 final class HardCoreFactions extends PluginBase{
 
@@ -37,6 +39,7 @@ final class HardCoreFactions extends PluginBase{
     private SubclaimManager $subclaimManager;
     private Messages $messages;
     private TerritoryCommandHandler $territoryCommands;
+    private CombatManager $combatManager;
 
     protected function onEnable() : void{
         $this->stopping = false;
@@ -59,19 +62,27 @@ final class HardCoreFactions extends PluginBase{
         $this->claimManager = new ClaimManager($this->factionManager, $this->getServer(), $this->messages,
             (string) $settings->get("end-world", "End"), (bool) $settings->get("spread-water", true));
         $this->subclaimManager = new SubclaimManager($this->factionManager);
+        $this->combatManager = new CombatManager($this->storage, $this->factionManager, $this->claimManager,
+            $this->getServer(), $this->messages, (int) $settings->get("pvp-timer-seconds", 3600),
+            (int) $settings->get("combat-tag-seconds", 25));
         $this->territoryCommands = new TerritoryCommandHandler($this->factionManager, $this->claimManager, $this->getServer(), $this->messages);
         $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages);
         $this->rankManager = new RankManager($this, $this->storage);
         $this->rankCommands = new RankCommandHandler($this->rankManager);
         $this->getServer()->getPluginManager()->registerEvents(new RankListener($this->rankManager), $this);
         $this->getServer()->getPluginManager()->registerEvents(new FactionListener($this->factionManager), $this);
+        $this->getServer()->getPluginManager()->registerEvents(new CombatListener($this->combatManager), $this);
 
         foreach($this->getServer()->getOnlinePlayers() as $player){
             $this->claimManager->clear($player, true);
             $this->rankManager->attach($player);
             $this->factionManager->observe($player);
+            $this->combatManager->connect($player);
         }
         $this->ready = true;
+        $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
+            if($this->isReady()){$this->combatManager->tick();}
+        }), 20);
         $this->getLogger()->info("SQLite cargado con libasynql: rangos y facciones listos (RyzeMP API 5).");
     }
 
@@ -89,6 +100,10 @@ final class HardCoreFactions extends PluginBase{
     protected function onDisable() : void{
         $this->stopping = true;
         $this->ready = false;
+        if(isset($this->combatManager) && $this->storage->isReady()){
+            foreach($this->getServer()->getOnlinePlayers() as $player){$this->combatManager->disconnect($player);}
+            $this->combatManager->flush();
+        }
         if(isset($this->claimManager)){
             foreach($this->getServer()->getOnlinePlayers() as $player){$this->claimManager->clear($player, true);}
         }
@@ -113,6 +128,9 @@ final class HardCoreFactions extends PluginBase{
         if(strtolower($command->getName()) === "f"){
             return $this->factionCommands->execute($sender, $args);
         }
+        if(strtolower($command->getName()) === "pvp"){
+            return $this->combatManager->execute($sender, $args);
+        }
         if(in_array(strtolower($command->getName()), ["opclaim", "god", "money", "pay"], true)){
             return $this->territoryCommands->execute($sender, strtolower($command->getName()), $args);
         }
@@ -127,6 +145,7 @@ final class HardCoreFactions extends PluginBase{
     public function getSubclaimManager() : SubclaimManager{return $this->subclaimManager;}
     public function getClaimManager() : ClaimManager{return $this->claimManager;}
     public function getMessages() : Messages{return $this->messages;}
+    public function getCombatManager() : CombatManager{return $this->combatManager;}
 
     public function getRankManager() : RankManager{
         return $this->rankManager;

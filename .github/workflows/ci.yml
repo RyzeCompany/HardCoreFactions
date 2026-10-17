@@ -36,6 +36,10 @@ jobs:
         run: |
           php tests/MapSubclaimStateTest.php
           php tests/MapSubclaimFlowTest.php
+      - name: PvP Timer y Combat Tag sin DeathBan
+        run: |
+          php tests/CombatStateTest.php
+          php tests/CombatFlowTest.php
       - name: Validar JSON y YAML
         run: |
           php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'
@@ -48,7 +52,7 @@ jobs:
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta5
+          name: HardCoreFactions-beta6
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7

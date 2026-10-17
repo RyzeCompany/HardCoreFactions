@@ -118,6 +118,10 @@ namespace pocketmine\player{
     use pocketmine\inventory\TestInventory;
     use pocketmine\world\World;
     class Player implements CommandSender{
+        public bool $playedBefore = true;
+        public bool $alive = true;
+        public function hasPlayedBefore() : bool{return $this->playedBefore;}
+        public function isAlive() : bool{return $this->alive;}
         public array $messages = [];
         public int $x = 500, $y = 64, $z = 500;
         public function getPosition() : \pocketmine\world\Position{return new \pocketmine\world\Position($this->x, $this->y, $this->z, $this->world);}

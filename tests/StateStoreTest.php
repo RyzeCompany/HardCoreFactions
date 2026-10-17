@@ -11,6 +11,7 @@ spl_autoload_register(static function(string $class) : void{
 });
 
 use RyzeMCBE\HardCoreFactions\faction\FactionState;
+use RyzeMCBE\HardCoreFactions\combat\CombatState;
 use RyzeMCBE\HardCoreFactions\libs\libasynql\generic\GenericStatementFileParser;
 use RyzeMCBE\HardCoreFactions\libs\libasynql\libasynql;
 use RyzeMCBE\HardCoreFactions\storage\SqlExecutor;
@@ -142,6 +143,12 @@ $factions->invite("alice", "bob", 1000);
 foreach($factions->snapshot() as $scope => $records){$store->replace($scope, $records);}
 $store->replace("ranks", ["default" => ["permissions" => ["test.denied" => false]]]);
 $store->replace("profiles", ["name:bob" => ["rank" => "default", "permissions" => ["test.allowed" => true]]]);
+$combat = new CombatState();
+$combat->connect("alice", true, 1000, false);
+$combat->connect("bob", false, 1000, false);
+$combat->connect("carol", true, 1000, false);
+$combat->location("alice", 1060, true);
+$store->replace("combat", $combat->snapshot());
 $store->flush();
 check($sql->writes === 1 && count($sql->queue) === 1, "una transaccion en vuelo para datos relacionados");
 // Newer data arrives before the first commit callback.
@@ -152,6 +159,12 @@ $factions->death("alice", 1100);
 foreach($factions->snapshot() as $scope => $records){$store->replace($scope, $records);}
 $store->replace("profiles", ["uuid:bob" => ["rank" => "default", "permissions" => ["test.allowed" => false]]]);
 $store->replace("name-index", ["bob" => "uuid:bob"]);
+$combat->enablePvp("alice", 1061);
+$combat->tag("alice", "bob", 1061);
+$combat->disconnect("alice", 1062);
+$combat->respawn("bob", 1062, true);
+$combat->disconnect("carol", 1073);
+$store->replace("combat", $combat->snapshot());
 $store->flush();
 check($sql->writes === 1, "cambios posteriores esperan sin pisar la transaccion activa");
 $sql->drain();
@@ -179,11 +192,21 @@ check($store->collection("invites") === [] && $store->collection("name-index")["
     "borrados y enlace de identidad persisten");
 check($store->collection("profiles")["uuid:bob"]["permissions"]["test.allowed"] === false,
     "permisos negativos conservan el tipo booleano");
+$combatRestored = new CombatState($store->collection("combat"));
+$combatRestored->connect("alice", false, 1070, false);
+$combatRestored->connect("bob", false, 1070, true);
+check($combatRestored->pvpRemaining("alice", 1070) === 0 && $combatRestored->tagRemaining("alice", 1070) === 16,
+    "SQLite conserva pvp enable y tag vigente tras reiniciar sin esperar durante juego");
+check($combatRestored->pvpRemaining("bob", 2000) === 3600 && $combatRestored->tagRemaining("bob", 2000) === 0,
+    "SQLite conserva timer de respawn pausado y muerte limpia tag");
+check($combatRestored->pvpRemaining("carol", 5000) === 3527,
+    "SQLite conserva segundos ya consumidos sin descontar tiempo desconectado");
 
 // A failed multi-row save must leave all earlier committed rows intact.
 $before = $sql->db->querySingle("SELECT payload FROM hcf_records WHERE collection='factions'", false);
 $store->replace("factions", ["testclan" => ["name" => "ShouldRollback"]]);
 $store->replace("users", ["alice" => ["name" => "Changed"]]);
+$store->replace("combat", ["alice" => ["pvpRemaining" => 999, "tagUntil" => 0]]);
 $sql->failNextWrite = true;
 $store->flush();
 $sql->drainOne(); // BEGIN + faction row, then fail.
@@ -192,6 +215,8 @@ $sql->drain();
 check(count($errors) === 1 && $sql->db->querySingle(
     "SELECT payload FROM hcf_records WHERE collection='factions'", false) === $before,
     "rollback revierte actualizaciones parciales y reporta el error");
+check(json_decode($sql->db->querySingle("SELECT payload FROM hcf_records WHERE collection='combat' AND record_id='alice'"), true)["pvpRemaining"] === 0,
+    "fallo de transaccion no restaura proteccion desactivada ni pierde estado de combate confirmado");
 $store->close();
 
 // Changes queued by a commit callback during shutdown must also drain.

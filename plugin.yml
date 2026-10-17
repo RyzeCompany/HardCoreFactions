@@ -1,11 +1,15 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.5
+version: 0.1.0-beta.6
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
 website: https://github.com/RyzeMCBE/HardCoreFactions
 commands:
+  pvp:
+    description: Desactiva tu PvP Timer
+    usage: "/pvp enable"
+    permission: hardcorefactions.pvp.use
   opclaim:
     description: Selecciona y registra una zona administrativa
     usage: "/opclaim [nombre]"
@@ -63,6 +67,9 @@ commands:
     usage: "/unsetuperm <jugador> <permiso>"
     permission: hardcorefactions.rank.admin
 permissions:
+  hardcorefactions.pvp.use:
+    default: true
+    description: Desactivar la proteccion PvP propia
   faction.command.use:
     default: op
     description: Administrar zonas y datos de facciones

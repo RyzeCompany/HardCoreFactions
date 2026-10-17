@@ -45,3 +45,10 @@ not_float_number: '&cYou cannot place decimal numbers'
 
 sender_see_zone: '&aYou are seeing your zone correctly!'
 sender_hide_zone: '&aYou hid your zone correctly!'
+
+player_is_in_combatTag: '&cYou cannot do this while you have the &l&eCombat Tag&r'
+player_have_invincibility: '&cYou have &l&aPvP Timer&r&c place &6''/pvp enable'' for this'
+other_player_have_invincibility: '&6{playerName}&r&c have &l&aPvP Timer&r&c by &6{time}'
+player_not_enter_zone_with_invincibility: '&cYou can''t login while you have &l&aPvP Timer&r&c put the command &6''/pvp enable'''
+player_invincibility_is_enable: '&cYour &l&aPvP Timer&r&c has already been deactivated'
+player_invisibility_enable_correnctly: '&aYou successfully disabled your &l&aPvP Timer'

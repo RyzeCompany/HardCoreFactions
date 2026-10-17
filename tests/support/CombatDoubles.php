@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+// Narrow event doubles with signatures checked against RyzeMCBE/RyzeMP.
+namespace pocketmine\event{
+    interface Listener{}
+    trait TestCancellation{
+        private bool $cancelled = false;
+        public function cancel() : void{$this->cancelled = true;}
+        public function isCancelled() : bool{return $this->cancelled;}
+    }
+}
+namespace pocketmine\event\entity{
+    use pocketmine\event\TestCancellation;
+    use pocketmine\world\Position;
+    class EntityDamageEvent{
+        use TestCancellation;
+        public const CAUSE_ENTITY_ATTACK = 1, CAUSE_PROJECTILE = 2, CAUSE_FALL = 3, CAUSE_MAGIC = 4;
+        public function __construct(private object $entity, private int $cause = self::CAUSE_FALL){}
+        public function getEntity() : object{return $this->entity;}
+        public function getCause() : int{return $this->cause;}
+    }
+    class EntityDamageByEntityEvent extends EntityDamageEvent{
+        public function __construct(private ?object $damager, object $entity, int $cause = self::CAUSE_ENTITY_ATTACK){parent::__construct($entity, $cause);}
+        public function getDamager() : ?object{return $this->damager;}
+    }
+    class EntityDamageByChildEntityEvent extends EntityDamageByEntityEvent{}
+    class EntityCombustByEntityEvent{
+        use TestCancellation;
+        public function __construct(private object $combuster, private object $entity){}
+        public function getCombuster() : object{return $this->combuster;}
+        public function getEntity() : object{return $this->entity;}
+    }
+    class EntityTeleportEvent{
+        use TestCancellation;
+        public function __construct(private object $entity, private Position $from, private Position $to){}
+        public function getEntity() : object{return $this->entity;}
+        public function getFrom() : Position{return $this->from;}
+        public function getTo() : Position{return $this->to;}
+    }
+    class EntityItemPickupEvent{
+        use TestCancellation;
+        public function __construct(private object $entity, private object $origin){}
+        public function getEntity() : object{return $this->entity;}
+        public function getOrigin() : object{return $this->origin;}
+    }
+}
+namespace pocketmine\entity\object{class ItemEntity{}}
+namespace pocketmine\entity\projectile{
+    class Projectile{
+        public function __construct(private ?object $owner){}
+        public function getOwningEntity() : ?object{return $this->owner;}
+    }
+}
+namespace pocketmine\event\player{
+    use pocketmine\event\TestCancellation;
+    use pocketmine\player\Player;
+    use pocketmine\world\Position;
+    class PlayerJoinEvent{
+        public function __construct(private Player $player){}
+        public function getPlayer() : Player{return $this->player;}
+    }
+    class PlayerQuitEvent extends PlayerJoinEvent{}
+    class PlayerDeathEvent extends PlayerJoinEvent{}
+    class PlayerRespawnEvent extends PlayerJoinEvent{
+        public function __construct(Player $player, private Position $position){parent::__construct($player);}
+        public function getRespawnPosition() : Position{return $this->position;}
+    }
+    class PlayerMoveEvent extends PlayerJoinEvent{
+        use TestCancellation;
+        public function __construct(Player $player, private Position $from, private Position $to){parent::__construct($player);}
+        public function getFrom() : Position{return $this->from;}
+        public function getTo() : Position{return $this->to;}
+    }
+}

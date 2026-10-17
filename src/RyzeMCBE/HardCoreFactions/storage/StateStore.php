@@ -14,7 +14,7 @@ use Throwable;
  * from replacing newer ones. Acknowledgement advances only after COMMIT.
  */
 final class StateStore{
-    private const COLLECTIONS = ["factions", "users", "invites", "ranks", "profiles", "name-index", "system-claims", "subclaims"];
+    private const COLLECTIONS = ["factions", "users", "invites", "ranks", "profiles", "name-index", "system-claims", "subclaims", "combat"];
     private array $data = [];
     private array $committed = [];
     private bool $ready = false;

@@ -1,4 +1,4 @@
-# HardCoreFactions — beta 0.1.0-beta.5
+# HardCoreFactions — beta 0.1.0-beta.6
 
 Núcleo HCF para RyzeMCBE/RyzeMP API 5. RyzeMP es la única fuente de firmas, clases, eventos y comportamiento de integración. VitalHCF, GreekHCF, AuraPvP y PurePerms sirven como referencias funcionales.
 
@@ -10,6 +10,7 @@ Núcleo HCF para RyzeMCBE/RyzeMP API 5. RyzeMP es la única fuente de firmas, cl
 - Identidad por UUID; roles Leader, Co-Leader y Member. `/f promote` asigna Co-Leader y `/f demote` devuelve Member; ambos requieren al líder. No hay comandos `/f officer` ni `/f leader`.
 - DTR progresivo, pérdida por muerte, recuperación persistente y raidable con DTR <= 0.
 - Cancelación de daño aliado cuando el atacante del evento es Player, incluidos los proyectiles expuestos así por RyzeMP.
+- PvP Timer de Vital, `/pvp enable` y Combat Tag, con estado en SQLite.
 
 La comprobación invertida de líder presente en `/f demote` del ZIP Vital se corrige; no se reproduce ese defecto.
 
@@ -59,9 +60,21 @@ Dentro del claim protegido de su facción, cualquier miembro puede escribir `[Su
 
 Para mantener el mecanismo del ZIP, un subclaim nuevo se crea en la cara frontal. No se añade un segundo sistema de privacidad por la cara posterior ni se importan automáticamente carteles de otros núcleos.
 
+## PvP Timer y Combat Tag
+
+Vital concede **3600 segundos** de PvP Timer al entrar por primera vez y al reaparecer. Solo se descuenta tiempo conectado fuera de una zona segura; Spawn y Nether_Spawn lo pausan. Una desconexión o reinicio conserva el tiempo restante, y `/pvp enable` elimina voluntariamente la protección de forma persistente. Una cuenta que ya había jugado antes de esta beta y no tiene timer guardado no recibe una hora nueva al actualizar.
+
+Con el timer activo no se recibe daño, incluido el ambiental, ni se puede atacar a otros jugadores. No se recogen objetos tirados fuera de las zonas seguras. Se impide entrar en claims de facción protegidos, incluido el propio; un claim raidable permite entrar. Las roads administrativas siguen permitiendo el paso. Se comprueba el destino de movimientos y teletransportes, incluidas las perlas, sin congelar a alguien que ya estaba dentro cuando se creó una zona. El respawn conserva el flujo de RyzeMP, que teletransporta antes de restaurar la salud.
+
+El **Combat Tag dura 25 segundos** desde el último golpe o proyectil válido entre jugadores. Cada impacto renueva ambos plazos, corrigiendo el retorno prematuro de Vital que podía renovar solo a uno. Ataques cancelados, aliados, zonas seguras, god, daño de mobs y daño ambiental no activan el tag. Mientras está activo no se puede entrar en Spawn ni Nether_Spawn, tampoco por teleport. La muerte lo limpia; su vencimiento usa un plazo absoluto que sigue transcurriendo al desconectarse. Reconectar o reiniciar no lo borra antes de tiempo. Se bloquea también la ignición de flechas en llamas cuando la protección impide el ataque: RyzeMP aplica ese fuego en un evento separado del daño.
+
+`hcf.yml` permite ajustar `pvp-timer-seconds` y `combat-tag-seconds`; configuraciones existentes usan los valores de Vital si no tienen esas claves. Se conservan los mensajes originales y su formato de tiempo. Los avisos de restricciones de combate tienen un cooldown por jugador de 3 segundos. El gestor expone los segundos restantes para la futura scoreboard; no se añaden comandos ajenos al ZIP.
+
+**DeathBan queda excluido del núcleo por decisión del usuario.** No hay bans por muerte ni comandos de vidas/revivir. Combat Logger sigue pendiente: esta beta no genera aldeanos ni inventa una penalización al desconectarse. La conservación del tag evita eliminar el plazo al reconectar, pero no sustituye al logger.
+
 ## Persistencia SQLite con libasynql
 
-`plugin_data/HardCoreFactions/db/hcf.sqlite` contiene facciones con claims/bancos, jugadores con saldo, zonas administrativas, subclaims, invitaciones, rangos, perfiles y el índice de nombres. Los datos se cargan de forma asíncrona antes de habilitar los gestores y comandos.
+`plugin_data/HardCoreFactions/db/hcf.sqlite` contiene facciones con claims/bancos, jugadores con saldo, zonas administrativas, subclaims, invitaciones, rangos, perfiles, combate y el índice de nombres. Los datos se cargan de forma asíncrona antes de habilitar los gestores y comandos.
 
 - libasynql 4.2.3 está incluido y aislado dentro del PHAR; no requiere instalar un plugin/virion adicional ni DEVirion.
 - Un trabajador SQL dedicado, límite 1, conserva el orden. Las consultas no utilizan el AsyncPool de RyzeMP.
@@ -69,6 +82,7 @@ Para mantener el mecanismo del ZIP, un subclaim nuevo se crea en la cara frontal
 - Los cambios relacionados se agrupan en transacciones. Solo se confirma el estado guardado tras COMMIT; los cambios recibidos mientras tanto quedan pendientes.
 - Si falla una escritura, se ejecuta ROLLBACK y se deshabilita el núcleo con un error en consola. Los datos corruptos no se reemplazan por valores vacíos.
 - `waitAll()` se usa al deshabilitar para drenar escrituras y después cerrar el trabajador. libasynql abre la conexión durante el arranque; no se esperan consultas en comandos, conexiones de jugadores ni muertes.
+- Un único task actualiza el tiempo de todos los jugadores cada segundo. Los cambios de timer, tags y `/pvp enable` se encolan para SQL; desconexión y apagado guardan el restante. Un cierre abrupto puede perder el último segundo o una escritura aún no confirmada por el trabajador.
 
 `hcf.yml` configura DTR. `ranks.yml` es una plantilla inicial para una base SQL nueva; después, los comandos de rangos guardan directamente en SQLite. No se escriben `players.yml` ni `db/factions.yml`.
 
@@ -78,7 +92,7 @@ Valores DTR actuales: recuperación 1800 segundos, muerte -1, mínimo -1, por mi
 
 ## Probar en RyzeMP
 
-1. Descarga el artefacto `HardCoreFactions-beta5` de la ejecución de Actions correspondiente al último commit de la rama `feature/ryzemp-foundation-ranks` y extrae `HardCoreFactions.phar`.
+1. Descarga el artefacto `HardCoreFactions-beta6` de la ejecución de Actions correspondiente al último commit de la rama `feature/ryzemp-foundation-ranks` y extrae `HardCoreFactions.phar`.
 2. Instálalo en `plugins/` de un servidor RyzeMP de pruebas con la extensión PHP `sqlite3` habilitada. Arranca y comprueba `SQLite cargado con libasynql: rangos y facciones listos`.
 3. Con dos cuentas: crea una facción, invita, acepta y prueba `/f promote` y `/f demote`. Un miembro no puede cambiar los roles ni disolverla.
 4. Asigna un rango y permisos individuales/grupales. Reinicia y confirma roles, miembros, permisos, invitaciones pendientes y DTR con su plazo de recuperación.
@@ -96,6 +110,16 @@ Valores DTR actuales: recuperación 1800 segundos, muerte -1, mínimo -1, por mi
 8. Poner `[Subclaim]` junto a un cofre doble: probar propietario, otro miembro, líder/co-líder, intento de romper el soporte y DTR raidable.
 9. Reiniciar: comprobar claims, zonas administrativas, bancos, saldos y recuperación DTR. Revisar la consola.
 
+## Pruebas de combate en RyzeMP
+
+1. Con una cuenta nueva, confirmar inmunidad a golpes, flechas y daño ambiental. Probar los mensajes al intentar atacar a otra cuenta.
+2. En Spawn y Nether_Spawn debe permitirse recoger objetos; fuera, el timer debe impedirlo. Probar entrada por el límite de un claim protegido con movimiento y perla; las roads permiten pasar.
+3. Ejecutar `/pvp enable`, reconectar y reiniciar: no debe recuperarse el timer. Repetir el comando debe informar que ya estaba desactivado.
+4. Con dos cuentas sin timer, golpearse fuera de Spawn. Intentar entrar en Spawn y Nether_Spawn antes de 25 segundos: debe rechazarse. Tras expirar, debe permitir entrar.
+5. Repetir usando flechas y una tercera cuenta: cada impacto debe renovar ambos tags. Aliados y ataques cancelados no deben iniciarlo ni renovarlo.
+6. Desconectar y volver antes del vencimiento: el tag debe continuar por el tiempo restante. Morir debe limpiar tag y dar una hora de timer al reaparecer, sin ban.
+7. Para comprobar tiempos sin esperar una hora, usar duraciones cortas en un servidor de pruebas y reiniciar. Verificar que el timer se pausa en ambas zonas seguras y al desconectarse; fuera consume solo tiempo conectado.
+
 ## Compilar
 
 Requiere PHP 8.1+, Phar, tokenizer, mbstring, sqlite3 y yaml para ejecutar todas las comprobaciones.
@@ -109,6 +133,8 @@ php tests/TerritoryStateTest.php
 php tests/AdministrativeClaimTest.php
 php tests/MapSubclaimStateTest.php
 php tests/MapSubclaimFlowTest.php
+php tests/CombatStateTest.php
+php tests/CombatFlowTest.php
 php -dphar.readonly=0 scripts/build-phar.php
 php tests/StateStoreTest.php
 ```
@@ -117,6 +143,6 @@ El empaquetador reubica los nombres PHP de libasynql bajo el namespace del núcl
 
 ## Pendiente
 
-Combat Logger, PvP Timer, Combat Tag, DeathBan, clases, kits, crates, KOTH, scoreboard, chat con rangos y paridad completa con las referencias. Esta beta es parcial.
+Combat Logger, clases, kits, crates, KOTH, scoreboard, chat con rangos y paridad completa con las referencias. Esta beta es parcial. DeathBan no forma parte del alcance.
 
-CI valida PHP 8.1, YAML/JSON, facciones/DTR, herencia de permisos, reglas territoriales/económicas, los flujos de `/opclaim`, mapas y subclaims con dobles de prueba, protección PvP de `Nether_Spawn`, persistencia SQL, rollback, cambios concurrentes en cola y empaquetado. Las pruebas SQL utilizan SQLite real y callbacks diferidos controlados; el trabajador de libasynql y el arranque real deben comprobarse dentro de RyzeMP. El PR permanece en borrador.
+CI valida PHP 8.1, YAML/JSON, facciones/DTR, herencia de permisos, reglas territoriales/económicas, los flujos de `/opclaim`, mapas y subclaims con dobles de prueba, protección PvP de `Nether_Spawn`, PvP Timer, Combat Tag, persistencia SQL, rollback, cambios concurrentes en cola y empaquetado. Las pruebas SQL utilizan SQLite real y callbacks diferidos controlados; el trabajador de libasynql, los eventos y el arranque real deben comprobarse dentro de RyzeMP. El PR permanece en borrador.
