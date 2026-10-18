@@ -1,4 +1,4 @@
-# HardCoreFactions — 0.1.0-beta.11
+# HardCoreFactions — 0.1.0-beta.12
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
@@ -12,7 +12,7 @@ Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan es
 - Bard, Archer, Rogue, Mage y Miner de Vital; Ninja de AuraPvP. Activación por armadura.
 - Kits, crates con GUI de cofre, llaves, reclaim, hologramas y KOTH.
 - SOTW, EOTW, KeyAll, home/stuck, perlas y manzanas con cooldown.
-- Chat global con rangos, chat de facción, nametags, estadísticas y sidebar de contadores.
+- Chat global con rangos, chat de facción, nametags, estadísticas y sidebar de territorio y contadores.
 - Tiendas mediante carteles, elevadores, herramientas de administración, ítems especiales y encantamientos de armadura.
 
 ## Comandos
@@ -86,11 +86,11 @@ Home espera 25 s fuera de Spawn y es inmediato dentro; exige home vigente, sin t
 
 `/brewer` crea seis cofres de pociones cada cuatro horas dentro del claim. Valida que los seis espacios estén vacíos y pertenezcan a la facción. `/rb` consume una copia de muerte y la entrega al administrador; no reemplaza equipo existente. Tiendas: OP escribe `buy` o `sell`, identificador de objeto, cantidad y precio en las cuatro líneas de un cartel. Elevadores: `[elevator]` y `up`/`down`, respetando el mundo y sus límites de altura.
 
-La sidebar se oculta sin contadores/focus, admite quince filas y actualiza solo cambios. `presentation.yml` configura chat, nametags, títulos, líneas y holograma. Conserva tokens de GreekRanks como `{{prefix}}`, `{{suffix}}`, `{{player}}`, `{{faction}}`, `{{kills}}` y `{{msg}}`. El chat de facción usa destinatarios del evento nativo.
+La sidebar muestra siempre `Claim:` con el territorio actual, admite quince filas y actualiza solo cambios. Usa los claims reales y, fuera de ellos, distingue Warzone/Wilderness con la misma zona de protección del núcleo. Spawn y Nether_Spawn se muestran seguros; la facción propia aparece en verde y las ajenas en rojo. Los avisos `Now Leaving`/`Now Entering` se emiten al cambiar de territorio, por movimiento aceptado o teleport, sin referencias a DeathBan ni repeticiones al seguir dentro. `presentation.yml` configura chat, nametags, títulos, líneas y holograma; `messages.yml` permite ajustar ambos avisos. Conserva tokens de GreekRanks como `{{prefix}}`, `{{suffix}}`, `{{player}}`, `{{faction}}`, `{{kills}}` y `{{msg}}`. El chat de facción usa destinatarios del evento nativo.
 
 ## Persistencia y límites
 
-SQLite con **libasynql 4.2.3 incluido y aislado** en el PHAR. No hace falta instalar DEVirion. Facciones, usuarios, rangos, combate, loggers, entregas, kits, crates, eventos, estadísticas y carteles se guardan por entidad en transacciones ordenadas. El trabajador SQL es dedicado; no usa el AsyncPool de RyzeMP. `waitAll()` solo se usa al apagar.
+SQLite con **libasynql 4.2.3 incluido y aislado** en el PHAR. `/ec` usa **InvMenu 4.7.4 incluido y aislado**, vinculado al inventario Ender nativo mediante su sincronizador de cambios. No hace falta instalar DEVirion ni un plugin adicional. Facciones, usuarios, rangos, combate, loggers, entregas, kits, crates, eventos, estadísticas y carteles se guardan por entidad en transacciones ordenadas. El trabajador SQL es dedicado; no usa el AsyncPool de RyzeMP. `waitAll()` solo se usa al apagar.
 
 Las entregas se confirman en SQL antes de tocar inventarios y guardan recibos junto al NBT nativo del personaje. Esto permite reconocer premios ya aplicados tras reconectar y coordinar ventas, cooldowns y recompensas. Un fallo SQL conserva los listeners protectores, bloquea operaciones y nuevas conexiones HCF, y registra el error; no retira la protección de un servidor vivo.
 
@@ -100,7 +100,7 @@ La base SQL es compatible con beta.6. No importa automáticamente partidas YAML,
 
 ## Verificación y compilación
 
-Se contrastó la integración con RyzeMP `940b04bd6acd131b4bf64c99ceb5ef9c3363dde7` y su BedrockProtocol fijado. Las dependencias NBT/BinaryUtils de pruebas usan los commits indicados en CI. Los dobles de objetos rechazan factories ausentes de una instantánea de los nombres del registro real, con revisión y hashes en `tests/fixtures/ryzemp-item-registry.json`. Si se prepara el archivo nativo en `.build-deps/ryzemp/generated/item/VanillaItems.php`, la prueba contrasta también su hash y sus métodos mediante reflexión; esta comparación se ejecutó localmente. CI usa la instantánea porque RyzeMP es privado. El PHAR solo incluye el núcleo y libasynql, no el servidor ni las dependencias usadas para simular pruebas.
+Se contrastó la integración con RyzeMP `940b04bd6acd131b4bf64c99ceb5ef9c3363dde7` y su BedrockProtocol fijado. Las dependencias NBT/BinaryUtils de pruebas usan los commits indicados en CI. Los dobles de objetos rechazan factories ausentes de una instantánea de los nombres del registro real, con revisión y hashes en `tests/fixtures/ryzemp-item-registry.json`. Si se prepara el archivo nativo en `.build-deps/ryzemp/generated/item/VanillaItems.php`, la prueba contrasta también su hash y sus métodos mediante reflexión; esta comparación se ejecutó localmente. CI usa la instantánea porque RyzeMP es privado. El PHAR incluye el núcleo, libasynql e InvMenu, no el servidor ni las dependencias usadas para simular pruebas. InvMenu se fija a `1035fd9eca0b1ebdd38fc166deb7955406d299e5`; el empaquetador adapta `BlockInvMenuGraphic` al conversor por sesión y a la firma `createBlockUpdatePackets(TypeConverter, array)` de RyzeMP. Se incluyen las licencias y avisos de ambas bibliotecas.
 
 Beta.8 corrige el fallo de arranque de beta.7 al resolver armaduras de cuero: conserva `leather_helmet`, `leather_chestplate` y `leather_leggings` de `classes.yml`, usando las factories nativas `LEATHER_CAP`, `LEATHER_TUNIC` y `LEATHER_PANTS`. No requiere borrar configuración ni datos. La regresión reproduce el fallo anterior con un doble restringido por el registro real y verifica las seis clases.
 
@@ -109,6 +109,8 @@ Beta.9 corrige el bloqueo al primer ingreso: RyzeMP añade el login aceptado a l
 Beta.10 corrigió la referencia inexistente `BlockTypeIds::END_PORTAL`: el portal real de RyzeMP es `world\dimension\portal\block\EndPortal`, con ID dinámico. Crowbar reconoce esa clase y `EndPortalFrame`, conservando territorio y cargas. `RyzeWorldApiTest.php` comprueba las constantes de bloques/items y factories de bloques usadas en `src` con una instantánea del RyzeMP del reporte (`94fbae770c2c7d417f70ca40ec7b40fb3811d8f1`), contrastada localmente con sus clases nativas por hash y reflexión.
 
 Beta.11 elimina todo el transporte HCF por portales o marcos: RyzeMP gestiona los traslados. Se retiran la detección de marcos, las tareas de transferencia, el retorno propio y las opciones `portal-frames-transfer`, `end-world` y `end-exit` de `gameplay.yml`. Si esas claves quedan en una configuración anterior, se ignoran; no hace falta borrar archivos ni datos. `end-world` de `hcf.yml` sigue identificando el mundo para reglas de claims y `/endplayers`, sin realizar transportes. Las pruebas recorren el movimiento completo con configuraciones antiguas y verifican que portales/marcos no programen teletransportes HCF.
+
+Beta.12 añade la línea permanente `Claim:` y los avisos territoriales que faltaban, también al cargar configuraciones anteriores. El log de `/craft` y `/ec` mostraba rechazo de apertura por el cliente. `/craft` y los menús propios esperan el recibo de entrega de RyzeMP y cinco ticks antes de abrir el inventario nativo; un recibo RakLib confirma transporte, no renderizado. `/ec` usa ahora el envío y confirmación de apertura de InvMenu, sincronizando cada cambio con el Ender nativo, sin depender de guardar al cerrar. Se cancelan solicitudes antiguas y se retiran sus listeners al reemplazar, cambiar de mundo, salir o apagar. Los flujos usan SQLite real, InvMenu y sus sincronizadores reales empaquetados; el registro del handler, el dispatch y la red se simulan. **La apertura visual de ambas ventanas aún debe confirmarse con Bedrock en RyzeMP.**
 
 ```sh
 php -dphar.readonly=0 scripts/build-phar.php

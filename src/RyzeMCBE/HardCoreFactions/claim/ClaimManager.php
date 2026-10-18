@@ -260,6 +260,15 @@ final class ClaimManager{
         return ($this->factions->state()->regionAt($p->getWorld()->getFolderName(), $p->getFloorX(), $p->getFloorZ())["type"] ?? null) === "spawn";
     }
 
+    /** Display territory uses the same claim precedence and warzone as protection. */
+    public function territoryAt(Position $p) : array{
+        $world = $p->getWorld()->getFolderName();
+        $region = $this->factions->state()->regionAt($world, $p->getFloorX(), $p->getFloorZ());
+        if($region !== null){return ["world" => $world, "id" => $region["id"], "name" => $region["name"], "type" => $region["type"]];}
+        $warzone = ClaimGeometry::nearOrigin($p->getFloorX(), $p->getFloorY(), $p->getFloorZ(), 100);
+        return ["world" => $world, "id" => $warzone ? "@warzone" : "@wilderness", "name" => $warzone ? "Warzone" : "Wilderness", "type" => $warzone ? "warzone" : "wilderness"];
+    }
+
     public function allowsSpread(Position $p) : bool{
         $r = $this->factions->state()->regionAt($p->getWorld()->getFolderName(), $p->getFloorX(), $p->getFloorZ());
         return $this->spreadWater && ($r === null || $r["type"] === "faction");

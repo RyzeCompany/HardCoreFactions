@@ -25,10 +25,10 @@ Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una so
 | Reclaim/hologramas | Captura de inventario, primer perfil permitido, cooldown global persistente, entrega admin, movimiento de holograma y recarga de chunks |
 | KOTH | Crear área, iniciar/detener, expulsión/muerte del capturador, otro jugador dentro sin pausa, llaves y puntos, reinicio sin captura offline |
 | Eventos | SOTW daño/visibilidad y fin; EOTW muerte a espectador; KeyAll requisitos, cancelación, entrega conjunta y reinicio |
-| Utilidades | Permisos y consola; craft 3×3, enderchest persistente, fix/rename/feed/autofeed, brewer sin sobrescribir bloques, rollback una vez y limpieza sin borrar loggers |
+| Utilidades | Permisos y consola; `/craft` 3×3 y `/ec` con InvMenu: depositar/retirar, cambios visibles al abrir un Ender real, autosave, reconectar y reiniciar; separación entre jugadores; confirmar apertura de ambas ventanas, cerrar/repetir rápido/cambiar de mundo durante apertura y sin ventanas tardías; fix/rename/feed/autofeed, brewer sin sobrescribir bloques, rollback una vez y limpieza sin borrar loggers |
 | Ítems especiales | Los 22 de `/items`: consumos/cargas/cooldowns; efectos negativos solo en impactos aceptados; casco, hotbar, TP, guardián, portable bard e invisibilidad con armadura |
 | Mundo | Borde y regreso desde fuera; portales con transporte nativo RyzeMP; pisar marcos no teletransporta incluso con configuración anterior; Crowbar en portal/marco propio y ajeno; spawners nombrados, drops a inventario y sobrantes al suelo, tiendas y elevadores por mundo |
-| Presentación/rangos | Chat y nametag con rangos, facción privada, sidebar sin parpadeos y límite de filas, focus, muertes y contadores; permisos heredados/individuales tras reinicio |
+| Presentación/rangos | `Claim:` visible sin contadores; Warzone/Wilderness/Spawn/Nether_Spawn/facciones; avisos de entrada/salida sin spam ni DeathBan, también por teleport; chat y nametag con rangos, facción privada, sidebar sin parpadeos y límite de filas, focus, muertes y contadores; permisos heredados/individuales tras reinicio |
 | Fallos | En una copia de pruebas, simular error SQL y confirmar bloqueos, conservación de listeners y mensaje de consola; reparar antes de continuar |
 
 Las duraciones pueden acortarse temporalmente en las configuraciones de la copia de pruebas. Verificar la hora de la encantada y los valores definitivos antes de restaurar ajustes. No afirmar garantías de caída de disco a partir de un reinicio normal.

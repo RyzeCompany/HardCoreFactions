@@ -4,7 +4,8 @@ chat-format: '{{faction}}{{separator}}{{prefix}}{{player}}{{suffix}}&r&7: &f{{ms
 nametag-format: "{{factionLine}}{{prefix}}{{player}}{{suffix}}"
 scoreboard:
   title: '&l&6HCF&r &7[8-Man]'
-  # Vital solo muestra la sidebar cuando hay contadores o una faccion enfocada.
+  # Claim mantiene visible el territorio actual, incluso sin contadores.
+  Claim: '&eClaim&r&7: {claim}'
   base-lines: []
   header: ['&7&7 ']
   footer: ['&7&o ', '&7 greekmc.net', '&7 ']

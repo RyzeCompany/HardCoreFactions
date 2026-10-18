@@ -1,4 +1,6 @@
 # Mensajes de las mecanicas de Vital incluidas en esta fase.
+territory_leaving: '&7Now Leaving: {claim}'
+territory_entering: '&7Now Entering: {claim}'
 sender_not_in_faction: '&cYou are not in any faction you cannot execute this!'
 sender_not_is_leader: '&cYou cannot erase this faction you are not the leader or co_leader!'
 sender_is_alredy_claiming: '&cThe &5Claim Tool&c is already added to your inventory,

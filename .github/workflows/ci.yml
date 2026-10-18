@@ -17,6 +17,13 @@ jobs:
           ref: 0cb1cb8451513d9fd2e903f7652083fe7b7d6717
           path: .build-deps/libasynql
           persist-credentials: false
+      - name: InvMenu fijado para Ender Chest
+        uses: actions/checkout@v4
+        with:
+          repository: Muqsit/InvMenu
+          ref: 1035fd9eca0b1ebdd38fc166deb7955406d299e5
+          path: .build-deps/invmenu
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.1"
@@ -83,11 +90,13 @@ jobs:
           php tests/SpecialItemFlowTest.php
           php tests/LoginFlowTest.php
           php tests/WorldRulesFlowTest.php
+          php tests/MenuFlowTest.php
+          php tests/TerritoryPresentationFlowTest.php
       - name: Publicar artefacto de prueba
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta11
+          name: HardCoreFactions-beta12
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7

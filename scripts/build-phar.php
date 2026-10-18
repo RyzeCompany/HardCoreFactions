@@ -12,6 +12,10 @@ $dependency = $root . "/.build-deps/libasynql";
 if(!is_file($dependency . "/libasynql/src/poggit/libasynql/libasynql.php")){
     throw new RuntimeException("Falta libasynql. Consulta README.md para preparar la dependencia fijada.");
 }
+$invmenu = $root . "/.build-deps/invmenu";
+if(!is_file($invmenu . "/src/muqsit/invmenu/InvMenu.php")){
+    throw new RuntimeException("Falta InvMenu 4.7.4. Prepara la revision fijada en CI.");
+}
 
 if(!is_dir(dirname($out)) && !mkdir(dirname($out), 0775, true) && !is_dir(dirname($out))){
     throw new RuntimeException("No se pudo crear el directorio de salida");
@@ -72,11 +76,40 @@ $phar->addFile($dependency . "/LICENSE", "licenses/libasynql-LICENSE");
 $phar->addFromString("licenses/libasynql-NOTICE", "libasynql 4.2.3, Copyright 2018 SOFe, Apache-2.0.\n" .
     "Source: https://github.com/poggit/libasynql\nRevision: 0cb1cb8451513d9fd2e903f7652083fe7b7d6717\n" .
     "PHP namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\libasynql during packaging.\n");
+$source = $invmenu . "/src/muqsit/invmenu";
+$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS));
+foreach($iterator as $file){
+    if(!$file->isFile() || $file->getExtension() !== "php"){continue;}
+    $relative = str_replace("\\", "/", substr($file->getPathname(), strlen($source) + 1));
+    $raw = file_get_contents($file->getPathname());
+    if($relative === "type/graphic/BlockInvMenuGraphic.php"){
+        // RyzeMP keeps protocol translation per session (multiversion).
+        foreach([
+            "TypeConverter::getInstance()->getBlockTranslator()" => '$player->getNetworkSession()->getTypeConverter()->getBlockTranslator()',
+            'createBlockUpdatePackets([$this->position])' => 'createBlockUpdatePackets($network->getTypeConverter(), [$this->position])'
+        ] as $from => $to){
+            $raw = str_replace($from, $to, $raw, $count);
+            if($count !== 1){throw new RuntimeException("InvMenu: cambio inesperado en la API de bloques");}
+        }
+    }
+    $code = "";
+    foreach(token_get_all($raw) as $token){
+        $code .= is_array($token) ? (in_array($token[0], [T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true) ?
+            str_replace("muqsit\\invmenu", "RyzeMCBE\\HardCoreFactions\\libs\\invmenu", $token[1]) : $token[1]) : $token;
+    }
+    $phar->addFromString("src/RyzeMCBE/HardCoreFactions/libs/invmenu/" . $relative, $code);
+}
+$phar->addFile($invmenu . "/LICENSE", "licenses/InvMenu-LICENSE");
+$phar->addFromString("licenses/InvMenu-NOTICE", "InvMenu 4.7.4, Muqsit, GPL-3.0.\n" .
+    "Source: https://github.com/Muqsit/InvMenu\nRevision: 1035fd9eca0b1ebdd38fc166deb7955406d299e5\n" .
+    "Namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\invmenu.\n" .
+    "BlockInvMenuGraphic adapted to RyzeMP session-specific TypeConverter and createBlockUpdatePackets.\n");
 $phar->stopBuffering();
 
 $check = new Phar($out);
 if(!isset($check["plugin.yml"]) || !isset($check["src/RyzeMCBE/HardCoreFactions/HardCoreFactions.php"]) ||
     !isset($check["src/RyzeMCBE/HardCoreFactions/libs/libasynql/libasynql.php"]) ||
+    !isset($check["src/RyzeMCBE/HardCoreFactions/libs/invmenu/InvMenu.php"]) ||
     !isset($check["resources/sql/sqlite.sql"])){
     throw new RuntimeException("Estructura PHAR invalida");
 }

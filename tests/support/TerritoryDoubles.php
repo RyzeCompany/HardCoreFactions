@@ -28,8 +28,10 @@ namespace pocketmine\plugin{
         public function getServer() : \pocketmine\Server{return $this->testServer;}
         public function getScheduler() : object{return $this->testScheduler ??= new class{
             public array $tasks = [];
+            public array $delayed = [];
             public function scheduleTask(object $task) : void{$this->tasks[] = $task;}
             public function scheduleRepeatingTask(object $task, int $ticks) : void{$this->tasks[] = $task;}
+            public function scheduleDelayedTask(object $task, int $ticks) : void{$this->delayed[] = [$ticks, $task];}
         };}
         public function getLogger() : object{return new class($this){
             public function __construct(private PluginBase $plugin){}
@@ -144,6 +146,8 @@ namespace pocketmine\item{
 }
 namespace pocketmine\block{
     class VanillaBlocks{
+        public static function CHEST() : object{return new class{public function getStateId() : int{return 2;}};}
+        public static function CRAFTING_TABLE() : object{return new class{public function getStateId() : int{return 3;}};}
         public static function AIR() : object{return new class{public function getTypeId() : int{return 10000;}public function getStateId() : int{return 10000;}};}
         public static function GLASS() : object{return new class{public function getStateId() : int{return 1;}};}
     }
@@ -161,7 +165,8 @@ namespace pocketmine\network\mcpe\protocol{
 }
 namespace pocketmine\inventory{
     use pocketmine\item\Item;
-    class TestInventory{
+    interface Inventory{}
+    class TestInventory implements Inventory{
         public array $contents = [];
         public bool $full = false;
         public function clearAll() : void{$this->contents=[];}

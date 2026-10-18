@@ -73,6 +73,9 @@ final class HardCoreFactions extends PluginBase{
     protected function onEnable() : void{
         $this->stopping = false;
         $this->messages = new Messages($this);
+        if(!\RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler::isRegistered()){
+            \RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler::register($this);
+        }
         $this->getServer()->getPluginManager()->registerEvents(new TerritoryListener($this), $this);
         $this->getServer()->getPluginManager()->registerEvents(new SubclaimListener($this), $this);
         $this->getServer()->getPluginManager()->registerEvents(new LoggerListener($this), $this);

@@ -7,6 +7,8 @@ namespace RyzeMCBE\HardCoreFactions\presentation;
 use pocketmine\event\Listener;
 use pocketmine\event\entity\EntityTeleportEvent;
 use pocketmine\event\player\PlayerChatEvent;
+use pocketmine\event\player\PlayerJoinEvent;
+use pocketmine\event\player\PlayerMoveEvent;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\network\mcpe\protocol\RemoveObjectivePacket;
 use pocketmine\network\mcpe\protocol\SetDisplayObjectivePacket;
@@ -14,6 +16,7 @@ use pocketmine\network\mcpe\protocol\SetScorePacket;
 use pocketmine\network\mcpe\protocol\types\ScorePacketEntry;
 use pocketmine\player\Player;
 use pocketmine\utils\Config;
+use pocketmine\world\Position;
 use RyzeMCBE\HardCoreFactions\faction\FactionManager;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
@@ -21,6 +24,7 @@ final class PresentationManager implements Listener{
     private array $settings;
     private array $boards = [];
     private array $nametags = [];
+    private array $territories = [];
     public function __construct(private HardCoreFactions $core){
         $core->saveResource("presentation.yml");
         $this->settings = (new Config($core->getDataFolder() . "presentation.yml", Config::YAML))->getAll();
@@ -38,7 +42,34 @@ final class PresentationManager implements Listener{
             "{{money}}" => (string) $state->balance($uuid), "{{kills}}" => (string) $this->core->getStatsManager()->data($uuid)["kills"]];
     }
     private function render(string $text, array $variables = []) : string{return str_replace("&", "§", strtr($text, $variables));}
-    private function line(string $key, array $variables = []) : string{return $this->render((string) ($this->settings["scoreboard"][$key] ?? $key), $variables);}
+    private function line(string $key, array $variables = []) : string{return $this->render((string) ($this->settings["scoreboard"][$key] ?? ($key === "Claim" ? "&eClaim&r&7: {claim}" : $key)), $variables);}
+
+    private function territoryText(Player $player, array $territory) : string{
+        $own = $territory["type"] === "faction" && $this->core->getFactionManager()->state()->getFactionId(FactionManager::uuid($player)) === $territory["id"];
+        $color = $own || $territory["type"] === "spawn" ? "§a" : "§c";
+        return $color . $territory["name"];
+    }
+
+    private function territoryChanged(Player $player, Position $to, ?Position $from = null) : void{
+        $uuid = FactionManager::uuid($player); $claims = $this->core->getClaimManager();
+        $old = $this->territories[$uuid] ?? ($from === null ? null : $claims->territoryAt($from));
+        $current = $claims->territoryAt($to); $this->territories[$uuid] = $current;
+        if($old !== null && $old["world"] === $current["world"] && $old["id"] === $current["id"] && $old["name"] === $current["name"]){return;}
+        $messages = $this->core->getMessages();
+        if($old !== null){$player->sendMessage($messages->get("territory_leaving", ["claim" => $this->territoryText($player, $old)]));}
+        $player->sendMessage($messages->get("territory_entering", ["claim" => $this->territoryText($player, $current)]));
+    }
+
+    public function onJoin(PlayerJoinEvent $event) : void{
+        if($this->core->isReady()){$this->territoryChanged($event->getPlayer(), $event->getPlayer()->getPosition());}
+    }
+
+    /** @priority MONITOR */
+    public function onMoved(PlayerMoveEvent $event) : void{
+        if($this->core->isReady() && !$event->isCancelled() && $this->core->getLoggerManager()->hasJoined($event->getPlayer())){
+            $this->territoryChanged($event->getPlayer(), $event->getTo(), $event->getFrom());
+        }
+    }
 
     /** @priority HIGHEST */
     public function onChat(PlayerChatEvent $event) : void{
@@ -56,7 +87,9 @@ final class PresentationManager implements Listener{
     }
 
     private function content(Player $player) : array{
-        $content = []; $combat = $this->core->getCombatManager(); $classes = $this->core->getClassManager();
+        $territory = $this->core->getClaimManager()->territoryAt($player->getPosition());
+        $content = [$this->line("Claim", ["{claim}" => $this->territoryText($player, $territory)])];
+        $combat = $this->core->getCombatManager(); $classes = $this->core->getClassManager();
         foreach(["CombatTag" => $combat->tagRemaining($player), "Logout" => $this->core->getLoggerManager()->logoutRemaining($player)] as $key => $seconds){
             if($seconds > 0){$content[] = $this->line($key, ["{time}" => ScoreRows::time($seconds)]);}
         }
@@ -89,6 +122,7 @@ final class PresentationManager implements Listener{
     public function tick() : void{
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
             if(!$player->isConnected() || !$this->core->getLoggerManager()->hasJoined($player)){continue;}
+            $this->territoryChanged($player, $player->getPosition());
             $uuid = FactionManager::uuid($player); $variables = $this->variables($player);
             if($this->core->getClassManager()->archerRemaining($player) > 0){$variables["{{player}}"] = "§e" . $player->getName();}
             $nametag = $this->render((string) $this->settings["nametag-format"], $variables);
@@ -127,8 +161,11 @@ final class PresentationManager implements Listener{
     }
     /** @priority MONITOR */
     public function onTeleport(EntityTeleportEvent $event) : void{
-        if(!$event->isCancelled() && $event->getEntity() instanceof Player && $event->getFrom()->getWorld() !== $event->getTo()->getWorld()){$this->remove($event->getEntity());}
+        if(!$event->isCancelled() && ($player = $event->getEntity()) instanceof Player){
+            if($event->getFrom()->getWorld() !== $event->getTo()->getWorld()){$this->remove($player);}
+            if($this->core->isReady() && $this->core->getLoggerManager()->hasJoined($player)){$this->territoryChanged($player, $event->getTo(), $event->getFrom());}
+        }
     }
-    public function onQuit(PlayerQuitEvent $event) : void{$this->remove($event->getPlayer()); unset($this->nametags[FactionManager::uuid($event->getPlayer())]);}
+    public function onQuit(PlayerQuitEvent $event) : void{$this->remove($event->getPlayer()); $uuid = FactionManager::uuid($event->getPlayer()); unset($this->nametags[$uuid], $this->territories[$uuid]);}
     public function shutdown() : void{foreach($this->core->getServer()->getOnlinePlayers() as $player){$this->remove($player);}}
 }
