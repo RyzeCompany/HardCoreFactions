@@ -33,3 +33,14 @@ Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una so
 | Fallos | En una copia de pruebas, simular error SQL y confirmar bloqueos, conservación de listeners y mensaje de consola; reparar antes de continuar |
 
 Las duraciones pueden acortarse temporalmente en las configuraciones de la copia de pruebas. Verificar la hora de la encantada y los valores definitivos antes de restaurar ajustes. No afirmar garantías de caída de disco a partir de un reinicio normal.
+# Custom enchants de beta.16
+
+Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada, y después equipar el casco o usar la herramienta. No hay compra ni tienda.
+
+- `glowing 1` y `water_breathing 1`: comprobar visión nocturna y respiración bajo agua. Quitar casco y comprobar retirada; repetir con una poción previa.
+- `implants 1`: bajar hambre y caminar por el suelo; con defaults recupera medio icono cada 5 s. Inmóvil, volando y sin el casco no debe alimentar.
+- `nutrition 1`: con hambre, golpear enemigos sin protecciones; con defaults tiene 20 % de recuperar medio icono por golpe. Ataques cancelados, aliados y flechas no alimentan.
+- `gappler 1`: consumir manzana dorada normal con el casco equipado; cooldown 20 s. Sin casco, 30 s. Encantada, 3600 s en ambos casos.
+- `smelting_touch 1`: picar hierro/oro/cobre normal y de pizarra con Fortune y Silk Touch. Debe entregar mineral cocinado conservando cantidades y sin duplicar drops; probar escombros ancestrales, protección de claims y pico sin enchant.
+- `recover 1`, `rage 2`, `gears 3`: aplicarlos a una espada y matar a un enemigo sin protecciones. Con defaults, regeneración II 5 s, absorción I 120 s, fuerza II 10 s y velocidad III 30 s. Una flecha con espada en mano o una muerte ambiental no activa bonus.
+- Guardar una pieza encantada en kit/crate, reconectar y reiniciar; comprobar persistencia y funcionamiento. Verificar también el nombre/tooltip que muestra cada versión del cliente Bedrock.

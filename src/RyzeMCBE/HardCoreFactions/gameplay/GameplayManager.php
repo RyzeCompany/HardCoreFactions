@@ -214,6 +214,10 @@ final class GameplayManager implements Listener{
     }
     /** @priority MONITOR */
     public function onEaten(PlayerItemConsumeEvent $event) : void{
-        if($this->core->isReady() && !$event->isCancelled() && ($kind = $this->apple($event)) !== null){$this->setCooldown($event->getPlayer(), $kind, (int) ($this->settings[$kind === "Gapple" ? "enchanted-apple-seconds" : "golden-apple-seconds"] ?? ($kind === "Gapple" ? 3600 : 30)));}
+        if($this->core->isReady() && !$event->isCancelled() && ($kind = $this->apple($event)) !== null){
+            $seconds = (int) ($this->settings[$kind === "Gapple" ? "enchanted-apple-seconds" : "golden-apple-seconds"] ?? ($kind === "Gapple" ? 3600 : 30));
+            if($kind === "Apple" && $this->core->getCustomEnchantmentManager()->hasHelmet($event->getPlayer(), "gappler")){$seconds = min($seconds, 20);}
+            $this->setCooldown($event->getPlayer(), $kind, $seconds);
+        }
     }
 }

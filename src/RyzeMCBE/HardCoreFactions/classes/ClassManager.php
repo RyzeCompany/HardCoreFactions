@@ -140,6 +140,9 @@ final class ClassManager{
                     $type = $enchantment->getType();
                     if($type instanceof \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment){$passive[$type->effect] = max(1, $passive[$type->effect] ?? 0);}
                 }}
+                foreach($this->core->getCustomEnchantmentManager()->passiveEffects($player) as $effect => $amplifier){
+                    $passive[$effect] = max($amplifier, $passive[$effect] ?? -1);
+                }
             }
             foreach($this->passiveNames[$uuid] ?? [] as $name){if(!array_key_exists($name, $passive)){$this->release($player, $name);}}
             $this->passiveNames[$uuid] = array_keys($passive);

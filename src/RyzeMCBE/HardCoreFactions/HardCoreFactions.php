@@ -67,14 +67,16 @@ final class HardCoreFactions extends PluginBase{
     private PresentationManager $presentationManager;
     private \RyzeMCBE\HardCoreFactions\presentation\HologramManager $hologramManager;
     private \RyzeMCBE\HardCoreFactions\gameplay\GameplayManager $gameplayManager;
+    private \RyzeMCBE\HardCoreFactions\item\CustomEnchantmentManager $customEnchantmentManager;
 
     private \RyzeMCBE\HardCoreFactions\command\CommandRegistry $commandRegistry;
 
     protected function onLoad() : void{
         if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1){
-            throw new \RuntimeException("HardCoreFactions beta.15 requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
+            throw new \RuntimeException("HardCoreFactions beta.16 requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
         }
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
+        \RyzeMCBE\HardCoreFactions\item\CustomEnchantment::register();
     }
 
     protected function onEnable() : void{
@@ -117,6 +119,8 @@ final class HardCoreFactions extends PluginBase{
         $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\gameplay\WorldRules($this), $this);
         $this->classManager = new ClassManager($this);
         $this->deliveryManager = new DeliveryManager($this, $this->storage);
+        $this->customEnchantmentManager = new \RyzeMCBE\HardCoreFactions\item\CustomEnchantmentManager($this);
+        $this->getServer()->getPluginManager()->registerEvents($this->customEnchantmentManager, $this);
         $this->menuManager = new MenuManager($this);
         $this->kitManager = new KitManager($this, $this->storage);
         $this->reclaimManager = new \RyzeMCBE\HardCoreFactions\kit\ReclaimManager($this, $this->storage);
@@ -151,7 +155,7 @@ final class HardCoreFactions extends PluginBase{
         $this->ready = true;
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->kothManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->presentationManager] as $manager){
+                $this->kothManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -179,6 +183,7 @@ final class HardCoreFactions extends PluginBase{
         if(isset($this->hologramManager)){$this->hologramManager->shutdown();}
         if(isset($this->presentationManager)){$this->presentationManager->shutdown();}
         if(isset($this->gameplayManager)){$this->gameplayManager->shutdown();}
+        if(isset($this->customEnchantmentManager)){$this->customEnchantmentManager->shutdown();}
         $this->ready = false;
         if(isset($this->loggerManager)){$this->loggerManager->shutdown();}
         if(isset($this->classManager)){
@@ -265,6 +270,7 @@ final class HardCoreFactions extends PluginBase{
     public function getCombatManager() : CombatManager{return $this->combatManager;}
     public function getLoggerManager() : LoggerManager{return $this->loggerManager;}
     public function getClassManager() : ClassManager{return $this->classManager;}
+    public function getCustomEnchantmentManager() : \RyzeMCBE\HardCoreFactions\item\CustomEnchantmentManager{return $this->customEnchantmentManager;}
     public function getDeliveryManager() : DeliveryManager{return $this->deliveryManager;}
     public function isProtectedFixture(\pocketmine\world\Position $position) : bool{
         return (isset($this->crateManager) && $this->crateManager->at($position) !== null) ||

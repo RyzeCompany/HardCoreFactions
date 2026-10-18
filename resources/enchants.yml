@@ -1,0 +1,14 @@
+# Solo efectos. No incluye tienda, compras ni moneda Oil.
+# Estos valores de Implants, Nutrition y Recover son un balance inicial
+# configurable: las capturas no indican cantidades, probabilidades o duraciones.
+implants:
+  interval-seconds: 5
+  food-points: 1
+nutrition:
+  chance-percent: 20
+  food-points: 1
+recover:
+  regeneration-level: 2
+  regeneration-seconds: 5
+  absorption-level: 1
+  absorption-seconds: 120

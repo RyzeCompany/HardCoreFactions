@@ -1,4 +1,4 @@
-# HardCoreFactions — 0.1.0-beta.15
+# HardCoreFactions — 0.1.0-beta.16
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
@@ -65,6 +65,26 @@ Perla: **15 s**. Manzana normal: **30 s**. Encantada: **3600 s**. Se conserva el
 `/items` entrega las habilidades marcadas por NBT: StormBreaker, AntiTrapper, NinjaShear, EggPorts, Strength, SecondChance, RageMode, PocketBard, Melonite, Resistance, Cocaina, PotionCounter, Firework, PrePearl, TimeWarp, CrowBar, invisibilidad con armadura, Portable Bard, Guardian Angel, Hotbar Scrambler, Hunger Stealer y Debuff. Se aplican cooldown global/individual, cargas y protecciones. Consulta [PARITY.md](PARITY.md) para las correcciones sobre el ZIP.
 
 Los encantamientos `speed`, `fire_resistance`, `invisibility`, `jump_boost` y `night_vision` se registran para `/enchant` nativo. Usan IDs 10001–10005 para evitar colisiones con encantamientos modernos de RyzeMP; requieren armadura equipada. No se importan IDs antiguos 37–41.
+
+Beta.16 añade nueve nombres con IDs estables 10006–10014. **Solo encantamientos: no hay tienda, compras ni moneda Oil.** Se aplican con `/enchant <jugador> <nombre> <nivel>` sosteniendo el objeto apropiado; se conservan en kits, crates e inventarios mediante el NBT nativo. Los cinco anteriores mantienen sus nombres, IDs y funcionamiento (14 tipos en total).
+
+| Nombre para `/enchant` | Nivel máximo | Objeto | Efecto |
+| --- | --- | --- | --- |
+| `glowing` | I | Casco equipado | Visión nocturna I; comparte efecto con Night Vision sin acumularlo. |
+| `implants` | I | Casco equipado | Recupera comida lentamente mientras camina por el suelo. |
+| `gappler` | I | Casco equipado | Reduce el cooldown de la manzana dorada normal a 20 s; conserva la hora de la encantada. |
+| `nutrition` | I | Casco equipado | Probabilidad de recuperar comida en golpes PvP cuerpo a cuerpo válidos. |
+| `water_breathing` | I | Casco equipado | Respiración acuática I. |
+| `smelting_touch` | I | Pico utilizado | Cocina drops minerales con las recetas de horno de RyzeMP, incluidos minerales de pizarra y escombros ancestrales. Conserva cantidades de Fortune, XP y drops ajenos; Silk Touch también se cocina cuando hay receta. |
+| `recover` | I | Espada del golpe mortal | Regeneración y absorción al matar a un jugador. |
+| `rage` | II | Espada del golpe mortal | Fuerza II durante 10 s al matar a un jugador. |
+| `gears` | III | Espada del golpe mortal | Velocidad III durante 30 s al matar a un jugador. |
+
+Las capturas no especifican la frecuencia/cantidad de Implants, la probabilidad/cantidad de Nutrition ni los niveles/duraciones de Recover. `enchants.yml` identifica como balance inicial configurable: Implants 1 punto de comida cada 5 s caminando; Nutrition 20 % de recuperar 1 punto; Recover regeneración II 5 s y absorción I 120 s. No son valores atribuidos al servidor de las capturas. Un punto de comida equivale a medio icono de hambre. No se añade saturación. Los niveles menores de Rage/Gears conservan el efecto fijo descrito en las capturas; el nivel máximo reproduce sus etiquetas II/III.
+
+Los bonus por muerte usan la espada capturada antes de aplicar el daño, aunque una habilidad la consuma. No se activan por flechas, muertes ambientales, aliados, daño cero, eventos cancelados, zonas seguras, SOTW, god o PvP Timer. Los cascos y herramientas se validan también al ejecutar el efecto: poner el enchant por NBT en otro objeto no lo activa. Quitar un casco retira sus efectos en el siguiente ciclo (hasta un segundo), conservando pociones ajenas; los bonus temporales de muerte siguen su duración normal.
+
+`CustomEnchantmentFlowTest.php` prueba las mecánicas con SQLite real y dobles de servidor/eventos. `NativeEnchantmentTest.php` comprueba los nueve registros, las piezas reales y la conservación del enchant al serializar su tag con el NBT del PHAR real de RyzeMP indicado en `RYZEMP_NATIVE_PHAR`; sin él informa SKIP. Esta integración se ejecutó localmente con el paquete coordinado de beta.2, además de `CommandFlowTest.php` con el framework real. La activación visual y el juego siguen pendientes de clientes Bedrock.
 
 ## Kits, crates, reclaim y eventos
 
