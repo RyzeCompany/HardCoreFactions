@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\combat;
 
 use pocketmine\entity\Location;
+use pocketmine\entity\NeverSavedWithChunkEntity;
 use pocketmine\entity\Villager;
 use pocketmine\event\entity\EntityDamageEvent;
 
 /** SQL owns lifetime/state; this entity is never saved in a world chunk. */
-final class CombatLoggerEntity extends Villager{
+final class CombatLoggerEntity extends Villager implements NeverSavedWithChunkEntity{
     public function __construct(Location $location, private LoggerManager $manager,
         public readonly string $ownerUuid, public readonly string $token, string $name, float $health){
         parent::__construct($location);

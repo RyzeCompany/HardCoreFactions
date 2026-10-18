@@ -1,4 +1,4 @@
-# HardCoreFactions — 0.1.0-beta.18
+# HardCoreFactions — 0.1.0-beta.19
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
@@ -53,6 +53,8 @@ Combat Tag: **25 s** desde el último impacto válido, renovado para ambos jugad
 `/logout`: **30 s** sin moverse, teletransportarse ni recibir daño aceptado. Completarlo permite salir sin NPC. Salir fuera de zona segura por otros medios deja un aldeano de **60 HP durante 550 ticks / 27,5 s**, incluso sin Combat Tag, como Vital. Su tiempo y salud se conservan; reiniciar no reinicia la cuenta.
 
 Si el logger muere, la muerte se resuelve al reconectar: limpia equipo y XP, reaparece y recibe PvP Timer. Un recibo guardado junto al inventario nativo evita repetir esa limpieza sobre equipo nuevo. Si sobrevive, se retira sin curar ni reemplazar inventario. `/clearentitys` no elimina loggers.
+
+El aldeano implementa `NeverSavedWithChunkEntity` de RyzeMP: puede entrar al mundo sin un save ID de `EntityFactory` y permanece excluido del guardado por chunks. SQL conserva su duración, salud y resolución; no se crean copias persistidas en el mundo.
 
 ## Clases, consumibles y habilidades
 

@@ -51,3 +51,9 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - Mirarlo desde dos cuentas: cada una debe ver su nombre. Revisar miembros/conectados y SOTW/EOTW; los eventos inactivos no deben mostrar fechas ficticias.
 - Mover el holograma, salir del rango del chunk y volver, cambiar de mundo y regresar, reconectar y reiniciar. No deben quedar textos duplicados ni filas en el mundo equivocado.
 - Editar welcome-hologram y welcome-hologram-line-spacing en presentation.yml y reiniciar. Comprobar el texto propio sin perder sidebar/chat ni la ubicación.
+
+# Combat Logger de beta.19
+
+- Desconectarse fuera de Spawn con otra cuenta mirando: debe aparecer el aldeano con 60 HP, sin error de EntityFactory ni detener el núcleo. Ejecutar un comando HCF desde la cuenta que sigue conectada.
+- Reconectar mientras vive: retirar el aldeano y conservar inventario, armadura y salud. Repetir dejando que un enemigo mate al logger; comprobar drops y resolución de muerte una sola vez.
+- Reiniciar antes de los 27,5 s con un logger vivo y herido: conservar su salud y vencimiento original mediante SQL, sin aldeanos duplicados por chunks. Comprobar también autosave y retirada al vencer.
