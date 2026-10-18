@@ -1,6 +1,8 @@
-# HardCoreFactions — 0.1.0-beta.22
+# HardCoreFactions — 0.1.0-beta.23
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+
+Beta.23 corrige la acumulacion de copias del holograma MAP INFO al descargar y volver a recibir su chunk. La retirada se envia directamente a la sesion, incluso despues de perder el chunk o cambiar de mundo, y las lineas conservan sus IDs durante la sesion. La visibilidad se comprueba cada tick; los contadores siguen actualizandose una vez por segundo. No fuerza la carga de chunks ni cambia los textos, la ubicacion o la configuracion.
 
 Beta.22 corrige el cierre al activar Portable Bard: la entidad declara el contrato `NeverSavedWithChunkEntity` de RyzeMP antes de entrar al mundo. Conserva su duracion y efectos; no se guarda en chunks. La prueba nativa de entidades comprueba tanto Combat Logger como Portable Bard contra `World::addEntity` real.
 
@@ -145,7 +147,7 @@ En presentation.yml, **welcome-hologram** configura texto, colores y separadores
 | {{max-members}} | Límite real configurado en hcf.yml. |
 | {{sotw}}, {{eotw}} | Tiempo restante real, con días cuando corresponda, o Inactivo. |
 
-No son fechas programadas de apertura o fin del mapa. Los tamaños, rosters, alianzas y tienda del servidor de las capturas no se añaden como valores ficticios; el propietario puede escribir esas líneas manualmente en la lista. Solo se reenvían las filas cuyo texto cambia. El holograma espera al chunk, se retira al perderlo/cambiar de mundo y se repone al volver. Desconexión, traslado y apagado limpian sus partículas. HologramFlowTest.php comprueba los flujos con SQLite real y partículas/chunks simulados; su apariencia visual requiere confirmación en Bedrock.
+No son fechas programadas de apertura o fin del mapa. Los tamaños, rosters, alianzas y tienda del servidor de las capturas no se añaden como valores ficticios; el propietario puede escribir esas líneas manualmente en la lista. Solo se reenvían las filas cuyo texto cambia. El holograma espera al chunk enviado a cada jugador; una comprobacion por tick retira las filas al perderlo o cambiar de mundo. La retirada usa la sesion directamente, porque World::addParticle filtra al jugador que ya no tiene el chunk. Ocultar conserva los IDs por fila para recuperarlos al regresar, incluso despues de un teleport o /holo tphere. Desconexion y apagado liberan esas referencias. No registra cargadores de chunks. HologramFlowTest.php y HologramVisibilityTest.php comprueban personalizacion, filtros, retiradas y cincuenta ciclos de carga/descarga con SQLite real y servidor simulado. NativeHologramParticleTest.php contrasta el filtro y los paquetes con el PHAR real de RyzeMP cuando RYZEMP_NATIVE_PHAR esta disponible. Su apariencia visual requiere confirmacion en Bedrock.
 
 ## Persistencia y límites
 

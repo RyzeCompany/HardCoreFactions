@@ -16,6 +16,9 @@ function holoCheck(bool $ok, string $label) : void{global $checks;if(!$ok){throw
 function visibleRows(HologramWorld $world, HologramPlayer $player, int $from = 0) : array{
     return array_values(array_filter(array_slice($world->particles,$from),static fn(array $p) => !$p["hidden"] && $p["players"]===[$player]));
 }
+function removals(HologramPlayer $player, int $from = 0) : int{
+    return count(array_filter(array_slice($player->getNetworkSession()->sent,$from),static fn($packet) => $packet instanceof HologramPacket && $packet->hidden));
+}
 $db=tempnam(sys_get_temp_dir(),"hcf-holo-");$folder=sys_get_temp_dir()."/hcf-holo-".bin2hex(random_bytes(5));mkdir($folder);
 $settings=yaml_parse_file(__DIR__."/../resources/presentation.yml");
 $settings["welcome-hologram"]=["&6&lHCF","&eWelcome!"];$settings["scoreboard"]["title"]="Custom board";
@@ -63,11 +66,11 @@ $manager->onTeleport(new EntityTeleportEvent($a,$a->getPosition(),new Position(0
 holoCheck(count($world->particles)===$start && $nether->particles===[],"cambiar de mundo limpia filas sin anunciarlas en la otra dimension");
 $a->world=$world;$start=count($world->particles);$manager->onChunk(new PlayerPostChunkSendEvent($a,31,31));
 holoCheck(count(visibleRows($world,$a,$start))===6,"volver al mundo y recibir el chunk recupera el holograma");
-$a->received["31:31"]=false;$start=count($world->particles);$manager->tick();
-holoCheck(count(array_filter(array_slice($world->particles,$start),static fn($p)=>$p["hidden"] && $p["players"]===[$a]))===6,"descargar el chunk retira las filas anteriores");
-$a->received["31:31"]=true;$manager->onChunk(new PlayerPostChunkSendEvent($a,31,31));$a->x=-17;$a->z=-1;$start=count($world->particles);$manager->execute($a,["tphere"]);$sql->drain();
+$a->received["31:31"]=false;$start=count($a->getNetworkSession()->sent);$manager->tick();
+holoCheck(removals($a,$start)===6 && $a->actors===[],"descargar el chunk recibe retirada directa de las filas anteriores");
+$a->received["31:31"]=true;$manager->onChunk(new PlayerPostChunkSendEvent($a,31,31));$a->x=-17;$a->z=-1;$aStart=count($a->getNetworkSession()->sent);$bStart=count($b->getNetworkSession()->sent);$manager->execute($a,["tphere"]);$sql->drain();
 $record=$store->collection("holograms")["welcome"];
-holoCheck($record["x"]===-16.5 && $record["z"]===-0.5 && count(array_filter(array_slice($world->particles,$start),static fn($p)=>$p["hidden"]))===12,"mover tphere elimina todas las filas anteriores y conserva coordenadas negativas correctas");
+holoCheck($record["x"]===-16.5 && $record["z"]===-0.5 && removals($a,$aStart)>=6 && removals($b,$bStart)>=6,"mover tphere elimina todas las filas anteriores y conserva coordenadas negativas correctas");
 $manager->onQuit(new PlayerQuitEvent($b));$b->connected=false;unset($server->players["Bob"]);$manager->tick();
 $views=(new ReflectionProperty($manager,"views"))->getValue($manager);
 holoCheck(!isset($views[$b->getId()]),"salir retira el estado de la sesion sin referencias antiguas");

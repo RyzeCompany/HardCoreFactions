@@ -72,41 +72,61 @@ final class HologramManager implements Listener{
             "{{eotw}}" => $this->duration($game->eventRemaining("eotw"))];
     }
 
-    private function show(Player $player, bool $force = false) : void{
+    private function canView(Player $player) : bool{
         $r = $this->record;
-        if($r === null || !$player->isConnected() || $player->getWorld()->getFolderName() !== $r["world"] ||
-            !$player->hasReceivedChunk(((int) floor($r["x"])) >> 4, ((int) floor($r["z"])) >> 4)){
-            $this->forget($player); return;
-        }
+        return $r !== null && $player->isConnected() && $player->getWorld()->getFolderName() === $r["world"] &&
+            $player->hasReceivedChunk(((int) floor($r["x"])) >> 4, ((int) floor($r["z"])) >> 4);
+    }
+
+    private function show(Player $player, bool $force = false) : void{
+        if(!$this->canView($player)){$this->hideView($player); return;}
+        $r = $this->record;
         $id = $player->getId();
-        $this->views[$id] ??= ["player" => $player, "particles" => [], "text" => [], "positions" => []];
+        $this->views[$id] ??= ["player" => $player, "particles" => [], "text" => [], "positions" => [], "visible" => false];
         $view = &$this->views[$id]; $variables = $this->variables($player);
         foreach($this->lines as $line => $template){
             $text = str_replace("&", "§", strtr($template, $variables));
             // Blank rows reserve their spacing without creating invisible actors.
             if($text === ""){continue;}
-            if(!$force && ($view["text"][$line] ?? null) === $text){continue;}
+            if(!$force && $view["visible"] && ($view["text"][$line] ?? null) === $text){continue;}
             $particle = $view["particles"][$line] ??= new FloatingTextParticle($text);
             $particle->setText($text); $particle->setInvisible(false);
             $position = new Position($r["x"], $r["y"] + (count($this->lines) - 1 - $line) * $this->spacing, $r["z"], $player->getWorld());
             $player->getWorld()->addParticle($position, $particle, [$player]);
             $view["text"][$line] = $text; $view["positions"][$line] = $position;
         }
+        $view["visible"] = true;
     }
 
-    private function forget(Player $player) : void{
+    private function hideView(Player $player) : void{
         $id = $player->getId(); $view = $this->views[$id] ?? null;
-        if($view === null){return;}
+        if($view === null || !$view["visible"]){return;}
         if($player->isConnected()){
             foreach($view["particles"] as $line => $particle){
                 $particle->setInvisible(true);
-                $player->getWorld()->addParticle($view["positions"][$line], $particle, [$player]);
+                // World::addParticle filters out players who already lost this chunk.
+                // Encoding an invisible RyzeMP particle emits only its RemoveActorPacket;
+                // send it to this session even after chunk unload or a world change.
+                foreach($particle->encode($view["positions"][$line]) as $packet){$player->getNetworkSession()->sendDataPacket($packet);}
             }
         }
-        unset($this->views[$id]);
+        // Keep the same particle/runtime IDs until this session ends.
+        $this->views[$id]["visible"] = false;
     }
 
-    private function hide() : void{foreach($this->views as $view){$this->forget($view["player"]);}}
+    private function forget(Player $player) : void{$this->hideView($player); unset($this->views[$player->getId()]);}
+
+    private function hide() : void{foreach($this->views as $view){$this->hideView($view["player"]);}}
+
+    /** Check only existing views each tick; text updates remain once per second. */
+    public function syncVisibility() : void{
+        if(!$this->core->isReady()){return;}
+        foreach($this->views as $view){
+            $player = $view["player"];
+            if(!$player->isConnected()){$this->forget($player);}
+            elseif($view["visible"] && !$this->canView($player)){$this->hideView($player);}
+        }
+    }
 
     public function tick() : void{
         if(!$this->core->isReady()){return;}
@@ -122,8 +142,8 @@ final class HologramManager implements Listener{
 
     /** @priority MONITOR */
     public function onTeleport(EntityTeleportEvent $event) : void{
-        if(!$event->isCancelled() && $event->getEntity() instanceof Player){$this->forget($event->getEntity());}
+        if(!$event->isCancelled() && $event->getEntity() instanceof Player){$this->hideView($event->getEntity());}
     }
     public function onQuit(PlayerQuitEvent $event) : void{$this->forget($event->getPlayer());}
-    public function shutdown() : void{$this->hide();}
+    public function shutdown() : void{$this->hide(); $this->views = [];}
 }

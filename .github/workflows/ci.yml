@@ -89,6 +89,8 @@ jobs:
           php tests/GameplayFlowTest.php
           php tests/CustomEnchantmentFlowTest.php
           php tests/HologramFlowTest.php
+          php tests/HologramVisibilityTest.php
+          php tests/NativeHologramParticleTest.php
           php tests/NativeEnchantmentTest.php
           php tests/NativeLoggerEntityTest.php
           php tests/StorageFailureFlowTest.php
@@ -106,7 +108,7 @@ jobs:
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta22
+          name: HardCoreFactions-beta23
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7

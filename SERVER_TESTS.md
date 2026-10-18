@@ -58,6 +58,14 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - Reconectar mientras vive: retirar el aldeano y conservar inventario, armadura y salud. Repetir dejando que un enemigo mate al logger; comprobar drops y resolución de muerte una sola vez.
 - Reiniciar antes de los 27,5 s con un logger vivo y herido: conservar su salud y vencimiento original mediante SQL, sin aldeanos duplicados por chunks. Comprobar también autosave y retirada al vencer.
 
+# Holograma MAP INFO de beta.23
+
+- Reemplazar el PHAR y reiniciar el servidor para que las sesiones anteriores se cierren. Conservar presentation.yml y la base de datos; no hace falta repetir /holo tphere.
+- Con dos cuentas viendo el holograma, alejar solo una hasta descargar el chunk y regresar al menos diez veces. Debe desaparecer al salir y recuperar una sola copia por linea al volver; la otra cuenta mantiene su holograma personalizado.
+- Repetir con SOTW/EOTW activos y cuando terminen: las filas deben mostrar el valor actual sin texto anterior superpuesto. Cada cuenta debe ver su propio nombre.
+- Teletransportarse lejos y cambiar de mundo; volver al spawn y comprobar que las filas reaparecen una sola vez. Repetir desconectando y reconectando.
+- Usar /holo tphere en otro chunk y mundo: retirar las filas antiguas para todos, mostrar en la nueva ubicacion solo a quienes recibieron el chunk y conservar esa ubicacion despues de reiniciar.
+
 # Portable Bard de beta.22
 
 - Obtener el item con `/items` y activarlo tocando un bloque y usando el aire, respetando su cooldown: debe aparecer el zombie con armadura dorada sin error de EntityFactory ni cierre del servidor.

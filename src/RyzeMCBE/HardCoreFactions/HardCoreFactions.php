@@ -157,6 +157,9 @@ final class HardCoreFactions extends PluginBase{
         }
         $this->ready = true;
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
+            $this->hologramManager->syncVisibility();
+        }), 1);
+        $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
                 $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramManager] as $manager){
                 if(!$this->isReady()){break;}
