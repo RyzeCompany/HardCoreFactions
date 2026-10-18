@@ -25,7 +25,14 @@ function commandCheck(bool $ok,string $label) : void{if(!$ok){throw new RuntimeE
 $db=tempnam(sys_get_temp_dir(),"hcf-commands-");$folder=sys_get_temp_dir()."/hcf-commands-".bin2hex(random_bytes(5));mkdir($folder);
 [$core,$sql,$store,$server,$world]=flowCore($db,$folder);$a=new Player("Alice",$world);$b=new Player("Bob",$world);$server->players=["Alice"=>$a,"Bob"=>$b];$server->ops=["Alice"=>true];$a->permission=$b->permission=true;$b->permissionOverrides["faction.command.use"]=false;
 foreach($server->players as $p){$core->getFactionManager()->observe($p);$core->getCombatManager()->connect($p);}$sql->drain();
+$foreignPlugin=new \pocketmine\plugin\PluginBase($folder);
+$makeRoute=static fn($owner,string $name)=>new class($owner,$name) extends \CortexPE\Commando\BaseCommand{
+    protected function prepare() : void{$this->setPermission("hardcorefactions.faction.use");}
+    public function onRun(\pocketmine\command\CommandSender $sender,string $aliasUsed,array $args) : void{}
+};
+$foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsolete");$server->getCommandMap()->register("foreignplugin",$foreign);$server->getCommandMap()->register("hardcorefactions",$obsolete);
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
+commandCheck($map->getCommand("foreign")===$foreign && $map->getCommand("obsolete")===null,"registro reemplaza solo rutas del propio nucleo y conserva otros plugins");
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
 commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===44,"los 44 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
@@ -35,6 +42,11 @@ $map->dispatch($a,"f promote Bob");$sql->drain();commandCheck(in_array("bob",$co
 $map->dispatch($a,"f setbalance Alpha 1000");$sql->drain();$map->dispatch($b,"f setbalance Alpha 9000");commandCheck($core->getFactionManager()->state()->factionBalance("alpha")===1000,"permiso administrativo se comprueba al ejecutar subcomandos");
 $map->dispatch($a,"f setbalance Alpha nope");$map->dispatch($a,"f setpoints Alpha 99999999999999999999999");commandCheck($core->getFactionManager()->state()->factionBalance("alpha")===1000,"argumentos invalidos y overflow no alcanzan operaciones administrativas");
 $before=$core->getFactionManager()->state()->balance("bob");$core->getFactionManager()->state()->adjustBalance("alice",100);$map->dispatch($a,"pay Bob 25");$sql->drain();commandCheck($core->getFactionManager()->state()->balance("bob")===$before+25,"pay conserva debito y credito por SQLite");
+$spaced=new Player("Space Name",$world);$server->players["Space Name"]=$spaced;$core->getFactionManager()->observe($spaced);$map->dispatch($a,'pay "Space Name" 10');$sql->drain();
+commandCheck($core->getFactionManager()->state()->balance("space name")===10 && $map->getCommand("pay")->getRawArguments()===["Space Name","10"],"nombres entre comillas conservan tokens originales y reciben el pago");
+$map->dispatch($b,"god");commandCheck(!$core->getClaimManager()->isGod($b),"restriccion OP se conserva aunque el jugador tenga el permiso");
+$pendingProperty=new ReflectionProperty($core->getLoggerManager(),"pending");$oldPending=$pendingProperty->getValue($core->getLoggerManager());$pendingProperty->setValue($core->getLoggerManager(),["alice"=>true]);$map->dispatch($a,"f info");
+commandCheck(str_contains(end($a->messages),"confirmando"),"ruta nativa respeta confirmaciones pendientes de HCF");$pendingProperty->setValue($core->getLoggerManager(),$oldPending);
 $map->dispatch($a,"f info");commandCheck(str_contains(end($a->messages),"Alpha"),"info sin argumento conserva la consulta a la propia faccion");
 $root=$map->getCommand("f");$metadata=$root->getNetworkOverloads($b);$visible=[];foreach($metadata as $overload){$first=$overload->getParameters()[0]??null;if($first?->enum!==null){array_push($visible,...$first->enum->getValues());}}
 commandCheck(in_array("who",$visible,true)&&!in_array("setbalance",$visible,true),"autocompletado conserva aliases y oculta subcomandos sin permiso");
@@ -50,7 +62,7 @@ $map->dispatch($a,"setrank Bob vip");commandCheck($core->getRankManager()->getRa
 $sample=static fn(array $arg) : string=>match($arg["type"]){"enum"=>$arg["values"][0],"duration"=>"1m","integer","amount","amount_all","balance","key_amount","key_value"=>"1","number"=>"1.5","player"=>"Bob","faction","faction_player"=>"Alpha","key_target"=>"Silver",default=>"Sample"};
 foreach($definitions as $name=>$definition){$command=$map->getCommand($name);$args=array_map($sample,$definition["args"]);commandCheck($command->parseArguments($args,$a)["errors"]===[],"gramatica principal /".$name);foreach($definition["subs"] as $sub=>$data){$args=array_map($sample,$data["args"]);commandCheck($command->getSubCommands()[$sub]->parseArguments($args,$a)["errors"]===[],"gramatica /".$name." ".$sub);}}
 $sql->drain();(new ReflectionProperty($core,"ready"))->setValue($core,false);$map->dispatch($a,"f create Blocked");commandCheck(str_contains(end($a->messages),"disponibles"),"comandos nativos mantienen el bloqueo de datos no disponibles");(new ReflectionProperty($core,"ready"))->setValue($core,true);
-$registry->shutdown();commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null,"shutdown retira comandos y aliases de la API nativa");
+$registry->shutdown();commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null&&$map->getCommand("foreign")===$foreign,"shutdown retira comandos y aliases de la API nativa");
 commandCheck($sql->waitCalls===0,"registro, sugerencias y comandos no esperan SQL");
 $server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
 echo "Comandos HCF verificados con el framework nativo de RyzeMP y SQLite real; servidor/protocolo simulados.".PHP_EOL;
