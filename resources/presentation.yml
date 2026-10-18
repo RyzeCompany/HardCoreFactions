@@ -37,4 +37,17 @@ scoreboard:
     - '&l&6DTR&r&f: &f{factionDTR} '
     - '&l&6Online&r&f: &f{onlinePlayers} '
 
-welcome-hologram: ['&6&lHCF', '&eWelcome!']
+# Una linea flotante independiente por fila, centrada como las crates.
+# /holo tphere situa la fila inferior a la altura de tus ojos.
+# Tokens: {{player}}, {{online}}, {{max-members}}, {{sotw}}, {{eotw}}.
+# SOTW/EOTW muestran tiempo real restante o Inactivo; no son fechas programadas.
+welcome-hologram-line-spacing: 0.22
+welcome-hologram:
+  - '&b&lMAP INFO'
+  - '&7Bienvenido &f{{player}} &7a &6&lHCF'
+  - ''
+  - '&b&lSOTW&r&f: {{sotw}}'
+  - '&b&lEOTW&r&f: &e{{eotw}}'
+  - ''
+  - '&fMiembros por facción: &a{{max-members}}'
+  - '&fConectados: &a{{online}}'

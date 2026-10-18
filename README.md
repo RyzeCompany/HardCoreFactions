@@ -1,4 +1,4 @@
-# HardCoreFactions — 0.1.0-beta.16
+# HardCoreFactions — 0.1.0-beta.17
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
@@ -107,6 +107,21 @@ Home espera 25 s fuera de Spawn y es inmediato dentro; exige home vigente, sin t
 `/brewer` crea seis cofres de pociones cada cuatro horas dentro del claim. Valida que los seis espacios estén vacíos y pertenezcan a la facción. `/rb` consume una copia de muerte y la entrega al administrador; no reemplaza equipo existente. Tiendas: OP escribe `buy` o `sell`, identificador de objeto, cantidad y precio en las cuatro líneas de un cartel. Elevadores: `[elevator]` y `up`/`down`, respetando el mundo y sus límites de altura.
 
 La sidebar muestra siempre `Claim:` con el territorio actual, admite quince filas y actualiza solo cambios. Usa los claims reales y, fuera de ellos, distingue Warzone/Wilderness con la misma zona de protección del núcleo. Spawn y Nether_Spawn se muestran seguros; la facción propia aparece en verde y las ajenas en rojo. Los avisos `Now Leaving`/`Now Entering` se emiten al cambiar de territorio, por movimiento aceptado o teleport, sin referencias a DeathBan ni repeticiones al seguir dentro. `presentation.yml` configura chat, nametags, títulos, líneas y holograma; `messages.yml` permite ajustar ambos avisos. Conserva tokens de GreekRanks como `{{prefix}}`, `{{suffix}}`, `{{player}}`, `{{faction}}`, `{{kills}}` y `{{msg}}`. El chat de facción usa destinatarios del evento nativo.
+
+## Holograma MAP INFO
+
+El holograma de beta.17 usa una partícula por fila, como las crates, con líneas centradas sobre el mismo punto y separación predeterminada de 0.22 bloques. **/holo tphere** coloca la fila inferior a la altura de los ojos; el resto crece hacia arriba. Conserva la ubicación guardada y retira las filas anteriores al moverlo.
+
+En presentation.yml, **welcome-hologram** configura texto, colores y separadores en blanco; **welcome-hologram-line-spacing** configura separación. Reiniciar carga los cambios. El saludo genérico antiguo de dos filas se actualiza automáticamente a MAP INFO, conservando el resto de la configuración. Las listas de texto ya personalizadas se conservan.
+
+| Token del holograma | Valor |
+| --- | --- |
+| {{player}} | Nombre de cada espectador, con partículas independientes por sesión. |
+| {{online}} | Jugadores conectados al servidor. |
+| {{max-members}} | Límite real configurado en hcf.yml. |
+| {{sotw}}, {{eotw}} | Tiempo restante real, con días cuando corresponda, o Inactivo. |
+
+No son fechas programadas de apertura o fin del mapa. Los tamaños, rosters, alianzas y tienda del servidor de las capturas no se añaden como valores ficticios; el propietario puede escribir esas líneas manualmente en la lista. Solo se reenvían las filas cuyo texto cambia. El holograma espera al chunk, se retira al perderlo/cambiar de mundo y se repone al volver. Desconexión, traslado y apagado limpian sus partículas. HologramFlowTest.php comprueba los flujos con SQLite real y partículas/chunks simulados; su apariencia visual requiere confirmación en Bedrock.
 
 ## Persistencia y límites
 

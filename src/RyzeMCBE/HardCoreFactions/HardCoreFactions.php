@@ -73,7 +73,7 @@ final class HardCoreFactions extends PluginBase{
 
     protected function onLoad() : void{
         if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1){
-            throw new \RuntimeException("HardCoreFactions beta.16 requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
+            throw new \RuntimeException("HardCoreFactions beta.17 requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
         }
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
         \RyzeMCBE\HardCoreFactions\item\CustomEnchantment::register();
@@ -155,7 +155,7 @@ final class HardCoreFactions extends PluginBase{
         $this->ready = true;
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->kothManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager] as $manager){
+                $this->kothManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramManager] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -283,6 +283,7 @@ final class HardCoreFactions extends PluginBase{
     public function getGameplayManager() : \RyzeMCBE\HardCoreFactions\gameplay\GameplayManager{return $this->gameplayManager;}
     public function getKothManager() : KothManager{return $this->kothManager;}
     public function getStatsManager() : StatsManager{return $this->statsManager;}
+    public function getHologramManager() : \RyzeMCBE\HardCoreFactions\presentation\HologramManager{return $this->hologramManager;}
 
     public function getRankManager() : RankManager{
         return $this->rankManager;

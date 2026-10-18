@@ -44,3 +44,10 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - `smelting_touch 1`: picar hierro/oro/cobre normal y de pizarra con Fortune y Silk Touch. Debe entregar mineral cocinado conservando cantidades y sin duplicar drops; probar escombros ancestrales, protección de claims y pico sin enchant.
 - `recover 1`, `rage 2`, `gears 3`: aplicarlos a una espada y matar a un enemigo sin protecciones. Con defaults, regeneración II 5 s, absorción I 120 s, fuerza II 10 s y velocidad III 30 s. Una flecha con espada en mano o una muerte ambiental no activa bonus.
 - Guardar una pieza encantada en kit/crate, reconectar y reiniciar; comprobar persistencia y funcionamiento. Verificar también el nombre/tooltip que muestra cada versión del cliente Bedrock.
+# Holograma MAP INFO de beta.17
+
+- Actualizar el plugin y reiniciar conservando datos. El saludo genérico anterior debe pasar a MAP INFO; un texto ya personalizado debe conservarse.
+- Usar /holo tphere como OP. La fila inferior queda a la altura de tus ojos; comprobar líneas centradas, colores y separadores en blanco, con la separación de las crates.
+- Mirarlo desde dos cuentas: cada una debe ver su nombre. Revisar miembros/conectados y SOTW/EOTW; los eventos inactivos no deben mostrar fechas ficticias.
+- Mover el holograma, salir del rango del chunk y volver, cambiar de mundo y regresar, reconectar y reiniciar. No deben quedar textos duplicados ni filas en el mundo equivocado.
+- Editar welcome-hologram y welcome-hologram-line-spacing en presentation.yml y reiniciar. Comprobar el texto propio sin perder sidebar/chat ni la ubicación.

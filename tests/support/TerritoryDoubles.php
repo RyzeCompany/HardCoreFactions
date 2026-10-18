@@ -14,9 +14,11 @@ namespace pocketmine\utils{
     final class Config{
         public const YAML = 2;
         private array $data;
-        public function __construct(string $file, int $type){$this->data = yaml_parse_file($file);}
+        public function __construct(private string $file, int $type){$this->data = yaml_parse_file($file);}
         public function getAll() : array{return $this->data;}
         public function get(string $key, mixed $default = null) : mixed{return $this->data[$key] ?? $default;}
+        public function set(string $key, mixed $value) : void{$this->data[$key] = $value;}
+        public function save() : bool{return file_put_contents($this->file, yaml_emit($this->data)) !== false;}
     }
 }
 namespace pocketmine\plugin{
