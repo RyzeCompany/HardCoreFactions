@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\gameplay;
 
 use pocketmine\block\BlockTypeIds;
+use pocketmine\block\EndPortalFrame;
 use pocketmine\block\tile\MonsterSpawner;
 use pocketmine\event\Listener;
 use pocketmine\event\block\BlockBreakEvent;
@@ -38,7 +39,9 @@ final class WorldRules implements Listener{
         if(!$this->core->isReady() || $event->isCancelled() || !($this->settings["portal-frames-transfer"] ?? true)){return;}
         $p = $event->getPlayer(); $pos = $event->getTo();
         $block = $pos->getWorld()->getBlock($pos);
-        if(!in_array($block->getTypeId(), [BlockTypeIds::END_PORTAL, BlockTypeIds::END_PORTAL_FRAME], true)){return;}
+        // Real EndPortal blocks travel through RyzeMP's native dimension system.
+        // HCF's optional extra transfer applies only to standing on a frame.
+        if(!$block instanceof EndPortalFrame){return;}
         $uuid = FactionManager::uuid($p); if(isset($this->portalPending[$uuid])){return;}
         $this->portalPending[$uuid] = true; $origin = $p->getWorld();
         $this->core->getScheduler()->scheduleTask(new ClosureTask(function() use ($p, $uuid, $origin) : void{

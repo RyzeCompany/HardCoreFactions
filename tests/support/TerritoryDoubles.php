@@ -71,6 +71,8 @@ namespace pocketmine\world{
         public function getBlockAt(int $x, int $y, int $z) : object{
             return $this->blocks[$x . ":" . $y . ":" . $z] ?? new \pocketmine\block\Block(new Position($x, $y, $z, $this));
         }
+        public function getBlock(Vector3 $p) : object{return $this->getBlockAt($p->getFloorX(), $p->getFloorY(), $p->getFloorZ());}
+        public function setBlock(Vector3 $p, object $block) : bool{$this->blocks[$p->getFloorX() . ":" . $p->getFloorY() . ":" . $p->getFloorZ()] = $block; return true;}
         public function __construct(private string $name){}
         public function getFolderName() : string{return $this->name;}
         public function getSpawnLocation() : Position{return new Position(0,64,0,$this);}
@@ -142,6 +144,7 @@ namespace pocketmine\item{
 }
 namespace pocketmine\block{
     class VanillaBlocks{
+        public static function AIR() : object{return new class{public function getTypeId() : int{return 10000;}public function getStateId() : int{return 10000;}};}
         public static function GLASS() : object{return new class{public function getStateId() : int{return 1;}};}
     }
 }
@@ -282,14 +285,15 @@ namespace pocketmine{
         public function broadcastMessage(string $message) : void{$this->broadcasts[] = $message;}
         public array $ops = [];
         public array $players = [];
-        public function __construct(private \pocketmine\world\World $world){}
+        public array $worlds = [];
+        public function __construct(private \pocketmine\world\World $world){$this->worlds[$world->getFolderName()] = $world;}
         public function isOp(string $name) : bool{return isset($this->ops[$name]);}
         public function getOnlinePlayers() : array{return $this->players;}
         public function getPlayerExact(string $name) : ?\pocketmine\player\Player{return $this->players[$name] ?? null;}
-        public function getWorldManager() : object{return new class($this->world){
-            public function __construct(private object $world){}
-            public function loadWorld(string $name) : bool{return $name===$this->world->getFolderName();}
-            public function getWorldByName(string $name) : ?object{return $name===$this->world->getFolderName() ? $this->world : null;}
+        public function getWorldManager() : object{return new class($this->world, $this->worlds){
+            public function __construct(private object $world, private array $worlds){}
+            public function loadWorld(string $name) : bool{return isset($this->worlds[$name]);}
+            public function getWorldByName(string $name) : ?object{return $this->worlds[$name] ?? null;}
             public function getDefaultWorld() : object{return $this->world;}
         };}
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . "/support/FlowBootstrap.php";
 require_once __DIR__ . "/support/ClassDoubles.php";
 require_once __DIR__ . "/support/PresentationDoubles.php";
+require_once __DIR__ . "/support/WorldDoubles.php";
 
 use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\event\player\PlayerLoginEvent;
@@ -49,6 +50,7 @@ loginCheck($core->isReady() && $player->getNetworkSession()->sent !== [], "tras 
 $move = new PlayerMoveEvent($player, $player->getPosition(), new Position(501, 64, 500, $world));
 $logger->onMove($move);
 foreach($server->listeners as $listener){if(method_exists($listener, "onMove")){$listener->onMove($move);}}
+foreach($server->listeners as $listener){if(method_exists($listener, "onMoved")){$listener->onMoved($move);}}
 loginCheck(!$move->isCancelled(), "el primer ingreso permite caminar sin activar el bloqueo protector");
 
 $core->getFactionManager()->state()->adjustBalance($uuid, 125); $core->getFactionManager()->flush(); $sql->drain();

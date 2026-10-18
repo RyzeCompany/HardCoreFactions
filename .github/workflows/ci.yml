@@ -40,6 +40,8 @@ jobs:
         run: find src scripts tests -name "*.php" -print0 | xargs -0 -n1 php -l
       - name: Contrato de factories con instantanea del registro de RyzeMP
         run: php tests/RyzeItemRegistryTest.php
+      - name: Constantes y factories de bloques contra RyzeMP
+        run: php tests/RyzeWorldApiTest.php
       - name: Pruebas del resolvedor de rangos
         run: php tests/RankPermissionResolverTest.php
       - name: Pruebas aisladas de facciones, invitaciones y DTR
@@ -80,11 +82,12 @@ jobs:
           php tests/StorageFailureFlowTest.php
           php tests/SpecialItemFlowTest.php
           php tests/LoginFlowTest.php
+          php tests/WorldRulesFlowTest.php
       - name: Publicar artefacto de prueba
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta9
+          name: HardCoreFactions-beta10
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7

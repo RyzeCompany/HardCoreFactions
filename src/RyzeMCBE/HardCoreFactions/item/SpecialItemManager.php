@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\item;
 
 use DomainException;
-use pocketmine\block\BlockTypeIds;
+use pocketmine\block\EndPortalFrame;
 use pocketmine\block\Door;
 use pocketmine\block\Fence;
 use pocketmine\block\FenceGate;
 use pocketmine\block\VanillaBlocks;
+use pocketmine\world\dimension\portal\block\EndPortal;
 use pocketmine\command\CommandSender;
 use pocketmine\entity\effect\EffectInstance;
 use pocketmine\entity\effect\VanillaEffects;
@@ -154,7 +155,7 @@ final class SpecialItemManager implements Listener{
         if($this->id($item) === "crowbar"){
             $event->cancel(); $pos = $block->getPosition(); $state = $this->core->getFactionManager()->state();
             $id = $state->getFactionId(FactionManager::uuid($p)); $default = $this->core->getServer()->getWorldManager()->getDefaultWorld();
-            if($id !== null && $p->getWorld() === $default && in_array($block->getTypeId(), [BlockTypeIds::END_PORTAL, BlockTypeIds::END_PORTAL_FRAME], true) && ($state->regionAt($p->getWorld()->getFolderName(), $pos->getFloorX(), $pos->getFloorZ())["id"] ?? null) === $id && $this->core->getClaimManager()->canBuild($p, $pos)){
+            if($id !== null && $p->getWorld() === $default && ($block instanceof EndPortal || $block instanceof EndPortalFrame) && ($state->regionAt($p->getWorld()->getFolderName(), $pos->getFloorX(), $pos->getFloorZ())["id"] ?? null) === $id && $this->core->getClaimManager()->canBuild($p, $pos)){
                 $p->getWorld()->setBlock($pos, VanillaBlocks::AIR()); $this->spend($p, "crowbar", false);
             }else{$p->sendMessage("§cYou cannot use the crowbar in that territory.");}
             return;

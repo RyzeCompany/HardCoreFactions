@@ -1,4 +1,4 @@
-# Auditoría funcional de beta.9
+# Auditoría funcional de beta.10
 
 La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son referencias funcionales, no dependencias ejecutables ni servidores alternativos.
 
