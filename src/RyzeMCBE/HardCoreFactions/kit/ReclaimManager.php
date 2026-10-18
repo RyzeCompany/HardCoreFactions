@@ -32,7 +32,7 @@ final class ReclaimManager{
                     $this->timers[$uuid] = time() + $reclaim["time"];
                     $this->storage->replace("reclaim-cooldowns", $this->timers);
                     $this->core->getDeliveryManager()->queue($uuid, array_values(ItemCodec::decodeAll($reclaim["items"])));
-                    $this->storage->afterCommit(function() use ($sender, $reclaim) : void{$this->core->getServer()->broadcastMessage("§6" . $sender->getName() . " §ereceived reclaim §6" . $reclaim["name"]);});
+                    $this->storage->afterCommit(function() use ($sender, $reclaim) : void{$this->core->getServer()->broadcastMessage($this->core->getMessages()->get("player_reclaim_correctly", ["playerName" => $sender->getName(), "rank" => $reclaim["name"]]));});
                     return true;
                 }
                 throw new DomainException("You have not permissions to reclaim!");
@@ -53,10 +53,10 @@ final class ReclaimManager{
                             if(isset($this->reclaims[$id])){throw new DomainException("Reclaim already exists!");}
                             $this->reclaims[$id] = ["name" => trim($data[0]), "time" => $seconds, "permission" => trim($data[2]),
                                 "items" => ItemCodec::encodeAll(array_filter($p->getInventory()->getContents(), static fn($item) => !ClaimManager::isTool($item)))];
-                            $this->storage->replace("reclaims", $this->reclaims); $this->storage->flush(); $p->sendMessage("§aReclaim created!");
+                            $this->storage->replace("reclaims", $this->reclaims); $this->storage->flush(); $p->sendMessage($this->core->getMessages()->get("reclaim_created", ["reclaimName" => $this->reclaims[$id]["name"]]));
                         }catch(DomainException $e){$p->sendMessage("§c" . $e->getMessage());}
                     }));
-            }elseif($sub === "list"){$sender->sendMessage("§6Reclaim List\n§e" . implode("\n", array_column($this->reclaims, "name")));}
+            }elseif($sub === "list"){$sender->sendMessage($this->core->getMessages()->get("reclaim_list", ["reclaims" => implode("\n", array_column($this->reclaims, "name"))]));}
             else{
                 $r = $this->reclaims[$id] ?? null; if($r === null){throw new DomainException("Does not exist reclaim " . $id);}
                 if($sub === "delete"){unset($this->reclaims[$id]); $this->storage->replace("reclaims", $this->reclaims); $this->storage->flush();}

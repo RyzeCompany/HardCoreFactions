@@ -1,4 +1,4 @@
-# Auditoría funcional de beta.13
+# Auditoría funcional de beta.14
 
 La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son referencias funcionales, no dependencias ejecutables ni servidores alternativos.
 
@@ -38,6 +38,32 @@ La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son refer
 - Encantamientos personalizados usan IDs nuevos sin pisar registros de RyzeMP. Netherite, mobs y spawners usan las implementaciones modernas del servidor; los spawners nombrados nuevos reciben el intervalo configurado.
 - El borde permite regresar hacia dentro si se carga una posición antigua fuera de sus límites. Las operaciones normales no permiten salir.
 - Fallar SQL deja el núcleo en estado protegido. Deshabilitar automáticamente el plugin retiraría sus listeners y dejaría claims expuestos.
+
+## Revisión final de ítems y eventos
+
+Se compararon los 22 ítems registrados y los cuatro eventos con los listeners, tareas y configuraciones de las referencias. Esta revisión cierra el traslado de mecánicas dentro del alcance acordado; la ejecución con Bedrock permanece en la matriz final.
+
+| Ítems | Activación y comportamiento conservados |
+| --- | --- |
+| StormBreaker / NinjaShear | Golpe y uso; casco tras 40 ticks / retorno al último atacante tras 20 ticks, con ventana de 30 s y mundo registrado. Los mensajes usan 2/1 segundos reales |
+| AntiTrapper / PotionCounter | Golpe; bloqueo de construcción/interacción durante 20 s con aviso / conteo de curaciones en inventario y Ender Chest |
+| EggPorts | Proyectil marcado al lanzamiento; intercambia posiciones al impacto aceptado aunque cambie la mano |
+| Strength / Resistance / Cocaina | Uso; efectos propios y ayuda a aliados cercanos del mismo mundo según Vital |
+| RageMode / PocketBard / Melonite | Uso; combinación y duración de efectos del ZIP |
+| SecondChance | Uso; elimina cooldown HCF y nativo de perla. Sin cooldown activo no consume ni inicia temporizador global |
+| Firework / PrePearl / TimeWarp | Impulso / retorno en 15 s al uso / retorno en 5 s al origen de perla reciente; callbacks comprueban sesión y estado HCF |
+| Crowbar | Rompe portal/marco solo en claim propio autorizado del mundo principal; respeta eventos cancelados. No transporta jugadores |
+| Invisible / Portable Bard / Guardian | Invisibilidad 180 s con restauración de armadura al revelar / entidad durante 20 s y pulso cada 6 s / protección de un solo uso al umbral de 3 HP |
+| Scrambler / Hunger Stealer / Debuff | Tres impactos consecutivos al mismo objetivo; cambiar de objetivo reinicia el contador |
+
+| Evento | Revisión |
+| --- | --- |
+| SOTW | Daño e ignición bloqueados; visibilidad en zonas Spawn; retirada al detener/expirar |
+| EOTW | Fallecido pasa al modo espectador nativo solo mientras el evento está activo |
+| KeyAll | Valida crates; aviso único; Silver 15, Hades 8, Hermes 5, Zeus 4, Swox 2 y Summer 2. Retirada y entregas en una revisión SQL, sin vidas |
+| KOTH | Captura individual, reinicio al perder elegibilidad, 1–3 llaves, cinco puntos y una captura; no repite premio tras resolver |
+
+La información completa de facción, los avisos de miembros y los resultados de comandos usan mensajes configurables. Las muertes ambientales tienen formato configurable y trueno mediante `LevelSoundEvent::THUNDER` del BedrockProtocol de RyzeMP; se conserva el mensaje nativo para mobs. Los avisos de premios se persisten con la entrega y se emiten tras confirmarla. Las coordenadas pertenecen a RyzeMP y no se añade una activación HCF.
 
 ## Sustituciones de infraestructura
 

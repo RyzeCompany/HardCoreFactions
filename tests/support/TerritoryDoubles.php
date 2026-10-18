@@ -110,6 +110,7 @@ namespace pocketmine\item{
         public function pop() : self{$copy=clone $this; $copy->count=1; --$this->count; return $copy;}
         public function isNull() : bool{return $this->kind === "air" || $this->count <= 0;}
         public function getEnchantments() : array{return [];}
+        public function addEnchantment(object $enchantment) : self{return $this;}
         public function nbtSerialize(int $slot=-1) : \pocketmine\nbt\tag\CompoundTag{
             $tag=\pocketmine\nbt\tag\CompoundTag::create()->setString("Name",$this->kind)->setInt("Count",$this->count)->setInt("Slot",$slot);
             $private=\pocketmine\nbt\tag\CompoundTag::create(); foreach($this->tag->values as $k=>$v){if(is_int($v)){$private->setInt($k,$v);}else{$private->setString($k,$v);}} return $tag->setTag("tag",$private);
@@ -117,6 +118,7 @@ namespace pocketmine\item{
         public static function nbtDeserialize(\pocketmine\nbt\tag\CompoundTag $tag) : self{
             $item=new self($tag->getString("Name")); $item->count=$tag->getInt("Count"); foreach($tag->getCompoundTag("tag")??[] as $k=>$value){$item->tag->values[$k]=$value->getValue();} return $item;
         }
+        public function getName() : string{return $this->kind;}
         public function getTypeId() : int{return crc32($this->kind);}
         private TestTag $tag;
         public function __construct(public string $kind){$this->tag = new TestTag();}
@@ -179,6 +181,7 @@ namespace pocketmine\inventory{
         public function addItem(Item $item) : array{if($item->isNull()){return [];} if($this->full){return [clone $item];} $this->contents[]=clone $item; return [];}
         public function contains(Item $item) : bool{$n=0; foreach($this->contents as $held){if($held->kind===$item->kind && $held->getNamedTag()->values===$item->getNamedTag()->values){$n+=$held->count;}} return $n >= $item->count;}
         public function removeItem(Item $item) : void{$left=$item->count; foreach($this->contents as $slot=>$held){if($held->kind!==$item->kind || $held->getNamedTag()->values!==$item->getNamedTag()->values){continue;} $take=min($left,$held->count); $this->contents[$slot]=(clone $held)->setCount($held->count-$take); $left-=$take; if($left===0){return;}}}
+        public function setHelmet(Item $item) : void{$this->setItem(0,$item);}
         public function getHelmet() : Item{return $this->getItem(0);}
         public function getChestplate() : Item{return $this->getItem(1);}
         public function getLeggings() : Item{return $this->getItem(2);}
@@ -261,6 +264,9 @@ namespace pocketmine\player{
         public float $health = 20;
         public float $yaw = 0;
         public ?object $lastDamage = null;
+        public function getLastDamageCause() : ?object{return $this->lastDamage;}
+        public array $cooldownResets = [];
+        public function resetItemCooldown(\pocketmine\item\Item $item, ?int $ticks = null) : void{$this->cooldownResets[] = $item;}
         public function setLastDamageCause(object $source) : void{$this->lastDamage=$source;}
         public function getId() : int{return spl_object_id($this);}
         public function getViewers() : array{return [];}

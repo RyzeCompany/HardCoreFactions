@@ -19,7 +19,10 @@ namespace pocketmine\event\entity{
     use pocketmine\world\Position;
     class EntityDamageEvent{
         use TestCancellation;
-        public const CAUSE_ENTITY_ATTACK = 1, CAUSE_PROJECTILE = 2, CAUSE_FALL = 3, CAUSE_MAGIC = 4;
+        public const CAUSE_CONTACT=0, CAUSE_ENTITY_ATTACK=1, CAUSE_PROJECTILE=2, CAUSE_SUFFOCATION=3, CAUSE_FALL=4,
+            CAUSE_FIRE=5, CAUSE_FIRE_TICK=6, CAUSE_LAVA=7, CAUSE_DROWNING=8, CAUSE_BLOCK_EXPLOSION=9,
+            CAUSE_ENTITY_EXPLOSION=10, CAUSE_VOID=11, CAUSE_SUICIDE=12, CAUSE_MAGIC=13, CAUSE_CUSTOM=14,
+            CAUSE_STARVATION=15, CAUSE_FALLING_BLOCK=16;
         public function __construct(private object $entity, private int $cause = self::CAUSE_FALL){}
         private float $damage = 2;
         public function getBaseDamage() : float{return $this->damage;}
@@ -71,17 +74,28 @@ namespace pocketmine\event\player{
     use pocketmine\player\Player;
     use pocketmine\world\Position;
     class PlayerJoinEvent{
+        private string $joinMessage = "native join";
         public function __construct(private Player $player){}
         public function getPlayer() : Player{return $this->player;}
+        public function setJoinMessage(string $message) : void{$this->joinMessage = $message;}
+        public function getJoinMessage() : string{return $this->joinMessage;}
     }
-    class PlayerQuitEvent extends PlayerJoinEvent{}
+    class PlayerQuitEvent extends PlayerJoinEvent{
+        private string $quitMessage = "native quit";
+        public function setQuitMessage(string $message) : void{$this->quitMessage = $message;}
+        public function getQuitMessage() : string{return $this->quitMessage;}
+    }
     class PlayerLoginEvent extends PlayerJoinEvent{
         use TestCancellation;
         private string $kickMessage = "Plugin reason";
         public function setKickMessage(string $message) : void{$this->kickMessage = $message;}
         public function getKickMessage() : string{return $this->kickMessage;}
     }
-    class PlayerDeathEvent extends PlayerJoinEvent{}
+    class PlayerDeathEvent extends PlayerJoinEvent{
+        private string $deathMessage = "native death";
+        public function setDeathMessage(string $message) : void{$this->deathMessage = $message;}
+        public function getDeathMessage() : string{return $this->deathMessage;}
+    }
     class PlayerItemUseEvent extends PlayerJoinEvent{
         use TestCancellation;
         public function __construct(Player $player, private \pocketmine\item\Item $item){parent::__construct($player);}

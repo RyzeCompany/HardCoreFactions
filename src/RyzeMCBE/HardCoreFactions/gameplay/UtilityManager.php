@@ -15,6 +15,7 @@ use pocketmine\entity\Living;
 use pocketmine\entity\object\ItemEntity;
 use pocketmine\entity\object\ExperienceOrb;
 use pocketmine\item\Durable;
+use pocketmine\item\Armor;
 use pocketmine\item\Tool;
 use pocketmine\item\PotionType;
 use pocketmine\item\VanillaItems;
@@ -41,7 +42,7 @@ final class UtilityManager{
     public function execute(CommandSender $sender, string $command, array $args) : bool{
         try{
             $server = $this->core->getServer();
-            if($command === "players"){$sender->sendMessage("§dConnected Players: §7" . count($server->getOnlinePlayers())); return true;}
+            if($command === "players"){$sender->sendMessage($this->core->getMessages()->get("player_connected_count", ["players" => count($server->getOnlinePlayers())])); return true;}
             if(!$sender instanceof Player){throw new DomainException("Este comando requiere un jugador.");}
             $p = $sender; $uuid = FactionManager::uuid($p); $factions = $this->core->getFactionManager(); $state = $factions->state();
             switch($command){
@@ -65,13 +66,16 @@ final class UtilityManager{
                     $p->sendMessage($this->core->getMessages()->get("player_current_player_in_a_world", ["players" => count($world->getPlayers()), "worldName" => $name])); break;
                 case "near":
                     $this->permission($p, "near.command.use");
-                    foreach($p->getWorld()->getPlayers() as $target){if($target !== $p && $target->getPosition()->distanceSquared($p->getPosition()) <= 10000){$p->sendMessage("§r" . $target->getName() . " §7(§4" . (int) $target->getPosition()->distance($p->getPosition()) . "m§7)");}} break;
+                    $p->sendMessage($this->core->getMessages()->get("player_near_header"));
+                    foreach($p->getWorld()->getNearbyEntities($p->getBoundingBox()->expandedCopy(200, 200, 200), $p) as $target){
+                        if($target instanceof Player){$p->sendMessage($this->core->getMessages()->get("player_near_entry", ["playerName" => $target->getName(), "distance" => (int) $target->getPosition()->distance($p->getPosition())]));}
+                    } break;
                 case "tl":
                     $id = $state->getFactionId($uuid); if($id === null){throw new DomainException("sender_not_in_faction");}
                     $pos = $p->getPosition();
                     foreach($server->getOnlinePlayers() as $target){if($state->getFactionId(FactionManager::uuid($target)) === $id){$target->sendMessage($this->core->getMessages()->get("faction_player_chat", ["playerName" => $p->getName(), "message" => "World: " . $p->getWorld()->getFolderName() . " [X: " . $pos->getFloorX() . " Y: " . $pos->getFloorY() . " Z: " . $pos->getFloorZ() . "]"]));}} break;
                 case "feed":
-                    $this->permission($p, "feed.command.use"); $p->getHungerManager()->setFood(20); $p->getHungerManager()->setSaturation(20); $p->sendMessage("§aFood restored."); break;
+                    $this->permission($p, "feed.command.use"); $p->getHungerManager()->setFood(20); $p->getHungerManager()->setSaturation(20); $p->sendMessage($this->core->getMessages()->get("player_fill_food_correctly")); break;
                 case "autofeed":
                     $this->permission($p, "autofeed.command.use");
                     $events = $this->storage->collection("events"); $enabled = empty($events["autofeed"][$uuid]);
@@ -82,13 +86,13 @@ final class UtilityManager{
                     $target = $p;
                     if(count($args) > 1){$this->permission($p, "fixallother.command.use"); $target = $server->getPlayerExact(implode(" ", array_slice($args, 1))); if($target === null){throw new DomainException("player_not_is_online");}}
                     if($all){foreach([$target->getInventory(), $target->getArmorInventory()] as $inv){foreach($inv->getContents() as $slot => $item){if($item instanceof Durable){$inv->setItem($slot, $item->setDamage(0));}}}}
-                    else{$item = $p->getInventory()->getItemInHand(); if(!$item instanceof Durable){throw new DomainException("Sostén un objeto reparable.");} $p->getInventory()->setItemInHand($item->setDamage(0));}
-                    $p->sendMessage("§aItems repaired."); break;
+                    else{$item = $p->getInventory()->getItemInHand(); if(!$item instanceof Durable){throw new DomainException("player_item_not_repairable");} $p->getInventory()->setItemInHand($item->setDamage(0));}
+                    $p->sendMessage($this->core->getMessages()->get($all ? ($target === $p ? "player_fixall_correctly" : "player_fixall_other_player_correctly") : "player_fixhand_correctly", ["playerName" => $target->getName()])); break;
                 case "rename":
                     $this->permission($p, "rename.command.use"); if($args === []){throw new DomainException("Use: /rename <name> | /rename lore <text>");}
                     $item = $p->getInventory()->getItemInHand(); if($item->isNull()){break;}
                     if($args[0] === "lore"){$this->op($p); $item->setLore(explode("_n", str_replace("&", "§", implode(" ", array_slice($args, 1)))));}
-                    else{if(!$item instanceof Tool && !$server->isOp($p->getName())){throw new DomainException("player_not_rename_other_item");} $item->setCustomName(str_replace("&", "§", implode(" ", $args)));}
+                    else{if(!$item instanceof Tool && !$item instanceof Armor && !$server->isOp($p->getName())){throw new DomainException("player_not_rename_other_item");} $item->setCustomName(str_replace("&", "§", implode(" ", $args)));}
                     $p->getInventory()->setItemInHand($item); $p->sendMessage($this->core->getMessages()->get("player_rename_correctly", ["itemName" => $item->getName()])); break;
                 case "craft":
                     $this->permission($p, "craft.command.use"); $this->core->getMenuManager()->portable($p, true); break;
@@ -97,13 +101,13 @@ final class UtilityManager{
                 case "geffects":
                     $this->op($p);
                     foreach($server->getOnlinePlayers() as $target){foreach([VanillaEffects::FIRE_RESISTANCE(), VanillaEffects::SPEED(), VanillaEffects::NIGHT_VISION(), VanillaEffects::INVISIBILITY(), VanillaEffects::STRENGTH()] as $effect){$target->getEffects()->add(new EffectInstance($effect, 1000000, 1));}}
-                    $p->sendMessage("§aGlobal effects applied."); break;
+                    $p->sendMessage($this->core->getMessages()->get("player_global_effects_applied", ["players" => count($server->getOnlinePlayers())])); break;
                 case "clearentitys":
                     $this->op($p); $count = 0;
                     foreach($server->getWorldManager()->getWorlds() as $world){foreach($world->getEntities() as $entity){
                         if($entity instanceof CombatLoggerEntity || $entity instanceof Human){continue;}
                         if($entity instanceof ItemEntity || $entity instanceof ExperienceOrb || $entity instanceof Living){$entity->flagForDespawn(); ++$count;}
-                    }} $p->sendMessage("§aEntities cleaned up successfully: " . $count); break;
+                    }} $p->sendMessage($this->core->getMessages()->get("player_entities_cleaned", ["entities" => $count])); break;
                 case "rb":
                     $this->permission($p, "rb.command.use"); $target = $state->findUuid(implode(" ", $args));
                     if($target === null){throw new DomainException("Use: /rb <playerName>");}
@@ -117,12 +121,12 @@ final class UtilityManager{
     }
     private function brewer(Player $player) : void{
         $state = $this->core->getFactionManager()->state(); $id = $state->getFactionId(FactionManager::uuid($player)); $pos = $player->getPosition();
-        if($id === null || ($state->regionAt($player->getWorld()->getFolderName(), $pos->getFloorX(), $pos->getFloorZ())["id"] ?? null) !== $id){throw new DomainException("You can only execute this command in your claim!");}
-        $game = $this->core->getGameplayManager(); if($game->cooldown($player, "Brewer") > 0){throw new DomainException("Brewer cooldown: " . gmdate("H:i:s", $game->cooldown($player, "Brewer")));}
+        if($id === null || ($state->regionAt($player->getWorld()->getFolderName(), $pos->getFloorX(), $pos->getFloorZ())["id"] ?? null) !== $id){throw new DomainException("player_is_not_in_your_zone");}
+        $game = $this->core->getGameplayManager(); if($game->cooldown($player, "Brewer") > 0){throw new DomainException($this->core->getMessages()->get("function_cooldown", ["time" => gmdate("H:i:s", $game->cooldown($player, "Brewer"))]));}
         $positions = []; $world = $player->getWorld();
         foreach([[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]] as [$dx, $dy]){
             $p = new Position($pos->getFloorX() + $dx, $pos->getFloorY() + $dy, $pos->getFloorZ(), $world);
-            if($p->y >= $world->getMaxY() || !$world->getBlock($p)->isAir() || ($state->regionAt($world->getFolderName(), (int) $p->x, (int) $p->z)["id"] ?? null) !== $id){throw new DomainException("Necesitas un espacio vacio de 2x3 dentro de tu claim.");}
+            if($p->y >= $world->getMaxY() || !$world->getBlock($p)->isAir() || ($state->regionAt($world->getFolderName(), (int) $p->x, (int) $p->z)["id"] ?? null) !== $id){throw new DomainException("brewer_no_space");}
             $positions[] = $p;
         }
         $game->setCooldown($player, "Brewer", 14400);
@@ -131,6 +135,6 @@ final class UtilityManager{
             $world->setBlock($p, VanillaBlocks::CHEST()); $tile = $world->getTile($p);
             if($tile instanceof Chest){$item = ($i < 3 ? VanillaItems::SPLASH_POTION() : VanillaItems::POTION())->setType($types[$i]); $tile->getInventory()->setContents(array_fill(0, 27, $item));}
         }
-        $player->sendMessage("§aSix potion chests created.");
+        $player->sendMessage($this->core->getMessages()->get("brewer_created"));
     }
 }

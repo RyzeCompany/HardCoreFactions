@@ -118,11 +118,12 @@ final class HardCoreFactions extends PluginBase{
         $this->signManager = new \RyzeMCBE\HardCoreFactions\gameplay\SignManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents($this->signManager, $this);
         $this->territoryCommands = new TerritoryCommandHandler($this->factionManager, $this->claimManager, $this->getServer(), $this->messages);
-        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager);
+        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager, $this->statsManager);
         $this->rankManager = new RankManager($this, $this->storage);
         $this->rankCommands = new RankCommandHandler($this->rankManager);
         $this->getServer()->getPluginManager()->registerEvents(new RankListener($this->rankManager), $this);
-        $this->getServer()->getPluginManager()->registerEvents(new FactionListener($this->factionManager, $this->statsManager), $this);
+        $this->getServer()->getPluginManager()->registerEvents(new FactionListener($this->factionManager, $this->statsManager, $this), $this);
+        $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\presentation\SessionMessages($this), $this);
         $this->getServer()->getPluginManager()->registerEvents(new CombatListener($this->combatManager), $this);
         $this->specialItemManager = new \RyzeMCBE\HardCoreFactions\item\SpecialItemManager($this);
         $this->getServer()->getPluginManager()->registerEvents($this->specialItemManager, $this);

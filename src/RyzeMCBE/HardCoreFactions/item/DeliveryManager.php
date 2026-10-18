@@ -33,10 +33,10 @@ final class DeliveryManager{
     }
 
     /** Stage related cooldown/balance changes BEFORE calling queue(). */
-    public function queue(string $uuid, array $items, array $armor = [], ?string $debitCrate = null, array $debitItems = [], int $credit = 0, bool $enqueue = true) : string{
+    public function queue(string $uuid, array $items, array $armor = [], ?string $debitCrate = null, array $debitItems = [], int $credit = 0, bool $enqueue = true, array $messages = []) : string{
         $id = bin2hex(random_bytes(16));
         $this->records[$id] = ["owner" => $uuid, "items" => ItemCodec::encodeAll($items), "armor" => ItemCodec::encodeAll($armor),
-            "debitCrate" => $debitCrate, "debitItems" => ItemCodec::encodeAll($debitItems), "credit" => $credit, "status" => "pending", "overflow" => []];
+            "debitCrate" => $debitCrate, "debitItems" => ItemCodec::encodeAll($debitItems), "credit" => $credit, "status" => "pending", "overflow" => [], "messages" => $messages];
         $this->stage();
         if($enqueue){$this->commitPending();}
         return $id;
@@ -124,6 +124,7 @@ final class DeliveryManager{
             }
             foreach(ItemCodec::decodeAll($record["overflow"]) as $item){$position->getWorld()->dropItem($position, $item);}
             $player->forgetDelivery($id); unset($this->processing[$id]);
+            if($player->isConnected()){foreach($record["messages"] ?? [] as $message){$player->sendMessage($message);}}
         });
     }
 }

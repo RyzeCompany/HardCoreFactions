@@ -15,7 +15,7 @@ use pocketmine\player\Player;
 
 final class FactionListener implements Listener{
 
-    public function __construct(private FactionManager $factions, private ?StatsManager $stats = null){}
+    public function __construct(private FactionManager $factions, private ?StatsManager $stats = null, private ?\RyzeMCBE\HardCoreFactions\HardCoreFactions $core = null){}
 
     public function onJoin(PlayerJoinEvent $event) : void{
         $this->factions->observe($event->getPlayer());
@@ -33,7 +33,13 @@ final class FactionListener implements Listener{
         $newDtr = $this->factions->death($player, $this->stats === null);
         if($this->stats !== null){$this->stats->playerDeath($player, $event);}
         if($newDtr !== null){
-            $player->sendMessage("§cTu faccion ha perdido DTR: §f" . number_format($newDtr, 2));
+            if($this->core !== null){
+                foreach($this->core->getServer()->getOnlinePlayers() as $member){
+                    if($member->isConnected() && $this->factions->sameFaction($member, $player)){
+                        $member->sendMessage($this->core->getMessages()->get("faction_player_death", ["playerName" => $player->getName(), "currentDtr" => number_format($newDtr, 2)]));
+                    }
+                }
+            }
         }
     }
 
@@ -47,6 +53,7 @@ final class FactionListener implements Listener{
         $damager = $event->getDamager();
         if($victim instanceof Player && $damager instanceof Player && $this->factions->sameFaction($victim, $damager)){
             $event->cancel();
+            if($this->core !== null){$damager->sendMessage($this->core->getMessages()->get("faction_not_damage_member", ["playerName" => $victim->getName()]));}
         }
     }
 }

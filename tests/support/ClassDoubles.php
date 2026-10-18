@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace pocketmine\entity\projectile{class Arrow extends Projectile{}}
+namespace pocketmine\entity\projectile{class Arrow extends Projectile{} class Egg extends Projectile{}}
 namespace pocketmine\entity\effect{
     class TestEffect{public function __construct(public string $name){}}
     class VanillaEffects{

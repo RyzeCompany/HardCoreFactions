@@ -58,18 +58,18 @@ final class GameplayManager implements Listener{
             }
             $action = strtolower($args[0] ?? "");
             if($action === "on" && count($args) === 2){
-                if($this->eventRemaining($name) > 0){throw new DomainException("The event was started before, you can't do this!");}
+                if($this->eventRemaining($name) > 0){throw new DomainException("event_already_started");}
                 $seconds = KothManager::duration($args[1]);
                 if($name === "keyall"){
                     $this->keyallItems();
                 }
                 $this->put($name, ["until" => time() + $seconds]);
-                $sender->sendMessage("§a" . strtoupper($name) . " started: " . ScoreRows::time($seconds, true));
+                $sender->sendMessage($this->core->getMessages()->get("event_started", ["event" => strtoupper($name), "time" => ScoreRows::time($seconds, true)]));
             }elseif($action === "off" && count($args) === 1){
-                if($this->eventRemaining($name) === 0){throw new DomainException("The event was never started, you can't do this!");}
-                $this->put($name, []); $sender->sendMessage("§e" . strtoupper($name) . " stopped.");
+                if($this->eventRemaining($name) === 0){throw new DomainException("event_not_started");}
+                $this->put($name, []); $sender->sendMessage($this->core->getMessages()->get("event_stopped", ["event" => strtoupper($name)]));
             }else{throw new DomainException("Use: /" . $name . " on <5m|1h> / " . $name . " off");}
-        }catch(DomainException $e){$sender->sendMessage("§c" . $e->getMessage());}
+        }catch(DomainException $e){$sender->sendMessage($this->core->getMessages()->get($e->getMessage()));}
         return true;
     }
     private function keyallItems() : array{
@@ -112,7 +112,7 @@ final class GameplayManager implements Listener{
     }
     public function cancel(Player $player) : void{
         $uuid = FactionManager::uuid($player);
-        if(isset($this->teleports[$uuid])){unset($this->teleports[$uuid]); $player->sendMessage("§cTeletransporte cancelado.");}
+        if(isset($this->teleports[$uuid])){unset($this->teleports[$uuid]); $player->sendMessage($this->core->getMessages()->get("player_move_in_teleport_time"));}
     }
     public function tick() : void{
         $this->visibility();
@@ -150,10 +150,10 @@ final class GameplayManager implements Listener{
                     }
                     $this->storage->flush();
                 }else{$this->put($name, []);}
-                $this->core->getServer()->broadcastMessage("§e" . strtoupper($name) . " ended.");
+                $this->core->getServer()->broadcastMessage($this->core->getMessages()->get("event_ended", ["event" => strtoupper($name)]));
             }elseif($name === "keyall" && empty($event["warned"]) && $this->eventRemaining($name) <= 30){
                 $event["warned"] = true; $this->put($name, $event);
-                $this->core->getServer()->broadcastMessage("§cKeyAll in 30 seconds! Free up inventory slots.");
+                $this->core->getServer()->broadcastMessage($this->core->getMessages()->get("keyall_warning"));
             }
         }
     }

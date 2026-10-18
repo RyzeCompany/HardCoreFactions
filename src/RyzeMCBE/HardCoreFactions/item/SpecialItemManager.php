@@ -43,6 +43,7 @@ use pocketmine\scheduler\ClosureTask;
 use pocketmine\utils\Config;
 use RyzeMCBE\HardCoreFactions\faction\FactionManager;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
+use RyzeMCBE\HardCoreFactions\presentation\ScoreRows;
 
 final class SpecialItemManager implements Listener{
     private array $settings;
@@ -75,7 +76,13 @@ final class SpecialItemManager implements Listener{
     private function ready(Player $player, string $id, bool $global = true) : bool{
         $game = $this->core->getGameplayManager(); $remaining = $game->cooldown($player, "Special:" . $id);
         if($global){$remaining = max($remaining, $game->cooldown($player, "SpecialItem"));}
-        if($remaining > 0){$player->sendTip("§c" . $id . " cooldown: " . $remaining . "s"); return false;}
+        if($remaining > 0){
+            $key = $global && $game->cooldown($player, "SpecialItem") >= $remaining ? "specialitem_cooldown" : match($id){
+                "stormbreaker" => "stormbreaker_cooldown", "ninjashear" => "ninjashear_cooldown", "eggports" => "eggport_cooldown",
+                "antitrapper" => "antitrapper_cooldown", "potioncounter" => "potioncounter_cooldown", default => "special_item_cooldown"
+            };
+            $player->sendTip($this->core->getMessages()->get($key, ["itemName" => $this->settings["items"][$id]["name"] ?? $id, "time" => ScoreRows::time($remaining, true)])); return false;
+        }
         return !$this->core->getDeliveryManager()->pending($player) && !$this->core->getLoggerManager()->isPending($player);
     }
     private function spend(Player $player, string $id, bool $global = true) : void{
@@ -103,6 +110,7 @@ final class SpecialItemManager implements Listener{
         }), $ticks);
     }
     private function activate(Player $p, Item $item) : bool{
+        if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || $p->isSpectator() || $p->hasItemCooldown($item)){return false;}
         $id = $this->id($item); if(!isset($this->settings["items"][$id])){return false;}
         if(in_array($id, ["stormbreaker", "antitrapper", "potioncounter", "scrambler", "hunger", "debuff", "crowbar"], true)){return true;}
         if($id === "eggports"){return !$this->ready($p, $id);}
@@ -111,21 +119,27 @@ final class SpecialItemManager implements Listener{
         $this->activation[$uuid] = $tick;
         $global = !in_array($id, ["guardian", "invisible", "portablebard"], true);
         if(!$this->ready($p, $id, $global)){return true;}
+        if($id === "secondchance" && $this->core->getGameplayManager()->cooldown($p, "EnderPearl") === 0){
+            $p->sendMessage($this->core->getMessages()->get("secondchance_no_cooldown")); return true;
+        }
         if($id === "ninjashear" && (($this->lastHit[$uuid]["until"] ?? 0) <= time())){$p->sendMessage($this->core->getMessages()->get("ninjashear_have_no_hit_registered")); return true;}
-        if($id === "timewarp" && (($this->pearls[$uuid]["until"] ?? 0) < time())){$p->sendMessage("§cYou have not thrown an EnderPearl in the last 30 seconds."); return true;}
+        if($id === "timewarp" && (($this->pearls[$uuid]["until"] ?? 0) < time())){$p->sendMessage($this->core->getMessages()->get("timewarp_no_pearl")); return true;}
         if($id === "portablebard"){
             $entity = new PortableBardEntity($p->getLocation(), $uuid); $entity->spawnToAll(); $this->bards[] = ["entity" => $entity, "until" => time() + 20, "pulse" => time() + 6];
-        }elseif($id === "guardian"){$this->guardian[$uuid] = true; $p->sendMessage("§6Guardian Angel activated.");}
+        }elseif($id === "guardian"){$this->guardian[$uuid] = true; $p->sendMessage($this->core->getMessages()->get("guardian_activated"));}
         elseif($id === "invisible"){
             $effect = new EffectInstance(VanillaEffects::INVISIBILITY(), 3600, 1);
             if(!$p->getEffects()->add($effect)){$p->sendMessage("§cYou already have a stronger invisibility effect."); return true;}
             $this->invisible[$p->getId()] = ["player" => $p, "until" => time() + 180, "effect" => $effect]; $this->armor($p, true);
         }elseif($id === "ninjashear"){
+            $p->sendMessage($this->core->getMessages()->get("ninjashear_was_used_correctly", ["time" => 1]));
             $destination = clone $this->lastHit[$uuid]["position"]; $this->delayed($p, 20, static fn() => $p->teleport($destination));
         }elseif($id === "prepearl" || $id === "timewarp"){
             $position = $id === "prepearl" ? clone $p->getPosition() : clone $this->pearls[$uuid]["position"];
-            $delay = $id === "prepearl" ? 15 : 5; $p->sendMessage("§cIn " . $delay . " seconds you will return to your position.");
-            $this->delayed($p, $delay * 20, static fn() => $p->teleport($position));
+            $delay = $id === "prepearl" ? 15 : 5; $p->sendMessage($this->core->getMessages()->get("special_return_countdown", ["time" => $delay]));
+            $this->delayed($p, $delay * 20, function() use ($p, $position) : void{
+                if($p->teleport($position)){$p->sendMessage($this->core->getMessages()->get("special_return_complete"));}
+            });
         }elseif($id === "secondchance"){$this->core->getGameplayManager()->setCooldown($p, "EnderPearl", 0); $p->resetItemCooldown(VanillaItems::ENDER_PEARL(), 1);}
         elseif($id === "firework"){$d = $p->getDirectionVector(); $p->knockBack($d->x, $d->z, 2.1, 2.1);}
         else{
@@ -147,12 +161,18 @@ final class SpecialItemManager implements Listener{
     }
     /** @priority HIGHEST */
     public function onUse(PlayerItemUseEvent $event) : void{if($this->core->isReady() && $this->activate($event->getPlayer(), $event->getItem())){$event->cancel();}}
-    /** @priority HIGHEST */
+    /**
+     * @priority HIGHEST
+     * @handleCancelled
+     */
     public function onInteract(PlayerInteractEvent $event) : void{
         if(!$this->core->isReady() || $event->getAction() !== PlayerInteractEvent::RIGHT_CLICK_BLOCK){return;}
         $p = $event->getPlayer(); $item = $event->getItem(); $block = $event->getBlock();
-        if($this->core->getGameplayManager()->cooldown($p, "AntiTrapperTarget") > 0 && ($block instanceof Door || $block instanceof Fence || $block instanceof FenceGate)){$event->cancel(); return;}
+        if(!$p->isConnected() || !$p->isAlive() || $p->isSpectator() || $p->hasItemCooldown($item) ||
+            $this->core->getDeliveryManager()->pending($p) || $this->core->getLoggerManager()->isPending($p)){return;}
+        if($this->antiTrapped($p) && ($block instanceof Door || $block instanceof Fence || $block instanceof FenceGate)){$event->cancel(); $this->antiTrapperNotice($p); return;}
         if($this->id($item) === "crowbar"){
+            if($event->isCancelled()){return;}
             $event->cancel(); $pos = $block->getPosition(); $state = $this->core->getFactionManager()->state();
             $id = $state->getFactionId(FactionManager::uuid($p)); $default = $this->core->getServer()->getWorldManager()->getDefaultWorld();
             if($id !== null && $p->getWorld() === $default && ($block instanceof EndPortal || $block instanceof EndPortalFrame) && ($state->regionAt($p->getWorld()->getFolderName(), $pos->getFloorX(), $pos->getFloorZ())["id"] ?? null) === $id && $this->core->getClaimManager()->canBuild($p, $pos)){
@@ -173,7 +193,7 @@ final class SpecialItemManager implements Listener{
         if(!$p instanceof Player){return;}
         $uuid = FactionManager::uuid($p);
         if(isset($this->guardian[$uuid]) && !$this->core->getGameplayManager()->sotw() && $p->getHealth() - $event->getFinalDamage() <= 3){
-            unset($this->guardian[$uuid]); $event->cancel(); $p->setHealth($p->getMaxHealth()); $p->sendMessage("§6Your Guardian Angel has been activated.");
+            unset($this->guardian[$uuid]); $event->cancel(); $p->setHealth($p->getMaxHealth()); $p->sendMessage($this->core->getMessages()->get("guardian_triggered"));
         }
         if($event instanceof EntityDamageByEntityEvent && ($a = $event->getDamager()) instanceof Player){
             $id = $this->id($a->getInventory()->getItemInHand());
@@ -208,6 +228,7 @@ final class SpecialItemManager implements Listener{
         }
         if(!in_array($id, ["stormbreaker", "antitrapper", "potioncounter"], true)){return;}
         if($id === "stormbreaker"){
+            $a->sendMessage($this->core->getMessages()->get("stormbreaker_was_used_correctly", ["playerName" => $b->getName(), "time" => 2]));
             $this->delayed($b, 40, function() use ($a, $b) : void{
                 if(!$a->isConnected() || $this->core->getDeliveryManager()->pending($b) || !$this->core->getClassManager()->validPvp($a, $b)){return;}
                 $helmet = $b->getArmorInventory()->getHelmet(); $b->getArmorInventory()->setHelmet(VanillaItems::AIR());
@@ -217,7 +238,7 @@ final class SpecialItemManager implements Listener{
         else{
             foreach(["inventory" => $b->getInventory(), "enderchest" => $b->getEnderInventory()] as $label => $inventory){
                 $count=0; foreach($inventory->getContents() as $item){if($item instanceof SplashPotion && $item->getType() === PotionType::STRONG_HEALING){$count += $item->getCount();}}
-                $a->sendMessage("§6" . $b->getName() . " §7" . $label . ": §e" . $count . " potions");
+                $a->sendMessage($this->core->getMessages()->get($label === "inventory" ? "potioncounter_count_target_inventory_potion" : "potioncounter_count_target_enderchest_potion", ["playerName" => $b->getName(), "potionsTotal" => $count]));
             }
         }
         $this->spend($a, $id, $id !== "potioncounter");
@@ -237,10 +258,20 @@ final class SpecialItemManager implements Listener{
         if($entity instanceof EnderPearl){$this->pearls[FactionManager::uuid($p)] = ["position" => clone $p->getPosition(), "until" => time()+30];}
         if($entity instanceof Egg && $this->id($p->getInventory()->getItemInHand()) === "eggports"){$this->eggs[$entity]=true; $this->cooldown($p,"eggports",true);}
     }
+    private function antiTrapped(Player $player) : bool{return $this->core->getGameplayManager()->cooldown($player, "AntiTrapperTarget") > 0;}
+    private function antiTrapperNotice(Player $player) : void{
+        $player->sendMessage($this->core->getMessages()->get("antitrapper_target_cooldown", ["time" => ScoreRows::time($this->core->getGameplayManager()->cooldown($player, "AntiTrapperTarget"), true)]));
+    }
     /** @priority HIGHEST */
-    public function onPlace(BlockPlaceEvent $event) : void{if($this->core->isReady() && ($this->id($event->getItem()) !== "" || $this->core->getGameplayManager()->cooldown($event->getPlayer(), "AntiTrapperTarget") > 0)){$event->cancel();}}
+    public function onPlace(BlockPlaceEvent $event) : void{
+        if(!$this->core->isReady()){return;}
+        if($this->antiTrapped($event->getPlayer())){$event->cancel(); $this->antiTrapperNotice($event->getPlayer());}
+        elseif($this->id($event->getItem()) !== ""){$event->cancel();}
+    }
     /** @priority HIGHEST */
-    public function onBreak(BlockBreakEvent $event) : void{if($this->core->isReady() && $this->core->getGameplayManager()->cooldown($event->getPlayer(), "AntiTrapperTarget") > 0){$event->cancel();}}
+    public function onBreak(BlockBreakEvent $event) : void{
+        if($this->core->isReady() && $this->antiTrapped($event->getPlayer())){$event->cancel(); $this->antiTrapperNotice($event->getPlayer());}
+    }
     private function armor(Player $player, bool $hide) : void{
         foreach($player->getViewers() as $viewer){
             $convert=$viewer->getNetworkSession()->getTypeConverter(); $parts=[];

@@ -62,8 +62,8 @@ final class CrateManager{
         if($amount < 1 || $amount > 2304){throw new DomainException("La cantidad de llaves debe estar entre 1 y 2304.");}
         $items = [];
         for($left = $amount; $left > 0; $left -= 64){$items[] = $this->key($name, min(64, $left), $spawned);}
-        $this->core->getDeliveryManager()->queue(FactionManager::uuid($player), $items);
-        $player->sendMessage("§eYou received §6" . $amount . " §e" . $this->crates[strtolower($name)]["name"] . " keys.");
+        $this->core->getDeliveryManager()->queue(FactionManager::uuid($player), $items, messages: [
+            $this->core->getMessages()->get("crate_keys_received", ["amount" => $amount, "crateName" => $this->crates[strtolower($name)]["name"]])]);
     }
 
     public function interact(Player $player, Position $p, Item $hand, bool $preview) : bool{
@@ -72,28 +72,29 @@ final class CrateManager{
         $r = $this->crates[$id];
         if($preview){$this->core->getMenuManager()->show($player, str_replace("&", "§", $r["format"]), ItemCodec::decodeAll($r["items"])); return true;}
         if($hand->getNamedTag()->getString("HCF_Crate", "") !== $id){
-            $player->sendMessage("§cYou do not have a " . str_replace("&", "§", $r["format"]) . " Key!!"); return true;
+            $player->sendMessage($this->core->getMessages()->get("crate_no_key", ["crateName" => str_replace("&", "§", $r["format"])])); return true;
         }
         $items = array_values(ItemCodec::decodeAll($r["items"]));
         $glass = LegacyStringToItemParser::getInstance()->parse("241:0")->getTypeId();
         $items = array_values(array_filter($items, static fn(Item $item) : bool => !$item->isNull() && $item->getTypeId() !== $glass));
-        if($items === []){$player->sendMessage("§cEsta crate aun no tiene recompensas."); return true;}
+        if($items === []){$player->sendMessage($this->core->getMessages()->get("crate_rewards_empty")); return true;}
         $reward = [];
         for($i = 0; $i < max(1, min(27, (int) ($this->settings["rewards-per-key"] ?? 3))); ++$i){$reward[] = clone $items[random_int(0, count($items) - 1)];}
-        $this->core->getDeliveryManager()->queue(FactionManager::uuid($player), $reward, [], $id);
+        $messages = array_map(fn(Item $item) : string => $this->core->getMessages()->get("crate_give_reward_correctly", ["itemName" => $item->getName()]), $reward);
+        $this->core->getDeliveryManager()->queue(FactionManager::uuid($player), $reward, [], $id, messages: $messages);
         return true;
     }
 
-    private function editItems(Player $player, string $id) : void{
+    private function editItems(Player $player, string $id, bool $creating = false) : void{
         $version = $this->crates[$id]["version"];
         $this->core->getMenuManager()->show($player, str_replace("&", "§", $this->crates[$id]["format"]),
             ItemCodec::decodeAll($this->crates[$id]["items"]), null,
-            function(Player $p, array $items) use ($id, $version) : void{
+            function(Player $p, array $items) use ($id, $version, $creating) : void{
                 if(!$this->admin($p) || ($this->crates[$id]["version"] ?? null) !== $version){
-                    $p->sendMessage("§cLa crate cambio mientras la editabas. Vuelve a abrirla."); return;
+                    $p->sendMessage($this->core->getMessages()->get("crate_changed")); return;
                 }
                 $this->crates[$id]["items"] = ItemCodec::encodeAll($items); $this->crates[$id]["version"] = bin2hex(random_bytes(8));
-                $this->save(); $p->sendMessage("§aThe crate was created successfully!");
+                $this->save(); $p->sendMessage($this->core->getMessages()->get($creating ? "crate_create_correctly" : "crate_edit_items_correctly", ["crateName" => $this->crates[$id]["name"]]));
             });
     }
 
@@ -102,17 +103,17 @@ final class CrateManager{
         if($id !== null){
             unset($this->placing[$uuid]);
             if(!$this->admin($player) || !isset($this->crates[$id])){return true;}
-            if($this->at($p) !== null){$player->sendMessage("§cYa hay una crate en ese bloque."); return true;}
+            if($this->at($p) !== null){$player->sendMessage($this->core->getMessages()->get("crate_already_placed")); return true;}
             $this->hide($id);
             $this->crates[$id]["position"] = ["world" => $p->getWorld()->getFolderName(), "x" => $p->getFloorX(), "y" => $p->getFloorY(), "z" => $p->getFloorZ()];
             $this->crates[$id]["version"] = bin2hex(random_bytes(8)); $this->save(); $this->refresh($id);
-            $player->sendMessage("§eThe crate §6" . $this->crates[$id]["name"] . " §ehas been successfully placed!"); return true;
+            $player->sendMessage($this->core->getMessages()->get("place_crate_correctly", ["crateName" => $this->crates[$id]["name"]])); return true;
         }
         $id = $this->at($p);
         if($id === null){return false;}
         if($this->admin($player)){
             $this->hide($id); $this->crates[$id]["position"] = null; $this->crates[$id]["version"] = bin2hex(random_bytes(8)); $this->save();
-            $player->sendMessage("§eYou have removed the crate §6" . $this->crates[$id]["name"]);
+            $player->sendMessage($this->core->getMessages()->get("remove_crate_correctly", ["crateName" => $this->crates[$id]["name"]]));
         }
         return true;
     }
@@ -139,14 +140,14 @@ final class CrateManager{
                             $key = $this->parseItem($data[3]);
                             $this->crates[$id] = ["name" => $data[0], "format" => $data[1], "keyFormat" => $data[2], "keyId" => $data[3],
                                 "key" => ItemCodec::encode($key), "items" => [], "position" => null, "version" => bin2hex(random_bytes(8))];
-                            $this->save(); $this->editItems($p, $id);
-                        }catch(DomainException $e){$p->sendMessage("§c" . $e->getMessage());}
+                            $this->save(); $this->editItems($p, $id, true);
+                        }catch(DomainException $e){$p->sendMessage($this->core->getMessages()->get($e->getMessage(), ["crateName" => (string) ($data[0] ?? "")]));}
                     }));
-            }elseif($sub === "list"){$sender->sendMessage("§6Crate list:\n§6 - " . implode("\n§6 - ", array_column($this->crates, "name")));}
+            }elseif($sub === "list"){$sender->sendMessage($this->core->getMessages()->get("crate_list", ["crates" => implode("\n§6 - ", array_column($this->crates, "name"))]));}
             else{
                 if(!isset($this->crates[$id])){throw new DomainException("The crate does not exist!");}
-                if($sub === "place"){$this->placing[FactionManager::uuid($sender)] = $id; $sender->sendMessage("§eBreak a block to place the crate.");}
-                elseif($sub === "delete"){if(strtolower((string) ($this->core->getKothManager()->display()["name"] ?? "")) !== "" && $id === "koth"){throw new DomainException("Deten KOTH antes de eliminar su crate de premios.");} $this->hide($id); unset($this->crates[$id]); $this->save();}
+                if($sub === "place"){$this->placing[FactionManager::uuid($sender)] = $id; $sender->sendMessage($this->core->getMessages()->get("crate_place_prompt"));}
+                elseif($sub === "delete"){if(strtolower((string) ($this->core->getKothManager()->display()["name"] ?? "")) !== "" && $id === "koth"){throw new DomainException("Deten KOTH antes de eliminar su crate de premios.");} $name = $this->crates[$id]["name"]; $this->hide($id); unset($this->crates[$id]); $this->save(); $sender->sendMessage($this->core->getMessages()->get("crate_delete_correctly", ["crateName" => $name]));}
                 elseif($sub === "items"){$this->core->getDeliveryManager()->queue(FactionManager::uuid($sender), array_values(ItemCodec::decodeAll($this->crates[$id]["items"])));}
                 elseif($sub === "info"){
                     $r = $this->crates[$id];
@@ -161,10 +162,12 @@ final class CrateManager{
                         if($field === "keyId"){$this->crates[$id]["key"] = ItemCodec::encode($this->parseItem($value));}
                         $this->hide($id); $this->crates[$id][$field] = $value; $this->crates[$id]["version"] = bin2hex(random_bytes(8));
                         $this->save(); $this->refresh($id);
+                        $message = match($field){"keyId" => "crate_edit_block_correctly", "keyFormat" => "crate_edit_key_format_correctly", default => "crate_edit_format_correctly"};
+                        $sender->sendMessage($this->core->getMessages()->get($message, ["crateName" => $this->crates[$id]["name"]]));
                     }else{throw new DomainException("Usage: /crate edit <crateName> <items|keyId|keyFormat|format> [value]");}
                 }else{$sender->sendMessage("§e/crate list, create, place, delete, edit, info, items");}
             }
-        }catch(DomainException $e){$sender->sendMessage("§c" . $e->getMessage());}
+        }catch(DomainException $e){$sender->sendMessage($this->core->getMessages()->get($e->getMessage(), ["crateName" => (string) ($args[1] ?? "")]));}
         return true;
     }
 
