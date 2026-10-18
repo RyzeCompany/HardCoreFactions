@@ -106,7 +106,7 @@ jobs:
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta21
+          name: HardCoreFactions-beta22
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7

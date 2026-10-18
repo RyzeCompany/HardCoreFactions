@@ -1,6 +1,8 @@
-# HardCoreFactions — 0.1.0-beta.21
+# HardCoreFactions — 0.1.0-beta.22
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+
+Beta.22 corrige el cierre al activar Portable Bard: la entidad declara el contrato `NeverSavedWithChunkEntity` de RyzeMP antes de entrar al mundo. Conserva su duracion y efectos; no se guarda en chunks. La prueba nativa de entidades comprueba tanto Combat Logger como Portable Bard contra `World::addEntity` real.
 
 Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan está excluido**: no hay bans por muerte, vidas ni comandos para revivir. Las comprobaciones automáticas usan SQLite/NBT reales y dobles de servidor; la validación dentro de RyzeMP corresponde a la fase final de pruebas. El PR sigue en borrador.
 

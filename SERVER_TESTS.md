@@ -58,6 +58,11 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - Reconectar mientras vive: retirar el aldeano y conservar inventario, armadura y salud. Repetir dejando que un enemigo mate al logger; comprobar drops y resolución de muerte una sola vez.
 - Reiniciar antes de los 27,5 s con un logger vivo y herido: conservar su salud y vencimiento original mediante SQL, sin aldeanos duplicados por chunks. Comprobar también autosave y retirada al vencer.
 
+# Portable Bard de beta.22
+
+- Obtener el item con `/items` y activarlo tocando un bloque y usando el aire, respetando su cooldown: debe aparecer el zombie con armadura dorada sin error de EntityFactory ni cierre del servidor.
+- Comprobar consumo del item, efectos y retirada al terminar los veinte segundos. Repetir tras autosave y reinicio; no deben quedar bards guardados ni duplicados en los chunks.
+
 # Conquest de beta.20
 
 - Crear `/conquest create Arena`. Para cada color, usar `/conquest setzone Arena red|blue|green|yellow`, seleccionar dos bloques y repetir el mismo comando para confirmar. Revisar autocompletado de arenas/colores, cancel, seleccion KOTH/opclaim incompatible, mundo distinto y solapamientos. Proteger el recinto por separado con `/opclaim`.

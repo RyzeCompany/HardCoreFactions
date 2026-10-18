@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Exercise RyzeMP's actual World::addEntity guard without starting workers or networking.
 $native = getenv("RYZEMP_NATIVE_PHAR");
-if(!$native || !is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify the native logger entity contract.\n"; exit(0);}
+if(!$native || !is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify the native temporary entity contracts.\n"; exit(0);}
 require "phar://" . $native . "/vendor/autoload.php";
 spl_autoload_register(static function(string $class) : void{
     $file = __DIR__ . "/../src/" . str_replace("\\", "/", $class) . ".php";
@@ -17,6 +17,7 @@ use pocketmine\entity\Location;
 use pocketmine\entity\Villager;
 use pocketmine\world\World;
 use RyzeMCBE\HardCoreFactions\combat\CombatLoggerEntity;
+use RyzeMCBE\HardCoreFactions\item\PortableBardEntity;
 
 function nativeLoggerCheck(bool $ok, string $label) : void{
     if(!$ok){throw new RuntimeException($label);}
@@ -36,22 +37,24 @@ $world = (new ReflectionClass(World::class))->newInstanceWithoutConstructor();
 $closed = new ReflectionProperty(Entity::class, "closed");
 $location = new ReflectionProperty(Entity::class, "location");
 $id = new ReflectionProperty(Entity::class, "id");
-$logger = (new ReflectionClass(CombatLoggerEntity::class))->newInstanceWithoutConstructor();
-$closed->setValue($logger, true);
-$location->setValue($logger, new Location(500, 90, 500, $world, 0, 0));
-$id->setValue($logger, 101);
-$logger->setCanSaveWithChunk(false);
-nativeLoggerCheck(!EntityFactory::getInstance()->isRegistered(CombatLoggerEntity::class),
-    "logger SQL no necesita un save ID de chunks");
-try{
-    $closed->setValue($logger, false);
-    $world->addEntity($logger);
-    nativeLoggerCheck($world->getEntity(101) === $logger, "World::addEntity real acepta el Combat Logger sin registro");
-    nativeLoggerCheck(!$logger->canSaveWithChunk(), "autosave de RyzeMP excluye el logger de los chunks");
-    $world->removeEntity($logger);
-    nativeLoggerCheck($world->getEntity(101) === null, "indice nativo permite retirar el logger");
-}finally{
-    $closed->setValue($logger, true);
+foreach([CombatLoggerEntity::class => "Combat Logger", PortableBardEntity::class => "Portable Bard"] as $class => $name){
+    $entity = (new ReflectionClass($class))->newInstanceWithoutConstructor();
+    $closed->setValue($entity, true);
+    $location->setValue($entity, new Location(500, 90, 500, $world, 0, 0));
+    $id->setValue($entity, 101);
+    $entity->setCanSaveWithChunk(false);
+    nativeLoggerCheck(!EntityFactory::getInstance()->isRegistered($class),
+        $name . " no necesita un save ID de chunks");
+    try{
+        $closed->setValue($entity, false);
+        $world->addEntity($entity);
+        nativeLoggerCheck($world->getEntity(101) === $entity, "World::addEntity real acepta " . $name . " sin registro");
+        nativeLoggerCheck(!$entity->canSaveWithChunk(), "autosave de RyzeMP excluye " . $name . " de los chunks");
+        $world->removeEntity($entity);
+        nativeLoggerCheck($world->getEntity(101) === null, "indice nativo permite retirar " . $name);
+    }finally{
+        $closed->setValue($entity, true);
+    }
 }
 
 // Control: the same native guard still rejects ordinary unregistered subclasses.
