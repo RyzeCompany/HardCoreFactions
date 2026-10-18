@@ -30,6 +30,7 @@ final class ClassManager{
     private array $rogueUntil = [];
     private array $ninja = [];
     private array $activationTick = [];
+    private array $noticeAt = [];
 
     public function __construct(private HardCoreFactions $core){
         $core->saveResource("classes.yml");
@@ -68,6 +69,24 @@ final class ClassManager{
     public function archerRemaining(Player $player) : int{return max(0, ($this->archerMarks[FactionManager::uuid($player)] ?? 0) - time());}
     public function rogueRemaining(Player $player) : int{return max(0, ($this->rogueUntil[FactionManager::uuid($player)] ?? 0) - time());}
 
+    private function syncClass(Player $player) : ?string{
+        $uuid = FactionManager::uuid($player); $class = $this->classOf($player);
+        $old = $this->equipped[$uuid] ?? null;
+        if($old === $class){return $class;}
+        foreach(array_keys($this->leases[$uuid] ?? []) as $name){$this->release($player, $name);}
+        $this->equipped[$uuid] = $class;
+        if($old !== null){$player->sendMessage($this->core->getMessages()->get("class_deactivated", ["class" => ucfirst($old)]));}
+        if($class !== null){$player->sendMessage($this->core->getMessages()->get("class_activated", ["class" => ucfirst($class)]));}
+        return $class;
+    }
+
+    private function notice(Player $player, string $key, array $parameters = []) : void{
+        $uuid = FactionManager::uuid($player);
+        if(($this->noticeAt[$uuid] ?? 0) > time()){return;}
+        $this->noticeAt[$uuid] = time() + 3;
+        $player->sendMessage($this->core->getMessages()->get($key, $parameters));
+    }
+
     private function effect(string $name, int $ticks, int $amplifier) : EffectInstance{
         $method = strtoupper($name);
         return new EffectInstance(VanillaEffects::$method(), $ticks, $amplifier);
@@ -100,18 +119,17 @@ final class ClassManager{
 
     public function clear(Player $player, bool $quit = false) : void{
         $uuid = FactionManager::uuid($player);
+        if(!$quit && ($class = $this->equipped[$uuid] ?? null) !== null){
+            $player->sendMessage($this->core->getMessages()->get("class_deactivated", ["class" => ucfirst($class)]));
+        }
         foreach(array_keys($this->leases[$uuid] ?? []) as $name){$this->release($player, $name);}
         unset($this->equipped[$uuid], $this->archerMarks[$uuid], $this->passiveNames[$uuid]);
-        if($quit){unset($this->energy[$uuid], $this->rogueUntil[$uuid], $this->ninja[$uuid], $this->leases[$uuid], $this->activationTick[$uuid]);}
+        if($quit){unset($this->energy[$uuid], $this->rogueUntil[$uuid], $this->ninja[$uuid], $this->leases[$uuid], $this->activationTick[$uuid], $this->noticeAt[$uuid]);}
     }
 
     public function tick() : void{
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
-            $uuid = FactionManager::uuid($player); $class = $this->classOf($player);
-            if(($this->equipped[$uuid] ?? null) !== $class){
-                foreach(array_keys($this->leases[$uuid] ?? []) as $name){$this->release($player, $name);}
-                $this->equipped[$uuid] = $class;
-            }
+            $uuid = FactionManager::uuid($player); $class = $this->syncClass($player);
             $definition = $class === null ? [] : $this->rules->definition($class);
             $max = (int) ($definition["max-energy"] ?? 0);
             if($max > 0){$this->energy[$uuid][$class] = min($max, ($this->energy[$uuid][$class] ?? 0) + 1);}
@@ -157,14 +175,19 @@ final class ClassManager{
     }
 
     public function useItem(Player $player, Item $item) : bool{
+        if(!$this->core->isReady() || !$player->isConnected() || !$player->isAlive() || $player->isSpectator() ||
+            $player->hasItemCooldown($item) || $this->core->getLoggerManager()->isPending($player) || $this->core->getDeliveryManager()->pending($player)){return false;}
         if($item->getNamedTag()->getString("HCF_Special", "") !== "" || $item->getNamedTag()->getString("HCF_Crate", "") !== ""){return false;}
-        $class = $this->classOf($player);
+        $class = $this->syncClass($player);
         if($class === null){return false;}
         $name = $this->itemNames[$item->getTypeId()] ?? "";
         $ability = $this->rules->definition($class)["abilities"][$name] ?? null;
         if($ability === null){return false;}
-        if($this->core->getClaimManager()->isSpawn($player->getPosition()) && !($class === "bard" && $ability["targets"] === "allies")){return true;}
-        if($ability["targets"] === "enemies" && $this->core->getGameplayManager()->sotw()){return true;}
+        if($this->core->getClaimManager()->isSpawn($player->getPosition()) && !($class === "bard" && $ability["targets"] === "allies")){
+            $this->notice($player, "class_ability_in_spawn"); return true;
+        }
+        if($ability["targets"] === "enemies" && $this->core->getGameplayManager()->sotw()){$this->notice($player, "class_ability_sotw"); return true;}
+        if($ability["targets"] === "enemies" && $this->core->getClaimManager()->isGod($player)){$this->notice($player, "class_ability_god"); return true;}
         if($ability["targets"] === "enemies" && $this->core->getCombatManager()->pvpRemaining($player) > 0){
             $player->sendMessage($this->core->getMessages()->get("player_have_invincibility")); return true;
         }
@@ -181,7 +204,9 @@ final class ClassManager{
         $effectName = ucwords(str_replace("_", " ", $ability["effect"]));
         $player->sendMessage($this->core->getMessages()->get($class === "mage" ? "mage_use_spell" : $class . "_give_effects",
             ["effectName" => $effectName, "effectLevel" => $ability["amplifier"], "effect" => $effectName]));
-        foreach($this->targets($player, $ability["targets"], (float) ($ability["radius-squared"] ?? 0)) as $target){
+        $targets = $this->targets($player, $ability["targets"], (float) ($ability["radius-squared"] ?? 0));
+        if($ability["targets"] === "enemies" && $targets === []){$this->notice($player, "class_ability_no_targets");}
+        foreach($targets as $target){
             if($target === $player){$this->ownEffect($player, $ability["effect"], $ability["ticks"], $ability["amplifier"]);}
             else{$target->getEffects()->add($this->effect($ability["effect"], $ability["ticks"], $ability["amplifier"]));}
             if($class === "bard" && $target !== $player){$target->sendMessage($this->core->getMessages()->get("bard_global_give_effects",
@@ -213,20 +238,33 @@ final class ClassManager{
 
     public function acceptedHit(EntityDamageByEntityEvent $event) : void{
         $a = $event->getDamager(); $b = $event->getEntity();
-        if($event->isCancelled() || !$a instanceof Player || !$b instanceof Player || !$this->validPvp($a, $b)){return;}
+        if(!$a instanceof Player || !$b instanceof Player){return;}
+        if($event->isCancelled() || !$this->validPvp($a, $b)){
+            $abilityHit = ($this->classOf($a) === "rogue" && $event->getCause() === EntityDamageEvent::CAUSE_ENTITY_ATTACK &&
+                $a->getInventory()->getItemInHand()->getTypeId() === VanillaItems::GOLDEN_SWORD()->getTypeId()) ||
+                ($this->classOf($a) === "archer" && $event instanceof EntityDamageByChildEntityEvent && $event->getChild() instanceof Arrow);
+            if($abilityHit){
+                if($this->core->getClaimManager()->isSpawn($a->getPosition()) || $this->core->getClaimManager()->isSpawn($b->getPosition())){$this->notice($a,"class_ability_in_spawn");}
+                elseif($this->core->getClaimManager()->isGod($a) || $this->core->getClaimManager()->isGod($b)){$this->notice($a,"class_ability_god");}
+                elseif($this->core->getGameplayManager()->sotw()){$this->notice($a,"class_ability_sotw");}
+            }
+            return;
+        }
         if($this->archerHit($event)){
             $this->archerMarks[FactionManager::uuid($b)] = time() + (int) $this->settings["archer-mark-seconds"];
             $a->sendMessage($this->core->getMessages()->get("archer_tag_mark_target", ["playerName" => $b->getName(), "playerHealth" => $b->getHealth()]));
+        }elseif($event instanceof EntityDamageByChildEntityEvent && $event->getChild() instanceof Arrow && $this->classOf($a) === "archer" && $this->classOf($b) === "archer"){
+            $this->notice($a, "archer_cannot_mark_archer");
         }
         if($event->getCause() !== EntityDamageEvent::CAUSE_ENTITY_ATTACK){return;}
         $uuid = FactionManager::uuid($a); $class = $this->classOf($a);
-        if($class === "rogue" && $a->getInventory()->getItemInHand()->getTypeId() === VanillaItems::GOLDEN_SWORD()->getTypeId() &&
-            $this->rogueRemaining($a) === 0 && ClassRules::cardinal($a->getLocation()->yaw) === ClassRules::cardinal($b->getLocation()->yaw)){
+        if($class === "rogue" && $a->getInventory()->getItemInHand()->getTypeId() === VanillaItems::GOLDEN_SWORD()->getTypeId()){
+            if($this->rogueRemaining($a) > 0){$this->notice($a, "rogue_ability_cooldown", ["time" => $this->rogueRemaining($a)]); return;}
+            if(ClassRules::cardinal($a->getLocation()->yaw) !== ClassRules::cardinal($b->getLocation()->yaw)){$this->notice($a, "rogue_ability_direction"); return;}
             $this->rogueUntil[$uuid] = time() + (int) $this->settings["rogue-cooldown-seconds"];
             $a->getInventory()->setItemInHand(VanillaItems::AIR());
             $this->ownEffect($a, "slowness", 30, 3); $this->ownEffect($a, "blindness", 30, 3);
-            $this->trueDamage($a, $b, (float) $this->settings["rogue-backstab-damage"], $event);
-            $a->sendMessage($this->core->getMessages()->get("rogue_made_backstab_target", ["playerName" => $b->getName(), "playerHealth" => max(0, $b->getHealth() - 8)]));
+            $this->trueDamage($a, $b, (float) $this->settings["rogue-backstab-damage"], $event, true);
         }
         if($class === "ninja"){
             $n = $this->ninja[$uuid] ?? ["hits" => 0, "readyAt" => 0, "activeUntil" => 0, "super" => false];
@@ -242,13 +280,14 @@ final class ClassManager{
         }
     }
 
-    private function trueDamage(Player $attacker, Player $victim, float $damage, EntityDamageByEntityEvent $source) : void{
+    private function trueDamage(Player $attacker, Player $victim, float $damage, EntityDamageByEntityEvent $source, bool $backstab = false) : void{
         // Apply after RyzeMP finishes the accepted hit, so lethal backstabs retain
         // that hit's killer/cause instead of firing a death inside an unfinished event.
-        $this->core->getScheduler()->scheduleTask(new ClosureTask(function() use ($attacker, $victim, $damage, $source) : void{
-            if($this->core->isReady() && $victim->isConnected() && $victim->isAlive() && $this->validPvp($attacker, $victim)){
+        $this->core->getScheduler()->scheduleTask(new ClosureTask(function() use ($attacker, $victim, $damage, $source, $backstab) : void{
+            if(!$source->isCancelled() && $this->core->isReady() && $victim->isConnected() && $victim->isAlive() && $this->validPvp($attacker, $victim)){
                 $victim->setLastDamageCause($source);
                 $victim->setHealth(max(0.0, $victim->getHealth() - $damage));
+                if($backstab){$attacker->sendMessage($this->core->getMessages()->get("rogue_made_backstab_target", ["playerName" => $victim->getName(), "playerHealth" => $victim->getHealth()]));}
             }
         }));
     }

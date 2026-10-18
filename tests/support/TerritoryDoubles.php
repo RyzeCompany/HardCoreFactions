@@ -192,6 +192,10 @@ namespace pocketmine\player{
     class Player implements CommandSender{
         public bool $playedBefore = true;
         public bool $alive = true;
+        public bool $spectator = false;
+        public bool $itemCooldown = false;
+        public function isSpectator() : bool{return $this->spectator;}
+        public function hasItemCooldown(\pocketmine\item\Item $item) : bool{return $this->itemCooldown;}
         public function hasPlayedBefore() : bool{return $this->playedBefore;}
         public function isAlive() : bool{return $this->alive;}
         public array $messages = [];

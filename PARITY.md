@@ -1,4 +1,4 @@
-# Auditoría funcional de beta.12
+# Auditoría funcional de beta.13
 
 La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son referencias funcionales, no dependencias ejecutables ni servidores alternativos.
 
@@ -24,6 +24,7 @@ La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son refer
 - Mage apunta a enemigos según sus mensajes; el ZIP tiene una condición invertida. Bard no deja de emitir el aura al llegar al máximo de energía. Se comprueba mundo y distancia antes de aplicar efectos.
 - Archer conserva **+2 de daño base**, la operación ejecutada por Vital. El texto original “+10%” sigue configurable y no describe exactamente ese cálculo.
 - Los efectos propios se identifican por instancia y restauran la poción anterior al retirar clase/encantamiento. Los pasivos no borran las habilidades activas en el siguiente ciclo.
+- Se añaden los avisos solicitados al activar/desactivar clases y los motivos de bloqueo de habilidades. Un clic en un bloque protegido puede lanzar la habilidad sin habilitar el acceso al bloque; no funciona en modo espectador ni durante confirmaciones de estado HCF. Se sincroniza el cambio de armadura antes de aplicar habilidades para evitar retirar su efecto en el siguiente ciclo. Rogue conserva los sectores cardinales de Vital, ocho puntos extra y seis segundos de cooldown; su aviso refleja la salud posterior al daño.
 - Los contadores de home/stuck/logout se cancelan al moverse en cualquier eje, no solo en dos simultáneamente. Stuck resuelve un suelo seguro y sale también desde Y70.
 - Una llave de crate produce tres sorteos. Se corrige la triple resta de llaves del bucle del ZIP. Los argumentos de `/key give` se validan antes de generar objetos.
 - Ediciones de crates revalidan OP y versión; una respuesta antigua no sobrescribe cambios nuevos. Las vistas de premios son de solo lectura.

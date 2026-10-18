@@ -18,7 +18,10 @@ final class ClassListener implements Listener{
     public function onDamage(EntityDamageByEntityEvent $event) : void{
         if($this->core->isReady()){$this->core->getClassManager()->damage($event);}
     }
-    /** @priority MONITOR */
+    /**
+     * @priority MONITOR
+     * @handleCancelled
+     */
     public function onHit(EntityDamageByEntityEvent $event) : void{
         if($this->core->isReady()){$this->core->getClassManager()->acceptedHit($event);}
     }
@@ -26,7 +29,12 @@ final class ClassListener implements Listener{
     public function onUse(PlayerItemUseEvent $event) : void{
         if($this->core->isReady() && $this->core->getClassManager()->useItem($event->getPlayer(), $event->getItem())){$event->cancel();}
     }
-    /** @priority HIGHEST */
+    /**
+     * A protected block may reject interaction without rejecting a class spell.
+     * The event remains cancelled; class, player and PvP rules are checked again.
+     * @priority HIGHEST
+     * @handleCancelled
+     */
     public function onInteract(PlayerInteractEvent $event) : void{
         if($event->getAction() === PlayerInteractEvent::RIGHT_CLICK_BLOCK && $this->core->isReady() &&
             $this->core->getClassManager()->useItem($event->getPlayer(), $event->getItem())){$event->cancel();}

@@ -16,7 +16,7 @@ Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una so
 | Combat Tag | Renovación de ambos por melee/flecha, terceros, aliados, ataques cancelados, entrada a zona segura por movimiento/teleport, muerte y reconexión |
 | Logout/logger | Salida completa sin NPC; salida normal fuera de Spawn con NPC; 60 HP/27,5 s; aliados/protección, reconexión sobreviviente, muerte NPC y reinicio |
 | Muerte logger | DTR/estadística/loot una vez; borrar todas las ranuras/XP al volver; volver de nuevo con equipo nuevo; muerte por ambiente y proyectil |
-| Clases | Seis armaduras, pieza faltante, energías, efectos pasivos/activos, mundo/distancia, aliados/enemigos, PvP Timer/SOTW, cambio de armadura y poción externa |
+| Clases | Seis armaduras: aviso único de activación/desactivación, cambio directo y muerte; pieza faltante, energías, efectos pasivos/activos, mundo/distancia, aliados/enemigos, PvP Timer/SOTW, cambio de armadura y poción externa; azúcar/pluma Archer y hechizos Mage tanto al aire como sobre puerta/cofre protegido sin abrir el bloque; habilidad inmediatamente al reequipar; mensajes de motivos sin spam |
 | Archer/Rogue/Ninja | Marca y bonus, backstab/orientación/cooldown/atribución de muerte, quince impactos de Katana y expiración |
 | Consumibles | Perla 15 s, normal 30 s, encantada 1 h, efectos/comida, uso cancelado, SecondChance y persistencia |
 | Kits | Crear/editar/eliminar, formulario, permiso cambiado mientras está abierto, cooldown, armadura ocupada, inventario lleno y reinicio |
