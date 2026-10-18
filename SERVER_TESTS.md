@@ -82,3 +82,10 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - Conquest debe mostrar objetivo, puntos propios, lider y cuatro zonas en la sidebar con presentation.yml existente, sin superar quince filas. Comprobar cambios de lider y finalizacion.
 - Configurar temporalmente un objetivo pequeno y premios en conquest.yml: al ganar, sumar winner-faction-points una vez y entregar winner-keys de winner-crate al lider. Probar lider offline, inventario lleno y reinicio antes/despues de reclamar; no duplicar premios ni contar captura KOTH. Defaults: sin premios de ranking ni llaves.
 - `/conquest stop` no premia y deja de puntuar. En una copia de pruebas, simular fallo SQL durante la victoria: rollback, sin anuncio de victoria ni premios, manteniendo protecciones del nucleo. Verificar recuperacion del evento al reparar y reiniciar.
+
+# Comprobaciones de beta.24
+
+- Con dos cuentas frente a una crate, descargar su chunk y volver repetidas veces desde una sola cuenta: sus lineas deben retirarse al salir y reaparecer una sola vez al volver; la segunda cuenta conserva sus lineas e IDs. Repetir con otra crate, reconexion, teleport, cambio de mundo, edicion de texto, traslado y eliminacion de la crate.
+- Comprobar que la crate mantiene la posicion, las lineas y la separacion configuradas. Los contadores solo cambian cuando corresponde y no debe forzarse la carga del chunk.
+- En Conquest, capturar una zona y morir con puntos acumulados; los mensajes de captura y penalizacion solo deben aparecer tras confirmar el guardado. Repetir con la muerte de un Combat Logger y confirmar que sus estadisticas y los puntos se guardan juntos.
+- En una copia de pruebas, provocar un error SQL durante una captura y una penalizacion. No debe anunciarse un cambio revertido; las protecciones del nucleo deben seguir activas hasta reparar el almacenamiento. La comprobacion automatica usa SQLite y la API nativa de RyzeMP; la visual de Bedrock se valida en este servidor de pruebas.

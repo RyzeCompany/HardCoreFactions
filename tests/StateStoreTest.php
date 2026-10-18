@@ -169,6 +169,35 @@ $sql->drain();
 check(!$invalid->isReady() && !$activated && count($errors) === 2, "datos corruptos no se sustituyen por estado vacio");
 $invalid->close();
 
+// Deferred callbacks must not split another manager's transaction. New writes
+// and deletions arriving in flight must still survive dirty-collection tracking.
+$sql = new DeferredSql(":memory:");
+$deferred = new StateStore($sql, static function(Throwable $e) : void{throw $e;});
+$deferred->open(static function() : void{}); $sql->drain(); $notifications = [];
+$deferred->replace("profiles", ["alice" => ["rank" => "one"], "bob" => ["rank" => "one"]]);
+$deferred->afterCommit(static function() use (&$notifications) : void{$notifications[] = "first";}, enqueue: false);
+check($sql->writes === 0 && $notifications === [], "callback aplazado no inicia una transaccion parcial");
+$deferred->replace("stats", ["alice" => ["deaths" => 1]]); $deferred->flush();
+$deferred->replace("profiles", ["alice" => ["rank" => "two"]]);
+$deferred->replace("stats", ["alice" => ["deaths" => 2]]);
+$deferred->replace("stats", ["alice" => ["deaths" => 1]]);
+$deferred->afterCommit(static function() use (&$notifications) : void{$notifications[] = "second";}, enqueue: false);
+$sql->drainOne();
+check($notifications === ["first"] && $sql->writes === 2, "COMMIT anterior no libera callbacks de cambios posteriores");
+$sql->drain();
+check($notifications === ["first", "second"] &&
+    json_decode($sql->db->querySingle("SELECT payload FROM hcf_records WHERE collection='profiles' AND record_id='alice'"), true)["rank"] === "two" &&
+    $sql->db->querySingle("SELECT COUNT(*) FROM hcf_records WHERE collection='profiles' AND record_id='bob'") === 0 &&
+    json_decode($sql->db->querySingle("SELECT payload FROM hcf_records WHERE collection='stats' AND record_id='alice'"), true)["deaths"] === 1,
+    "colecciones modificadas conservan actualizaciones, borrados y cambios revertidos durante el guardado");
+$deferred->replace("profiles", ["alice" => ["rank" => "temporary"]]);
+$deferred->replace("profiles", ["alice" => ["rank" => "two"]]);
+$deferred->afterCommit(static function() use (&$notifications) : void{$notifications[] = "reverted";});
+check($sql->writes === 2 && end($notifications) === "reverted", "revertir al estado confirmado libera callback sin reescribir SQL");
+for($i = 0; $i < 50; ++$i){$deferred->flush();}
+check($sql->writes === 2 && $sql->waitCalls === 0, "guardados sin cambios no crean trabajo SQL ni bloquean el hilo");
+$deferred->close();
+
 // Shutdown during load must not register managers or seed fresh defaults.
 $sql = new DeferredSql(":memory:");
 $early = new StateStore($sql, static function(Throwable $e) : void{throw $e;});

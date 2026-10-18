@@ -18,6 +18,7 @@ final class StateStore{
         "deliveries", "kits", "kit-cooldowns", "crates", "reclaims", "reclaim-cooldowns", "koths", "conquests", "events", "stats", "holograms", "shops"];
     private array $data = [];
     private array $committed = [];
+    private array $dirtyCollections = [];
     private bool $ready = false;
     private bool $writing = false;
     private bool $failed = false;
@@ -90,18 +91,19 @@ final class StateStore{
         $this->collection($scope);
         if(($this->data[$scope] ?? []) === $records){return;}
         $this->data[$scope] = $records;
+        $this->dirtyCollections[$scope] = true;
         ++$this->revision;
     }
 
-    /** Run a world-side action only after the current cached revision is durable. */
-    public function afterCommit(callable $callback) : void{
+    /** Set enqueue=false when the caller must finish staging a larger transaction. */
+    public function afterCommit(callable $callback, bool $enqueue = true) : void{
         if(!$this->isReady()){throw new RuntimeException("La base de datos no esta disponible.");}
         if($this->committedRevision >= $this->revision){
             try{$callback();}catch(Throwable $e){$this->fail($e);}
             return;
         }
         $this->commitCallbacks[] = [$this->revision, Closure::fromCallable($callback)];
-        $this->flush();
+        if($enqueue){$this->flush();}
     }
 
     /** Enqueue changed rows only; never wait for disk during gameplay. */
@@ -111,10 +113,12 @@ final class StateStore{
         }
         $target = $this->data;
         $targetRevision = $this->revision;
+        $dirty = $this->dirtyCollections;
+        $this->dirtyCollections = [];
         $queries = ["BEGIN IMMEDIATE;"];
         $parameters = [[]];
         try{
-            foreach(self::COLLECTIONS as $scope){
+            foreach(array_keys($dirty) as $scope){
                 $before = $this->committed[$scope] ?? [];
                 $after = $target[$scope] ?? [];
                 foreach($after as $id => $record){

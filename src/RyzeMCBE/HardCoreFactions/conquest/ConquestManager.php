@@ -199,8 +199,11 @@ final class ConquestManager{
         $this->stage();
         if($loss > 0){
             $name = $factions->info($team, time())["name"];
-            // Do not flush here: logger death, stats and event changes must share their caller's transaction.
-            if($this->core->isReady()){$this->core->getServer()->broadcastMessage($this->message("conquest_death", ["faction" => $name, "points" => $loss]));}
+            $message = $this->message("conquest_death", ["faction" => $name, "points" => $loss]);
+            // Logger death, faction changes, stats and event changes share the caller's transaction.
+            $this->storage->afterCommit(function() use ($message) : void{
+                if($this->core->isReady()){$this->core->getServer()->broadcastMessage($message);}
+            }, enqueue: false);
         }
     }
     public function tick() : void{
@@ -230,8 +233,19 @@ final class ConquestManager{
             if(($won["prizes"] ?? []) !== []){$this->core->getDeliveryManager()->commitPending();}
             return;
         }
-        $this->core->getFactionManager()->flush(false); $this->storage->flush();
-        foreach($result["changes"] ?? [] as $zone => $capture){$this->core->getServer()->broadcastMessage($this->message("conquest_capturing", ["zone" => self::LABELS[$zone], "faction" => $teams[$capture["team"]]["name"]]));}
+        $this->core->getFactionManager()->flush(false);
+        $announcements = [];
+        foreach($result["changes"] ?? [] as $zone => $capture){
+            $announcements[] = $this->message("conquest_capturing", ["zone" => self::LABELS[$zone], "faction" => $teams[$capture["team"]]["name"]]);
+        }
+        if($announcements !== []){
+            $this->storage->afterCommit(function() use ($announcements) : void{
+                if($this->core->isReady()){
+                    foreach($announcements as $message){$this->core->getServer()->broadcastMessage($message);}
+                }
+            }, enqueue: false);
+        }
+        $this->storage->flush();
     }
     public function shutdown() : void{$this->state->resetCaptures(); $this->stage(); $this->storage->flush();}
 }

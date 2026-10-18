@@ -6,9 +6,11 @@ namespace RyzeMCBE\HardCoreFactions\crate;
 
 use pocketmine\event\Listener;
 use pocketmine\event\block\BlockBreakEvent;
+use pocketmine\event\entity\EntityTeleportEvent;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerPostChunkSendEvent;
 use pocketmine\event\player\PlayerQuitEvent;
+use pocketmine\player\Player;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
 final class CrateListener implements Listener{
@@ -30,5 +32,9 @@ final class CrateListener implements Listener{
     public function onChunk(PlayerPostChunkSendEvent $event) : void{
         if($this->core->isReady()){$this->core->getCrateManager()->chunk($event->getPlayer(), $event->getChunkX(), $event->getChunkZ());}
     }
-    public function onQuit(PlayerQuitEvent $event) : void{if($this->core->isReady()){$this->core->getCrateManager()->quit($event->getPlayer());}}
+    /** @priority MONITOR */
+    public function onTeleport(EntityTeleportEvent $event) : void{
+        if(!$event->isCancelled() && $event->getEntity() instanceof Player){$this->core->getCrateManager()->teleport($event->getEntity());}
+    }
+    public function onQuit(PlayerQuitEvent $event) : void{$this->core->getCrateManager()->quit($event->getPlayer());}
 }

@@ -1,6 +1,8 @@
-# HardCoreFactions — 0.1.0-beta.23
+# HardCoreFactions — 0.1.0-beta.24
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+
+Beta.24 retira por sesión los hologramas de crates al perder el chunk, cambiar de mundo, teletransportarse o salir; al regresar reutiliza los IDs mientras dure la sesión y actualiza el texto sin duplicarlo. Los anuncios de captura y penalización de Conquest se envían solo después de confirmar la transacción SQL, junto con el estado del Combat Logger cuando corresponde. El guardado examina únicamente las colecciones modificadas. Se conservan los textos, la configuración y las reglas HCF; no hay migración de datos.
 
 Beta.23 corrige la acumulacion de copias del holograma MAP INFO al descargar y volver a recibir su chunk. La retirada se envia directamente a la sesion, incluso despues de perder el chunk o cambiar de mundo, y las lineas conservan sus IDs durante la sesion. La visibilidad se comprueba cada tick; los contadores siguen actualizandose una vez por segundo. No fuerza la carga de chunks ni cambia los textos, la ubicacion o la configuracion.
 

@@ -24,7 +24,8 @@ use RyzeMCBE\HardCoreFactions\ui\FormDialog;
 final class CrateManager{
     private array $crates;
     private array $placing = [];
-    private array $particles = [];
+    /** Particles keep their IDs for each crate and player session until quit. */
+    private array $views = [];
     private array $settings;
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $this->crates = $storage->collection("crates");
@@ -147,7 +148,7 @@ final class CrateManager{
             else{
                 if(!isset($this->crates[$id])){throw new DomainException("The crate does not exist!");}
                 if($sub === "place"){$this->placing[FactionManager::uuid($sender)] = $id; $sender->sendMessage($this->core->getMessages()->get("crate_place_prompt"));}
-                elseif($sub === "delete"){if(strtolower((string) ($this->core->getKothManager()->display()["name"] ?? "")) !== "" && $id === "koth"){throw new DomainException("Deten KOTH antes de eliminar su crate de premios.");} $name = $this->crates[$id]["name"]; $this->hide($id); unset($this->crates[$id]); $this->save(); $sender->sendMessage($this->core->getMessages()->get("crate_delete_correctly", ["crateName" => $name]));}
+                elseif($sub === "delete"){if(strtolower((string) ($this->core->getKothManager()->display()["name"] ?? "")) !== "" && $id === "koth"){throw new DomainException("Deten KOTH antes de eliminar su crate de premios.");} $name = $this->crates[$id]["name"]; $this->hide($id, true); unset($this->crates[$id]); $this->save(); $sender->sendMessage($this->core->getMessages()->get("crate_delete_correctly", ["crateName" => $name]));}
                 elseif($sub === "items"){$this->core->getDeliveryManager()->queue(FactionManager::uuid($sender), array_values(ItemCodec::decodeAll($this->crates[$id]["items"])));}
                 elseif($sub === "info"){
                     $r = $this->crates[$id];
@@ -185,36 +186,79 @@ final class CrateManager{
     }
 
     private function refresh(string $id) : void{
-        unset($this->particles[$id]);
+        $this->hide($id);
         foreach($this->core->getServer()->getOnlinePlayers() as $player){$this->showHologram($player, $id);}
     }
-    private function showHologram(Player $player, string $id) : void{
-        $crate = $this->crates[$id] ?? null; $p = $crate["position"] ?? null;
-        if($p === null || !$player->isConnected() || $player->getWorld()->getFolderName() !== $p["world"] ||
-            !$player->hasReceivedChunk($p["x"] >> 4, $p["z"] >> 4)){return;}
-        foreach($this->settings["hologram-lines"] ?? [] as $line => $text){
-            $this->particles[$id][$line] ??= new FloatingTextParticle(strtr($text, ["&" => "§", "{format}" => str_replace("&", "§", $crate["format"])]));
-            $particle = $this->particles[$id][$line]; $particle->setInvisible(false);
-            $player->getWorld()->addParticle(new Position($p["x"] + 0.5, $p["y"] + 1.63 - $line * 0.22, $p["z"] + 0.5, $player->getWorld()), $particle, [$player]);
-        }
-    }
-    private function hide(string $id) : void{
+    private function canView(Player $player, string $id) : bool{
         $p = $this->crates[$id]["position"] ?? null;
-        if($p === null){return;}
-        foreach($this->particles[$id] ?? [] as $line => $particle){
-            $particle->setInvisible(true);
-            foreach($this->core->getServer()->getOnlinePlayers() as $player){
-                if($player->getWorld()->getFolderName() === $p["world"]){$player->getWorld()->addParticle(new Position($p["x"] + 0.5,
-                    $p["y"] + 1.63 - $line * 0.22, $p["z"] + 0.5, $player->getWorld()), $particle, [$player]);}
+        return $p !== null && $player->isConnected() && $player->getWorld()->getFolderName() === $p["world"] &&
+            $player->hasReceivedChunk($p["x"] >> 4, $p["z"] >> 4);
+    }
+    private function showHologram(Player $player, string $id, bool $force = false) : void{
+        if(!$this->canView($player, $id)){$this->hideView($player, $id); return;}
+        $crate = $this->crates[$id]; $p = $crate["position"];
+        $session = $player->getId();
+        $this->views[$session] ??= ["player" => $player, "crates" => []];
+        $this->views[$session]["crates"][$id] ??= ["particles" => [], "positions" => [], "text" => [], "visible" => false];
+        $view = &$this->views[$session]["crates"][$id];
+        foreach(array_values($this->settings["hologram-lines"] ?? []) as $line => $template){
+            $text = strtr((string) $template, ["&" => "§", "{format}" => str_replace("&", "§", $crate["format"])]);
+            if(!$force && $view["visible"] && ($view["text"][$line] ?? null) === $text){continue;}
+            $particle = $view["particles"][$line] ??= new FloatingTextParticle($text);
+            $particle->setText($text); $particle->setInvisible(false);
+            $position = new Position($p["x"] + 0.5, $p["y"] + 1.63 - $line * 0.22, $p["z"] + 0.5, $player->getWorld());
+            $player->getWorld()->addParticle($position, $particle, [$player]);
+            $view["positions"][$line] = $position; $view["text"][$line] = $text;
+        }
+        $view["visible"] = true;
+    }
+    private function hideView(Player $player, string $id) : void{
+        $session = $player->getId(); $view = $this->views[$session]["crates"][$id] ?? null;
+        if($view === null || !$view["visible"]){return;}
+        if($player->isConnected()){
+            foreach($view["particles"] as $line => $particle){
+                $particle->setInvisible(true);
+                // The world filters recipients after chunk unload. Send only native removal packets directly.
+                foreach($particle->encode($view["positions"][$line]) as $packet){$player->getNetworkSession()->sendDataPacket($packet);}
             }
         }
-        unset($this->particles[$id]);
+        $this->views[$session]["crates"][$id]["visible"] = false;
+    }
+    private function hide(string $id, bool $forget = false) : void{
+        foreach($this->views as $session => $view){
+            $this->hideView($view["player"], $id);
+            if($forget){unset($this->views[$session]["crates"][$id]);}
+        }
+    }
+    public function teleport(Player $player) : void{
+        foreach(array_keys($this->views[$player->getId()]["crates"] ?? []) as $id){$this->hideView($player, $id);}
+    }
+    public function syncVisibility() : void{
+        if(!$this->core->isReady()){return;}
+        foreach($this->views as $view){
+            $player = $view["player"];
+            if(!$player->isConnected()){$this->quit($player); continue;}
+            foreach($view["crates"] as $id => $crate){
+                if($crate["visible"] && !$this->canView($player, $id)){$this->hideView($player, $id);}
+            }
+        }
+    }
+    public function tick() : void{
+        if(!$this->core->isReady()){return;}
+        foreach($this->core->getServer()->getOnlinePlayers() as $player){
+            foreach(array_keys($this->crates) as $id){$this->showHologram($player, $id);}
+        }
     }
     public function chunk(Player $player, int $x, int $z) : void{
         foreach($this->crates as $id => $r){$p = $r["position"] ?? null;
-            if($p !== null && ($p["x"] >> 4) === $x && ($p["z"] >> 4) === $z){$this->showHologram($player, $id);}
+            if($p !== null && ($p["x"] >> 4) === $x && ($p["z"] >> 4) === $z){$this->showHologram($player, $id, true);}
         }
     }
-    public function quit(Player $player) : void{unset($this->placing[FactionManager::uuid($player)]);}
-    public function shutdown() : void{foreach(array_keys($this->crates) as $id){$this->hide($id);}}
+    public function quit(Player $player) : void{
+        $this->teleport($player); unset($this->placing[FactionManager::uuid($player)], $this->views[$player->getId()]);
+    }
+    public function shutdown() : void{
+        foreach($this->views as $view){$this->teleport($view["player"]);}
+        $this->views = []; $this->placing = [];
+    }
 }
