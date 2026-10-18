@@ -1,6 +1,6 @@
-# HardCoreFactions — 0.1.0-beta.14
+# HardCoreFactions — 0.1.0-beta.15
 
-Núcleo HCF para **RyzeMCBE/RyzeMP API 5**. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
+Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
 Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan está excluido**: no hay bans por muerte, vidas ni comandos para revivir. Las comprobaciones automáticas usan SQLite/NBT reales y dobles de servidor; la validación dentro de RyzeMP corresponde a la fase final de pruebas. El PR sigue en borrador.
 
@@ -117,6 +117,10 @@ Beta.13 añade avisos configurables al activar/desactivar cualquiera de las seis
 Beta.14 completa `/f who`/`info` con home, co-líderes, miembros conectados/desconectados, kills y recuperación de DTR. Conecta los mensajes de facciones, utilidades, crates, reclaim y eventos a `messages.yml`, conservando overrides y añadiendo defaults en memoria a archivos anteriores. Añade avisos de conexión/salida, avisos privados a miembros y muertes ambientales con sonido de trueno; las muertes por mobs conservan su descripción nativa. Las coordenadas siguen gestionadas por RyzeMP.
 
 La revisión final corrige `/near` al área de 200 bloques por eje de Vital y admite `Armor` moderno en `/rename`. SecondChance sin cooldown de perla informa sin consumir. Los ítems especiales usados sobre bloques protegidos mantienen cancelado el acceso al bloque; Crowbar respeta además cancelaciones ajenas antes de modificarlo. Los avisos de premios se guardan junto a la entrega y se envían tras su confirmación SQL. Los mensajes de StormBreaker/NinjaShear anuncian sus plazos reales: 2/1 segundos. Se verifican SOTW, EOTW, KeyAll y la entrega de puntos/llaves KOTH mediante eventos simulados; falta la fase de clientes reales descrita en `SERVER_TESTS.md`.
+
+Beta.15 migra los 44 comandos principales, sus subcomandos y aliases a Commando suministrado por RyzeMP. Requiere `CommandMetadata::API_VERSION >= 1`; al cargar en un servidor anterior muestra un error explícito. El PHAR HCF no incluye Commando ni SimplePacketHandler. Se conservan los manejadores de juego, los tokens originales, permisos, formularios e inventarios. La API valida argumentos y anuncia las opciones del cliente, con sugerencias de jugadores conocidos, facciones, zonas, crates, kits, rangos, KOTH y reclaim. Los nombres se refrescan cuando cambia su lista; no consulta SQL sincrónicamente. Los subcomandos administrativos se filtran por permisos y se revalidan al ejecutar.
+
+`CommandFlowTest.php` usa las clases reales del framework y `Command` desde la copia de RyzeMP indicada por `RYZEMP_COMMAND_API_ROOT`, con dobles de servidor/protocolo y SQLite real. Sin esa copia, la prueba informa SKIP; el workflow coordinado de RyzeMP la ejecuta contra su fuente y además comprueba arranque con el PHAR HCF. Las pruebas de paquete/metadata nativos pertenecen al PHPUnit de RyzeMP. Ninguna de ellas confirma la interfaz visual de un cliente Bedrock.
 
 ```sh
 php -dphar.readonly=0 scripts/build-phar.php

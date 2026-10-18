@@ -20,7 +20,12 @@ namespace pocketmine\utils{
     }
 }
 namespace pocketmine\plugin{
-    class PluginBase{
+    interface Plugin{public function isEnabled() : bool;}
+    class PluginBase implements Plugin{
+        public bool $enabled = true;
+        public function isEnabled() : bool{return $this->enabled;}
+        public function getName() : string{return "HardCoreFactions";}
+        public function getDescription() : object{return new \TestCommandDescription();}
         public array $testLog = [];
         private ?\pocketmine\Server $testServer = null;
         private ?object $testScheduler = null;
@@ -218,6 +223,8 @@ namespace pocketmine\player{
             if(class_exists(\pocketmine\nbt\tag\CompoundTag::class)){$this->initEntity(\pocketmine\nbt\tag\CompoundTag::create());}
             $this->network = new class{
                 public array $sent = [];
+                public int $commandSyncs = 0;
+                public function syncAvailableCommands() : void{++$this->commandSyncs;}
                 public function getTypeConverter() : object{
                     return new class{
                         public function getBlockTranslator() : object{
@@ -240,7 +247,8 @@ namespace pocketmine\player{
         public function hidePlayer(Player $p) : void{$this->hidden[$p->getName()]=true;}
         public function showPlayer(Player $p) : void{unset($this->hidden[$p->getName()]);}
         public function getWorld() : World{return $this->world;}
-        public function hasPermission(string $permission) : bool{return $this->permission;}
+        public array $permissionOverrides = [];
+        public function hasPermission(string $permission) : bool{return $this->permissionOverrides[$permission] ?? $this->permission;}
         public function addAttachment(object $plugin) : object{
             return new class{
                 private array $permissions = [];
@@ -289,6 +297,8 @@ namespace pocketmine\player{
 }
 namespace pocketmine{
     class Server{
+        private ?object $commandMap = null;
+        public function getCommandMap() : object{return $this->commandMap ??= new \TestCommandMap();}
         public array $listeners = [];
         public function getPluginManager() : object{return new class($this){
             public function __construct(private Server $server){}

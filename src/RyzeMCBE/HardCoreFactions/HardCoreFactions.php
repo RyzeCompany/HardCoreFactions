@@ -68,11 +68,19 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\presentation\HologramManager $hologramManager;
     private \RyzeMCBE\HardCoreFactions\gameplay\GameplayManager $gameplayManager;
 
-    protected function onLoad() : void{\RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();}
+    private \RyzeMCBE\HardCoreFactions\command\CommandRegistry $commandRegistry;
+
+    protected function onLoad() : void{
+        if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1){
+            throw new \RuntimeException("HardCoreFactions beta.15 requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
+        }
+        \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
+    }
 
     protected function onEnable() : void{
         $this->stopping = false;
         $this->messages = new Messages($this);
+        $this->commandRegistry = new \RyzeMCBE\HardCoreFactions\command\CommandRegistry($this);
         if(!\RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler::isRegistered()){
             \RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler::register($this);
         }
@@ -147,6 +155,9 @@ final class HardCoreFactions extends PluginBase{
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
+            if($this->isReady() && isset($this->commandRegistry)){
+                try{$this->commandRegistry->tick();}catch(Throwable $e){$this->storageError($e);}
+            }
         }), 20);
         $this->getLogger()->info("SQLite cargado con libasynql: rangos y facciones listos (RyzeMP API 5).");
     }
@@ -161,6 +172,7 @@ final class HardCoreFactions extends PluginBase{
 
     protected function onDisable() : void{
         $this->stopping = true;
+        if(isset($this->commandRegistry)){$this->commandRegistry->shutdown();}
         if(isset($this->menuManager)){$this->menuManager->shutdown();}
         if(isset($this->crateManager)){$this->crateManager->shutdown();}
         if(isset($this->specialItemManager)){$this->specialItemManager->shutdown();}
@@ -193,6 +205,10 @@ final class HardCoreFactions extends PluginBase{
     }
 
     public function onCommand(CommandSender $sender, Command $command, string $label, array $args) : bool{
+        return $this->dispatchHcfCommand($sender, strtolower($command->getName()), $args);
+    }
+
+    public function dispatchHcfCommand(CommandSender $sender, string $name, array $args) : bool{
         if(!$this->ready || !$this->storage->isReady()){
             $sender->sendMessage("§cLos datos de HCF aun no estan disponibles.");
             return true;
@@ -200,25 +216,42 @@ final class HardCoreFactions extends PluginBase{
         if($sender instanceof \pocketmine\player\Player && ($this->loggerManager->isPending($sender) || $this->deliveryManager->pending($sender))){
             $sender->sendMessage("§cSe esta confirmando tu estado HCF."); return true;
         }
-        if(in_array(strtolower($command->getName()), ["sotw", "eotw", "keyall"], true)){return $this->gameplayManager->execute($sender, strtolower($command->getName()), $args);}
-        if(in_array(strtolower($command->getName()), \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager::COMMANDS, true)){return $this->utilityManager->execute($sender, strtolower($command->getName()), $args);}
-        if(strtolower($command->getName()) === "holo"){return $this->hologramManager->execute($sender, $args);}
-        if(strtolower($command->getName()) === "items"){return $this->specialItemManager->execute($sender);}
-        if(strtolower($command->getName()) === "reclaim"){return $this->reclaimManager->execute($sender, $args);}
-        if(strtolower($command->getName()) === "logout"){return $this->loggerManager->execute($sender, $args);}
-        if(in_array(strtolower($command->getName()), ["kit", "gkit"], true)){return $this->kitManager->execute($sender, strtolower($command->getName()), $args);}
-        if(in_array(strtolower($command->getName()), ["crate", "key"], true)){return $this->crateManager->execute($sender, strtolower($command->getName()), $args);}
-        if(strtolower($command->getName()) === "koth"){return $this->kothManager->execute($sender, $args);}
-        if(strtolower($command->getName()) === "f"){
+        if(in_array($name, ["sotw", "eotw", "keyall"], true)){return $this->gameplayManager->execute($sender, $name, $args);}
+        if(in_array($name, \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager::COMMANDS, true)){return $this->utilityManager->execute($sender, $name, $args);}
+        if($name === "holo"){return $this->hologramManager->execute($sender, $args);}
+        if($name === "items"){return $this->specialItemManager->execute($sender);}
+        if($name === "reclaim"){return $this->reclaimManager->execute($sender, $args);}
+        if($name === "logout"){return $this->loggerManager->execute($sender, $args);}
+        if(in_array($name, ["kit", "gkit"], true)){return $this->kitManager->execute($sender, $name, $args);}
+        if(in_array($name, ["crate", "key"], true)){return $this->crateManager->execute($sender, $name, $args);}
+        if($name === "koth"){return $this->kothManager->execute($sender, $args);}
+        if($name === "f"){
             return $this->factionCommands->execute($sender, $args);
         }
-        if(strtolower($command->getName()) === "pvp"){
+        if($name === "pvp"){
             return $this->combatManager->execute($sender, $args);
         }
-        if(in_array(strtolower($command->getName()), ["opclaim", "god", "money", "pay"], true)){
-            return $this->territoryCommands->execute($sender, strtolower($command->getName()), $args);
+        if(in_array($name, ["opclaim", "god", "money", "pay"], true)){
+            return $this->territoryCommands->execute($sender, $name, $args);
         }
-        return $this->rankCommands->execute($sender, strtolower($command->getName()), $args);
+        return $this->rankCommands->execute($sender, $name, $args);
+    }
+
+    /** Public names for command suggestions; authoritative records remain in their managers. */
+    public function getCommandNames(string $kind) : array{
+        if(!$this->isReady()){return [];}
+        $state = $this->factionManager->state();
+        if($kind === "player"){
+            $names = array_column($state->snapshot()["users"], "name");
+            foreach($this->getServer()->getOnlinePlayers() as $player){if($player->isConnected()){$names[] = $player->getName();}}
+        }elseif($kind === "faction"){
+            $names = [];
+            foreach($state->factions() as $id){$names[] = $state->info($id, time())["name"];}
+        }elseif($kind === "zone"){$names = array_column($state->snapshot()["system-claims"], "name");}
+        elseif($kind === "rank"){$names = array_keys($this->rankManager->listRanks());}
+        elseif(in_array($kind, ["kit", "crate", "koth", "reclaim"], true)){$names = array_column($this->storage->collection(["kit" => "kits", "crate" => "crates", "koth" => "koths", "reclaim" => "reclaims"][$kind]), "name");}
+        else{return [];}
+        $names = array_values(array_unique($names)); sort($names, SORT_NATURAL | SORT_FLAG_CASE); return $names;
     }
 
     public function getFactionManager() : FactionManager{

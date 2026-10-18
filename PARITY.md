@@ -1,4 +1,4 @@
-# Auditoría funcional de beta.14
+# Auditoría funcional de beta.15
 
 La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son referencias funcionales, no dependencias ejecutables ni servidores alternativos.
 
@@ -72,6 +72,10 @@ SQLite sustituye los YAML mutables y los guardados/recargas manuales de faccione
 Se conservan las interfaces de usuario relevantes: gkit y configuración mediante formularios; crates mediante cofre nativo de 27 slots; craft y enderchest mediante inventarios nativos. No se requieren plugins externos de inventarios, cooldowns, permisos o crates.
 
 No se copian archivos archivados, clases sin registrar, webhooks, credenciales o integraciones externas de los ZIP. GreekRanks sirve como referencia de presentación; no se incorpora su plugin completo de nicks, tags y comandos adicionales.
+
+## API de comandos nativa
+
+Beta.15 utiliza las clases públicas de Commando integradas en RyzeMP. Hay esquema para los 44 comandos del manifiesto; la sustitución de rutas solo retira comandos pertenecientes al propio HCF. Se conservan aliases, tokens y manejadores. Los argumentos numéricos, opciones y duraciones se validan antes del manejador; los permisos y estados pendientes HCF siguen comprobándose al ejecutar. Se añaden sugerencias dinámicas para nombres y se retiran los comandos al deshabilitar el núcleo. Esta actualización requiere el servidor RyzeMP que suministra la API; el PHAR del plugin no incluye una copia del framework.
 
 ## Límites de la auditoría
 

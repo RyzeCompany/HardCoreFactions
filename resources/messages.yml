@@ -237,3 +237,9 @@ player_is_already_in_faction: '&cThe player you want to invite is already part o
 faction_is_full: '&eFaction &9{factionName} &eis full!'
 player_move_in_teleport_time: '&cYou moved in &l&eTeleport Time&r&c the time was canceled'
 player_near_header: '&6Nearby Players:'
+
+# Native RyzeMP command argument feedback.
+command_invalid_argument: '&cInvalid value "{value}" for argument #{position}.'
+command_too_many_arguments: '&cToo many arguments. Check the command usage.'
+command_missing_arguments: '&cMissing required arguments. Check the command usage.'
+command_no_arguments: '&cThis command does not accept arguments.'

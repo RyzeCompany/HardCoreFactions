@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+$nativeRoot=getenv("RYZEMP_COMMAND_API_ROOT") ?: dirname(__DIR__,2)."/RyzeMP";
+if(!is_file($nativeRoot."/lib/commando/src/CortexPE/Commando/BaseCommand.php")){
+    echo "SKIP: paired native-command source is verified in the RyzeMP integration job.\n";exit(0);
+}
+require_once __DIR__."/support/FlowBootstrap.php";
+// Load the native interface before defining the test command map.
+require_once $nativeRoot."/src/command/CommandMap.php";
+require_once __DIR__."/support/NativeCommandDoubles.php";
+spl_autoload_register(static function(string $class) use($nativeRoot) : void{
+    if(str_starts_with($class,"CortexPE\\Commando\\")){$path=$nativeRoot."/lib/commando/src/".str_replace("\\","/",$class).".php";}
+    elseif(in_array($class,["pocketmine\\command\\Command","pocketmine\\command\\CommandMetadata","pocketmine\\command\\CommandOverloadProvider"],true)){$path=$nativeRoot."/src/".str_replace("\\","/",substr($class,strlen("pocketmine\\"))).".php";}
+    else{return;}if(is_file($path)){require_once $path;}
+},true,true);
+
+use pocketmine\player\Player;
+use RyzeMCBE\HardCoreFactions\command\CommandCatalog;
+use RyzeMCBE\HardCoreFactions\command\CommandRegistry;
+use RyzeMCBE\HardCoreFactions\command\HcfArgument;
+use RyzeMCBE\HardCoreFactions\command\HcfCommand;
+function commandCheck(bool $ok,string $label) : void{if(!$ok){throw new RuntimeException($label);}echo "OK: ".$label.PHP_EOL;}
+$db=tempnam(sys_get_temp_dir(),"hcf-commands-");$folder=sys_get_temp_dir()."/hcf-commands-".bin2hex(random_bytes(5));mkdir($folder);
+[$core,$sql,$store,$server,$world]=flowCore($db,$folder);$a=new Player("Alice",$world);$b=new Player("Bob",$world);$server->players=["Alice"=>$a,"Bob"=>$b];$server->ops=["Alice"=>true];$a->permission=$b->permission=true;$b->permissionOverrides["faction.command.use"]=false;
+foreach($server->players as $p){$core->getFactionManager()->observe($p);$core->getCombatManager()->connect($p);}$sql->drain();
+$registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
+$definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===44,"los 44 comandos principales tienen esquema y registro nativo");
+foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
+$map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
+$map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");
+$map->dispatch($a,"f promote Bob");$sql->drain();commandCheck(in_array("bob",$core->getFactionManager()->state()->info("alpha",time())["coLeaders"],true),"promote conserva el rol Co-Leader");
+$map->dispatch($a,"f setbalance Alpha 1000");$sql->drain();$map->dispatch($b,"f setbalance Alpha 9000");commandCheck($core->getFactionManager()->state()->factionBalance("alpha")===1000,"permiso administrativo se comprueba al ejecutar subcomandos");
+$map->dispatch($a,"f setbalance Alpha nope");$map->dispatch($a,"f setpoints Alpha 99999999999999999999999");commandCheck($core->getFactionManager()->state()->factionBalance("alpha")===1000,"argumentos invalidos y overflow no alcanzan operaciones administrativas");
+$before=$core->getFactionManager()->state()->balance("bob");$core->getFactionManager()->state()->adjustBalance("alice",100);$map->dispatch($a,"pay Bob 25");$sql->drain();commandCheck($core->getFactionManager()->state()->balance("bob")===$before+25,"pay conserva debito y credito por SQLite");
+$map->dispatch($a,"f info");commandCheck(str_contains(end($a->messages),"Alpha"),"info sin argumento conserva la consulta a la propia faccion");
+$root=$map->getCommand("f");$metadata=$root->getNetworkOverloads($b);$visible=[];foreach($metadata as $overload){$first=$overload->getParameters()[0]??null;if($first?->enum!==null){array_push($visible,...$first->enum->getValues());}}
+commandCheck(in_array("who",$visible,true)&&!in_array("setbalance",$visible,true),"autocompletado conserva aliases y oculta subcomandos sin permiso");
+$map->dispatch($a,"crate place Missing");commandCheck(str_contains(end($a->messages),"Missing"),"crate place mantiene su validacion de existencia");
+$registry->tick();$syncs=$a->getNetworkSession()->commandSyncs;$registry->tick();commandCheck($a->getNetworkSession()->commandSyncs===$syncs,"listas sin cambios no reenvian comandos cada segundo");
+$core->getFactionManager()->state()->observe("carol","Carol");$registry->tick();commandCheck($a->getNetworkSession()->commandSyncs===$syncs+1 && in_array("Carol",$registry->suggestions("player",$a),true),"un nombre nuevo actualiza sugerencias sin consulta SQL bloqueante");
+$state=$core->getFactionManager()->state();$state->create("carol","Beta",time());$registry->tick();commandCheck(in_array("Beta",$registry->suggestions("faction",$a),true),"facciones creadas actualizan sugerencias dinamicas");
+$map->dispatch($a,"sotw on 1m");commandCheck($core->getGameplayManager()->sotw(),"duracion validada llega al evento SOTW");$map->dispatch($a,"sotw off");
+$map->dispatch($a,"f chat faction");commandCheck($core->getFactionManager()->isFactionChat($a),"enum de canal conserva el cambio a chat de faccion");
+$map->dispatch($a,"f chat invalid");commandCheck($core->getFactionManager()->isFactionChat($a),"canal invalido no cambia el chat");
+$map->dispatch($a,"setrank Bob vip");commandCheck($core->getRankManager()->getRank("Bob")==="vip","comando de rango llega al manejador real");
+// Grammar coverage for every subcommand: valid representative tokens parse without executing gameplay.
+$sample=static fn(array $arg) : string=>match($arg["type"]){"enum"=>$arg["values"][0],"duration"=>"1m","integer","amount","amount_all","balance","key_amount","key_value"=>"1","number"=>"1.5","player"=>"Bob","faction","faction_player"=>"Alpha","key_target"=>"Silver",default=>"Sample"};
+foreach($definitions as $name=>$definition){$command=$map->getCommand($name);$args=array_map($sample,$definition["args"]);commandCheck($command->parseArguments($args,$a)["errors"]===[],"gramatica principal /".$name);foreach($definition["subs"] as $sub=>$data){$args=array_map($sample,$data["args"]);commandCheck($command->getSubCommands()[$sub]->parseArguments($args,$a)["errors"]===[],"gramatica /".$name." ".$sub);}}
+$sql->drain();(new ReflectionProperty($core,"ready"))->setValue($core,false);$map->dispatch($a,"f create Blocked");commandCheck(str_contains(end($a->messages),"disponibles"),"comandos nativos mantienen el bloqueo de datos no disponibles");(new ReflectionProperty($core,"ready"))->setValue($core,true);
+$registry->shutdown();commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null,"shutdown retira comandos y aliases de la API nativa");
+commandCheck($sql->waitCalls===0,"registro, sugerencias y comandos no esperan SQL");
+$server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
+echo "Comandos HCF verificados con el framework nativo de RyzeMP y SQLite real; servidor/protocolo simulados.".PHP_EOL;

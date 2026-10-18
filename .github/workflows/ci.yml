@@ -94,11 +94,12 @@ jobs:
           php tests/TerritoryPresentationFlowTest.php
           php tests/FeedbackFlowTest.php
           php tests/EventFlowTest.php
+          php tests/CommandFlowTest.php
       - name: Publicar artefacto de prueba
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta14
+          name: HardCoreFactions-beta15
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7
