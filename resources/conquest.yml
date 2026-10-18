@@ -1,0 +1,14 @@
+# Cuatro zonas independientes. Un rival debe sacar al capturador para quitarle el control.
+# Los puntos de este evento son distintos de los puntos de /f top.
+capture-seconds: 30
+points-per-capture: 1
+points-to-win: 250
+# Muerte normal o de Combat Logger durante el evento, en cualquier mundo.
+# Solo afecta a facciones que ya participan; nunca baja de cero.
+death-penalty: 20
+
+# Premios opcionales. Las llaves se entregan al lider, incluso si esta desconectado.
+# Configura ambos campos para entregar llaves de una crate existente.
+winner-faction-points: 0
+winner-crate: ''
+winner-keys: 0

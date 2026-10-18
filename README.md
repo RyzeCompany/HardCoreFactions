@@ -1,4 +1,4 @@
-# HardCoreFactions — 0.1.0-beta.19
+# HardCoreFactions — 0.1.0-beta.20
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
@@ -12,6 +12,7 @@ Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan es
 - Bard, Archer, Rogue, Mage y Miner de Vital; Ninja de AuraPvP. Activación por armadura.
 - Kits, crates con GUI de cofre, llaves, reclaim, hologramas y KOTH.
 - SOTW, EOTW, KeyAll, home/stuck, perlas y manzanas con cooldown.
+- Conquest de cuatro zonas, puntuaciones por faccion, penalizaciones y premios configurables.
 - Chat global con rangos, chat de facción, nametags, estadísticas y sidebar de territorio y contadores.
 - Tiendas mediante carteles, elevadores, herramientas de administración, ítems especiales y encantamientos de armadura.
 
@@ -27,6 +28,7 @@ Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan es
 | Combate | `/pvp enable`, `/logout`, `/god` |
 | Kits y recompensas | `/kit create|delete|edit`, `/gkit`, `/crate create|list|place|delete|edit|info|items`, `/key give`, `/reclaim [create|delete|list|get|info]`, `/holo tphere` |
 | Eventos | `/koth create|delete|start|stop|list`, `/sotw on <duracion>|off`, `/eotw on <duracion>|off`, `/keyall on <duracion>|off` |
+| Conquest | `/conquest create <arena>`, `setzone <arena> <red|blue|green|yellow>`, `start <arena>`, `stop`, `delete <arena>`, `list`, `status` |
 | Utilidades | `/spawn [jugador]`, `/tpa all`, `/players`, `/endplayers`, `/netherplayers`, `/near`, `/tl`, `/feed`, `/autofeed`, `/fix [all [jugador]]`, `/rename`, `/craft`, `/enderchest`/`ec`, `/brewer`, `/geffects`, `/clearentitys`, `/rb <jugador>`, `/items` |
 | Rangos | `/rank`, `/listranks`, `/setrank`, `/addrank`, `/delrank`, `/setgperm`, `/unsetgperm`, `/setuperm`, `/unsetuperm` |
 
@@ -43,6 +45,24 @@ Los permisos están declarados en `plugin.yml` y se revalidan al ejecutar las ac
 Spawn y Nether_Spawn bloquean daño ambiental, ataques entrantes y ataques desde dentro; pausan PvP Timer. Sus nombres se reconocen sin distinguir mayúsculas. Una zona administrativa con otro nombre protege construcción/contenedores y conserva el PvP. Los Nether_Spawn creados como zonas genéricas por betas antiguas se convierten a zonas seguras al cargar.
 
 `/f map` muestra/oculta columnas visuales del claim. Un cartel `[Subclaim]` junto a un cofre lo reserva al propietario, líder y co-líder; solo el propietario edita el cartel. El sistema distingue mundos, cofres dobles y la cara frontal. Raidable desactiva esa reserva. No se importan carteles de otros núcleos.
+
+## Conquest
+
+Conquest es un evento nuevo: AuraPvP no contiene una implementacion funcional que portar. Sus defaults son cuatro zonas (red, blue, green, yellow), un punto cada 30 segundos por zona, victoria a 250 y perdida de 20 puntos por muerte, sin bajar de cero. Todos esos numeros se editan en `conquest.yml`; son puntos del evento, separados de `/f top`.
+
+1. Como OP, ejecutar `/conquest create Arena`.
+2. Ejecutar `/conquest setzone Arena red`, seleccionar dos bloques con la azada (tocar y romper), y repetir `/conquest setzone Arena red` para confirmar. `cancel` cancela la seleccion.
+3. Repetir con `blue`, `green` y `yellow`. Las cuatro zonas deben estar en el mismo mundo y no solaparse. Se incluyen las superficies de los bloques seleccionados y su volumen vertical.
+4. Proteger la construccion del recinto por separado con `/opclaim`; configurar las zonas de captura no crea claims ni cobra.
+5. Usar `/conquest start Arena`. `/conquest status` muestra ranking y contadores; `/conquest list` muestra las arenas; `/conquest stop` detiene sin premio. No se puede editar o eliminar la arena activa.
+
+Cada zona mantiene al primer jugador elegible hasta que sale, muere, se desconecta, cambia de faccion o deja de ser elegible. Un rival dentro no pausa su captura: debe sacarlo, como en el KOTH actual. Un relevo, incluso de la misma faccion, empieza el intervalo de nuevo. Varios miembros pueden sumar desde zonas distintas; un tick retrasado otorga como maximo un intervalo por zona, sin recuperar capturas no observadas. Si varias zonas alcanzan el objetivo en un mismo tick, se resuelven en orden red, blue, green, yellow.
+
+Capturan jugadores de faccion en supervivencia/aventura, sin PvP Timer, god, confirmaciones de inventario o estado pendientes, ni proteccion de Spawn. SOTW impide iniciar y suspende capturas si se activa durante el evento. Las muertes normales y de Combat Logger, en cualquier mundo mientras corre el evento, penalizan a la faccion participante actual una sola vez desde el registro comun de muertes. Desconectarse por si solo no resta puntos: solo una muerte confirmada.
+
+SQL conserva arenas, reglas del evento en curso y puntos al reiniciar. Los contadores se reinician: el tiempo offline no captura. Una identidad persistente impide que disolver/recrear una faccion con el mismo nombre herede sus puntos. KOTH y Conquest guardan sus propios registros y pueden ejecutarse simultaneamente.
+
+No hay recompensas inventadas: `winner-faction-points` empieza en `0`, y `winner-crate: ''` / `winner-keys: 0` desactivan llaves. Para activarlas, configurar una crate existente y entre 1 y 64 llaves. La llave se toma como plantilla al iniciar; se entrega al lider mediante el outbox SQL, tambien offline. Victoria, puntos de ranking y reserva del premio se confirman en la misma transaccion, sin aumentar capturas KOTH ni repetir la recompensa tras reiniciar. El estado y los textos de Conquest aparecen en la sidebar; los formatos nuevos tienen valores de respaldo para `presentation.yml` de betas anteriores.
 
 ## Combate y desconexiones
 

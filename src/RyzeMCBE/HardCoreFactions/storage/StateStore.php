@@ -15,7 +15,7 @@ use Throwable;
  */
 final class StateStore{
     private const COLLECTIONS = ["factions", "users", "invites", "ranks", "profiles", "name-index", "system-claims", "subclaims", "combat", "loggers",
-        "deliveries", "kits", "kit-cooldowns", "crates", "reclaims", "reclaim-cooldowns", "koths", "events", "stats", "holograms", "shops"];
+        "deliveries", "kits", "kit-cooldowns", "crates", "reclaims", "reclaim-cooldowns", "koths", "conquests", "events", "stats", "holograms", "shops"];
     private array $data = [];
     private array $committed = [];
     private bool $ready = false;

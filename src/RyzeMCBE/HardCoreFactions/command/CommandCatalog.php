@@ -50,6 +50,11 @@ final class CommandCatalog{
         $definitions["koth"] = $root(subs: ["create" => $s([$a("name", "string", true)], op: true),
             "list" => $s(player: false), "start" => $s([$a("koth", "koth"), $a("time", "duration", true)], permission: "koth.start", player: false),
             "stop" => $s([$a("koth", "koth")], player: false, op: true), "delete" => $s([$a("koth", "koth")], player: false, op: true)], ingame: false);
+        $arena = $a("arena", "conquest");
+        $definitions["conquest"] = $root(subs: ["create" => $s([$a("name")], player: false, op: true),
+            "setzone" => $s([$arena, $a("zone", "enum", false, ["red", "blue", "green", "yellow"])], op: true),
+            "start" => $s([$arena], player: false, op: true), "stop" => $s(player: false, op: true),
+            "delete" => $s([$arena], player: false, op: true), "list" => $s(player: false), "status" => $s(player: false)], ingame: false);
         $subs = [
             "create" => $s([$a("name")]), "invite" => $s([$player]), "accept" => $s([$faction], ["join"]), "deny" => $s([$faction]), "invites" => $s(),
             "info" => $s([$a("faction_or_player", "faction_player", true)], ["who", "i", "show"], player: false),

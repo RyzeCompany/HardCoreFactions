@@ -42,7 +42,12 @@ final class PresentationManager implements Listener{
             "{{money}}" => (string) $state->balance($uuid), "{{kills}}" => (string) $this->core->getStatsManager()->data($uuid)["kills"]];
     }
     private function render(string $text, array $variables = []) : string{return str_replace("&", "§", strtr($text, $variables));}
-    private function line(string $key, array $variables = []) : string{return $this->render((string) ($this->settings["scoreboard"][$key] ?? ($key === "Claim" ? "&eClaim&r&7: {claim}" : $key)), $variables);}
+    private function line(string $key, array $variables = []) : string{
+        $fallbacks = ["Claim" => "&eClaim&r&7: {claim}", "Conquest" => "&6&lConquest&r &7[{target} pts]",
+            "ConquestOwn" => "&eTu faccion&7: &f{points}", "ConquestLeader" => "&6{faction}&7: &f{points}",
+            "ConquestZone" => "{zone}&7: &f{faction} &7[{time}]"];
+        return $this->render((string) ($this->settings["scoreboard"][$key] ?? $fallbacks[$key] ?? $key), $variables);
+    }
 
     private function territoryText(Player $player, array $territory) : string{
         $own = $territory["type"] === "faction" && $this->core->getFactionManager()->state()->getFactionId(FactionManager::uuid($player)) === $territory["id"];
@@ -92,6 +97,15 @@ final class PresentationManager implements Listener{
         $combat = $this->core->getCombatManager(); $classes = $this->core->getClassManager();
         foreach(["CombatTag" => $combat->tagRemaining($player), "Logout" => $this->core->getLoggerManager()->logoutRemaining($player)] as $key => $seconds){
             if($seconds > 0){$content[] = $this->line($key, ["{time}" => ScoreRows::time($seconds)]);}
+        }
+        $conquest = $this->core->getConquestManager()->display();
+        if($conquest !== null){
+            $content[] = $this->line("Conquest", ["{target}" => $conquest["target"], "{arena}" => $conquest["name"]]);
+            $team = $this->core->getFactionManager()->state()->getFactionId(FactionManager::uuid($player));
+            if($team !== null){$content[] = $this->line("ConquestOwn", ["{points}" => $conquest["scores"][$team]["points"] ?? 0]);}
+            $leader = array_key_first($conquest["scores"]);
+            if($leader !== null && $leader !== $team){$content[] = $this->line("ConquestLeader", ["{faction}" => $conquest["scores"][$leader]["name"], "{points}" => $conquest["scores"][$leader]["points"]]);}
+            foreach($conquest["zones"] as $zone){$content[] = $this->line("ConquestZone", ["{zone}" => $zone["zone"], "{faction}" => $zone["faction"], "{time}" => ScoreRows::time($zone["time"])]);}
         }
         $gameplay = $this->core->getGameplayManager();
         foreach(["EnderPearl", "Apple", "Gapple"] as $key){if(($seconds = $gameplay->cooldown($player, $key)) > 0){$content[] = $this->line($key, ["{time}" => ScoreRows::time($seconds, $key === "Gapple")]);}}

@@ -34,7 +34,7 @@ $foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsole
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
 commandCheck($map->getCommand("foreign")===$foreign && $map->getCommand("obsolete")===null,"registro reemplaza solo rutas del propio nucleo y conserva otros plugins");
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
-commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===44,"los 44 comandos principales tienen esquema y registro nativo");
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===45,"los 45 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
 $map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");
@@ -54,6 +54,12 @@ $map->dispatch($a,"crate place Missing");commandCheck(str_contains(end($a->messa
 $registry->tick();$syncs=$a->getNetworkSession()->commandSyncs;$registry->tick();commandCheck($a->getNetworkSession()->commandSyncs===$syncs,"listas sin cambios no reenvian comandos cada segundo");
 $core->getFactionManager()->state()->observe("carol","Carol");$registry->tick();commandCheck($a->getNetworkSession()->commandSyncs===$syncs+1 && in_array("Carol",$registry->suggestions("player",$a),true),"un nombre nuevo actualiza sugerencias sin consulta SQL bloqueante");
 $state=$core->getFactionManager()->state();$state->create("carol","Beta",time());$registry->tick();commandCheck(in_array("Beta",$registry->suggestions("faction",$a),true),"facciones creadas actualizan sugerencias dinamicas");
+$map->dispatch($a,"conquest create Arena");$sql->drain();$registry->tick();
+commandCheck(in_array("Arena",$registry->suggestions("conquest",$a),true),"Conquest creado por la ruta nativa actualiza autocompletado de arenas");
+$map->dispatch($b,"conquest delete Arena");commandCheck(in_array("Arena",$registry->suggestions("conquest",$a),true),"administracion nativa de Conquest rechaza jugadores sin OP");
+$map->dispatch($b,"conquest status");commandCheck(str_contains(end($b->messages),"No hay un Conquest"),"consulta de Conquest es publica por su ruta nativa");
+$visible=[];foreach($map->getCommand("conquest")->getNetworkOverloads($b) as $overload){$first=$overload->getParameters()[0]??null;if($first?->enum!==null){array_push($visible,...$first->enum->getValues());}}
+commandCheck(in_array("status",$visible,true)&&!in_array("start",$visible,true)&&!in_array("setzone",$visible,true),"metadatos Conquest ocultan acciones administrativas a jugadores");
 $map->dispatch($a,"sotw on 1m");commandCheck($core->getGameplayManager()->sotw(),"duracion validada llega al evento SOTW");$map->dispatch($a,"sotw off");
 $map->dispatch($a,"f chat faction");commandCheck($core->getFactionManager()->isFactionChat($a),"enum de canal conserva el cambio a chat de faccion");
 $map->dispatch($a,"f chat invalid");commandCheck($core->getFactionManager()->isFactionChat($a),"canal invalido no cambia el chat");

@@ -203,6 +203,8 @@ namespace pocketmine\player{
         public bool $playedBefore = true;
         public bool $alive = true;
         public bool $spectator = false;
+        public bool $creative = false;
+        public function isSurvival(bool $literal = false) : bool{return !$this->spectator && !$this->creative;}
         public bool $itemCooldown = false;
         public function isSpectator() : bool{return $this->spectator;}
         public function hasItemCooldown(\pocketmine\item\Item $item) : bool{return $this->itemCooldown;}

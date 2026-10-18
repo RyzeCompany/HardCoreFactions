@@ -52,8 +52,9 @@ final class ClaimManager{
 
     public function start(Player $player, bool $administrative = false, string $purpose = "claim") : void{
         if($this->active($player)){throw new DomainException("sender_is_alredy_claiming");}
-        if($purpose === "koth" && !$this->server->isOp($player->getName())){throw new DomainException("You have not permissions to use this command");}
-        if($administrative && $purpose !== "koth" && !$player->hasPermission("faction.command.use")){
+        $event = in_array($purpose, ["koth", "conquest"], true);
+        if($event && (!$administrative || !$this->server->isOp($player->getName()))){throw new DomainException("You have not permissions to use this command");}
+        if($administrative && !$event && !$player->hasPermission("faction.command.use")){
             throw new DomainException("You have not permissions to use this command");
         }
         $faction = $administrative ? null : $this->factions->state()->requireClaimableFaction(FactionManager::uuid($player));
@@ -75,7 +76,7 @@ final class ClaimManager{
             $this->clear($player);
             throw new DomainException("La seleccion debe permanecer en el mismo mundo.");
         }
-        if(($session["purpose"] ?? "claim") === "koth"){
+        if(in_array($session["purpose"] ?? "claim", ["koth", "conquest"], true)){
             if(!$this->server->isOp($player->getName())){throw new DomainException("You have not permissions to use this command");}
         }elseif($session["administrative"]){
             if(!$player->hasPermission("faction.command.use")){throw new DomainException("You have not permissions to use this command");}
@@ -90,7 +91,7 @@ final class ClaimManager{
         if($position->getWorld() !== $session["world"]){throw new DomainException("La seleccion debe permanecer en el mismo mundo.");}
         $point = ["world" => $position->getWorld()->getFolderName(), "x" => $position->getFloorX(),
             "y" => $position->getFloorY(), "z" => $position->getFloorZ()];
-        if(($session["purpose"] ?? "claim") !== "koth" && !$this->isGod($player) && ClaimGeometry::nearOrigin($point["x"], $point["y"], $point["z"])){throw new DomainException("faction_small_distance_of_spawn");}
+        if(!in_array($session["purpose"] ?? "claim", ["koth", "conquest"], true) && !$this->isGod($player) && ClaimGeometry::nearOrigin($point["x"], $point["y"], $point["z"])){throw new DomainException("faction_small_distance_of_spawn");}
         if($corner === 1 && isset($session["points"][1])){return;}
         if($corner === 2 && !isset($session["points"][1])){return;}
         $id = FactionManager::uuid($player);
@@ -102,6 +103,8 @@ final class ClaimManager{
             $points = $this->sessions[$id]["points"];
             if(($session["purpose"] ?? "claim") === "koth"){
                 $player->sendMessage("§e/koth create <nombre>");
+            }elseif(($session["purpose"] ?? "claim") === "conquest"){
+                $player->sendMessage($this->messages->get("conquest_confirm_selection"));
             }elseif($session["administrative"]){
                 try{$this->factions->state()->validateAdministrativeSelection($points[1], $points[2], $this->isGod($player));}
                 catch(DomainException $e){$this->sessions[$id]["points"] = []; throw $e;}
@@ -122,6 +125,7 @@ final class ClaimManager{
     public function confirmAdministrative(Player $player, string $name) : void{
         $session = $this->validateSession($player);
         if(($session["purpose"] ?? "claim") === "koth"){throw new DomainException("Confirma con /koth create <nombre>.");}
+        if(($session["purpose"] ?? "claim") === "conquest"){throw new DomainException("conquest_confirm_selection");}
         if(!$session["administrative"]){throw new DomainException("Usa /opclaim para seleccionar una zona administrativa.");}
         $this->requirePoints($session);
         $this->factions->state()->administrativeClaim($name, $session["points"][1], $session["points"][2], $this->isGod($player));
@@ -135,11 +139,22 @@ final class ClaimManager{
     }
 
     public function finishKoth(Player $player) : array{
+        return $this->finishEventSelection($player, "koth");
+    }
+
+    public function eventPoints(Player $player, string $purpose) : array{
         $session = $this->validateSession($player);
-        if(($session["purpose"] ?? "claim") !== "koth"){throw new DomainException("Primero usa /koth create para seleccionar.");}
+        if(!in_array($purpose, ["koth", "conquest"], true) || ($session["purpose"] ?? "claim") !== $purpose){
+            throw new DomainException($purpose === "conquest" ? "conquest_wrong_selection" : "Primero usa /koth create para seleccionar.");
+        }
         $this->requirePoints($session);
-        $this->finishSelection($player);
         return $session["points"];
+    }
+
+    public function finishEventSelection(Player $player, string $purpose) : array{
+        $points = $this->eventPoints($player, $purpose);
+        $this->finishSelection($player);
+        return $points;
     }
 
     public function chat(Player $player, string $text) : bool{
@@ -152,6 +167,7 @@ final class ClaimManager{
                 $session = $this->validateSession($player);
                 $this->requirePoints($session);
                 if(($session["purpose"] ?? "claim") === "koth"){throw new DomainException("Confirma con /koth create <nombre>.");}
+                if(($session["purpose"] ?? "claim") === "conquest"){throw new DomainException("conquest_confirm_selection");}
                 if($session["administrative"]){throw new DomainException("Confirma con /opclaim <nombre>.");}
                 $this->factions->state()->claim(FactionManager::uuid($player), $session["points"][1], $session["points"][2], $this->isGod($player));
                 $this->factions->flush();

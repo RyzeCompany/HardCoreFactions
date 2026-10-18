@@ -71,6 +71,7 @@ jobs:
           php tests/ClassRulesTest.php
           php tests/InventoryReceiptTest.php
           php tests/KothStateTest.php
+          php tests/ConquestStateTest.php
           php tests/ActivationTest.php
           php tests/PresentationTest.php
       - name: Validar JSON y YAML
@@ -98,12 +99,14 @@ jobs:
           php tests/TerritoryPresentationFlowTest.php
           php tests/FeedbackFlowTest.php
           php tests/EventFlowTest.php
+          php tests/ConquestFlowTest.php
+          php tests/ConquestFailureFlowTest.php
           php tests/CommandFlowTest.php
       - name: Publicar artefacto de prueba
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta19
+          name: HardCoreFactions-beta20
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7

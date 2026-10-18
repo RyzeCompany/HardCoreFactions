@@ -115,6 +115,15 @@ final class FactionState{
         return array_keys($this->factions);
     }
 
+    /** Stable generation for events; a new faction cannot inherit a disbanded team's score. */
+    public function identity(string $id) : string{
+        $this->requireFaction($id);
+        if(!is_string($this->factions[$id]["identity"] ?? null)){
+            $this->factions[$id]["identity"] = bin2hex(random_bytes(16)); $this->dirty = true;
+        }
+        return $this->factions[$id]["identity"];
+    }
+
     private function maximum(array $f) : float{
         return min($this->maxDtr, max(1, count($f["members"] ?? [])) * $this->dtrPerMember);
     }
@@ -159,6 +168,7 @@ final class FactionState{
         }
         $this->factions[$id] = [
             "name" => trim($name),
+            "identity" => bin2hex(random_bytes(16)),
             "leader" => $uuid,
             "coLeaders" => [],
             "members" => [$uuid],

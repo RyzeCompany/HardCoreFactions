@@ -60,6 +60,7 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\kit\ReclaimManager $reclaimManager;
     private CrateManager $crateManager;
     private KothManager $kothManager;
+    private \RyzeMCBE\HardCoreFactions\conquest\ConquestManager $conquestManager;
     private StatsManager $statsManager;
     private \RyzeMCBE\HardCoreFactions\gameplay\SignManager $signManager;
     private \RyzeMCBE\HardCoreFactions\item\SpecialItemManager $specialItemManager;
@@ -126,6 +127,8 @@ final class HardCoreFactions extends PluginBase{
         $this->reclaimManager = new \RyzeMCBE\HardCoreFactions\kit\ReclaimManager($this, $this->storage);
         $this->crateManager = new CrateManager($this, $this->storage);
         $this->kothManager = new KothManager($this, $this->storage);
+        $this->conquestManager = new \RyzeMCBE\HardCoreFactions\conquest\ConquestManager($this, $this->storage);
+        $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\conquest\ConquestListener($this), $this);
         $this->getServer()->getPluginManager()->registerEvents($this->menuManager, $this);
         $this->signManager = new \RyzeMCBE\HardCoreFactions\gameplay\SignManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents($this->signManager, $this);
@@ -155,7 +158,7 @@ final class HardCoreFactions extends PluginBase{
         $this->ready = true;
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->kothManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramManager] as $manager){
+                $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramManager] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -184,6 +187,7 @@ final class HardCoreFactions extends PluginBase{
         if(isset($this->presentationManager)){$this->presentationManager->shutdown();}
         if(isset($this->gameplayManager)){$this->gameplayManager->shutdown();}
         if(isset($this->customEnchantmentManager)){$this->customEnchantmentManager->shutdown();}
+        if(isset($this->conquestManager) && $this->storage->isReady()){$this->conquestManager->shutdown();}
         $this->ready = false;
         if(isset($this->loggerManager)){$this->loggerManager->shutdown();}
         if(isset($this->classManager)){
@@ -230,6 +234,7 @@ final class HardCoreFactions extends PluginBase{
         if(in_array($name, ["kit", "gkit"], true)){return $this->kitManager->execute($sender, $name, $args);}
         if(in_array($name, ["crate", "key"], true)){return $this->crateManager->execute($sender, $name, $args);}
         if($name === "koth"){return $this->kothManager->execute($sender, $args);}
+        if($name === "conquest"){return $this->conquestManager->execute($sender, $args);}
         if($name === "f"){
             return $this->factionCommands->execute($sender, $args);
         }
@@ -254,7 +259,7 @@ final class HardCoreFactions extends PluginBase{
             foreach($state->factions() as $id){$names[] = $state->info($id, time())["name"];}
         }elseif($kind === "zone"){$names = array_column($state->snapshot()["system-claims"], "name");}
         elseif($kind === "rank"){$names = array_keys($this->rankManager->listRanks());}
-        elseif(in_array($kind, ["kit", "crate", "koth", "reclaim"], true)){$names = array_column($this->storage->collection(["kit" => "kits", "crate" => "crates", "koth" => "koths", "reclaim" => "reclaims"][$kind]), "name");}
+        elseif(in_array($kind, ["kit", "crate", "koth", "conquest", "reclaim"], true)){$names = array_column($this->storage->collection(["kit" => "kits", "crate" => "crates", "koth" => "koths", "conquest" => "conquests", "reclaim" => "reclaims"][$kind]), "name");}
         else{return [];}
         $names = array_values(array_unique($names)); sort($names, SORT_NATURAL | SORT_FLAG_CASE); return $names;
     }
@@ -282,6 +287,7 @@ final class HardCoreFactions extends PluginBase{
     public function getCrateManager() : CrateManager{return $this->crateManager;}
     public function getGameplayManager() : \RyzeMCBE\HardCoreFactions\gameplay\GameplayManager{return $this->gameplayManager;}
     public function getKothManager() : KothManager{return $this->kothManager;}
+    public function getConquestManager() : \RyzeMCBE\HardCoreFactions\conquest\ConquestManager{return $this->conquestManager;}
     public function getStatsManager() : StatsManager{return $this->statsManager;}
     public function getHologramManager() : \RyzeMCBE\HardCoreFactions\presentation\HologramManager{return $this->hologramManager;}
 

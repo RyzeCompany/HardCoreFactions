@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.19
+version: 0.1.0-beta.20
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
@@ -79,6 +79,9 @@ commands:
   koth:
     description: Administra y consulta eventos KOTH
     permission: hardcorefactions.koth.use
+  conquest:
+    description: Administra y consulta Conquest de cuatro zonas
+    permission: hardcorefactions.conquest.use
   kit:
     description: Administra kits con el inventario actual
     permission: hardcorefactions.kit.admin
@@ -187,6 +190,8 @@ permissions:
   hardcorefactions.reclaim.use:
     default: true
   hardcorefactions.koth.use:
+    default: true
+  hardcorefactions.conquest.use:
     default: true
   koth.start:
     default: op

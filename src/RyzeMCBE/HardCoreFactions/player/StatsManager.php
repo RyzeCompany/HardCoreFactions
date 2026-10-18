@@ -28,6 +28,7 @@ final class StatsManager{
             if(!$logger){$this->core->getFactionManager()->state()->addPoints($killer, 1);}
         }
         $this->storage->replace("stats", $this->records);
+        $this->core->getConquestManager()->death($owner);
         $this->core->getFactionManager()->flush(false);
         if($enqueue){$this->storage->flush();}
     }

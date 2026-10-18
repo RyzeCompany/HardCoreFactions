@@ -41,7 +41,7 @@ final class CommandRegistry{
     public function tick() : void{
         if(!$this->core->isReady()){return;}
         $names = [];
-        foreach(["player", "faction", "zone", "kit", "crate", "rank", "koth", "reclaim"] as $kind){$names[$kind] = $this->core->getCommandNames($kind);}
+        foreach(["player", "faction", "zone", "kit", "crate", "rank", "koth", "conquest", "reclaim"] as $kind){$names[$kind] = $this->core->getCommandNames($kind);}
         $fingerprint = hash("sha256", json_encode($names, JSON_THROW_ON_ERROR));
         if($fingerprint !== $this->fingerprint){$this->fingerprint = $fingerprint; CommandMetadata::refresh($this->core->getServer());}
     }

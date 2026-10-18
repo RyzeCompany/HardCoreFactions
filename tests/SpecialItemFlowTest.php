@@ -52,6 +52,8 @@ $game->setCooldown($a,"SpecialItem",0);++$server->tick;$a->x=600;$b->x=700;$item
 $hit=new \pocketmine\event\entity\EntityDamageByChildEntityEvent($a,$b,\pocketmine\event\entity\EntityDamageEvent::CAUSE_PROJECTILE);$hit->child=$egg;$manager->onHit($hit);
 specialCheck($a->x===700 && $b->x===600,"EggPorts identifica el proyectil y permuta posiciones aunque el lanzador cambie de mano");
 $event=new \pocketmine\event\player\PlayerInteractEvent($a,$a->getInventory()->getItemInHand(),new \pocketmine\block\Door($a->getPosition()));$manager->onInteract($event);
-specialCheck($event->isCancelled() && str_contains(end($a->messages),"20"),"AntiTrapper bloquea puerta e informa tiempo restante");
+$remaining=$game->cooldown($a,"AntiTrapperTarget");
+specialCheck($event->isCancelled() && $remaining>0 && preg_match('/([0-9]{2})s/',end($a->messages),$shown)===1 && abs((int)$shown[1]-$remaining)<=1,
+    "AntiTrapper bloquea puerta e informa tiempo restante");
 $server->players=[];$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
 echo "Flujos de items especiales verificados.".PHP_EOL;

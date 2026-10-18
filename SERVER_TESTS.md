@@ -4,7 +4,7 @@ Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una so
 
 | Bloque | Comprobaciones |
 | --- | --- |
-| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.15; comprobar los 44 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango y KOTH y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
+| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.20; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
 | Arranque | Carga de SQL antes de aceptar sesiones; sin plugins externos; actualización desde beta.6 y segundo reinicio |
 | Ingreso | Primer login con chunks lentos: sin «Jugador no registrado» durante la carga; caminar al terminar; sidebar tras entrar; reconexión conserva saldo y facción |
 | Facciones | Crear/invitar/aceptar/rechazar, límites de ocho miembros, roles y permisos, kick/leave/disband, list/top/focus y persistencia; `/f who` con HQ, co-líderes, kills, conectados/desconectados y regen DTR |
@@ -57,3 +57,15 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - Desconectarse fuera de Spawn con otra cuenta mirando: debe aparecer el aldeano con 60 HP, sin error de EntityFactory ni detener el núcleo. Ejecutar un comando HCF desde la cuenta que sigue conectada.
 - Reconectar mientras vive: retirar el aldeano y conservar inventario, armadura y salud. Repetir dejando que un enemigo mate al logger; comprobar drops y resolución de muerte una sola vez.
 - Reiniciar antes de los 27,5 s con un logger vivo y herido: conservar su salud y vencimiento original mediante SQL, sin aldeanos duplicados por chunks. Comprobar también autosave y retirada al vencer.
+
+# Conquest de beta.20
+
+- Crear `/conquest create Arena`. Para cada color, usar `/conquest setzone Arena red|blue|green|yellow`, seleccionar dos bloques y repetir el mismo comando para confirmar. Revisar autocompletado de arenas/colores, cancel, seleccion KOTH/opclaim incompatible, mundo distinto y solapamientos. Proteger el recinto por separado con `/opclaim`.
+- `/conquest start Arena` requiere OP y las cuatro zonas. Sin OP solo deben verse y ejecutarse list/status. Probar consola, SOTW, arena inexistente, segundo inicio y bloqueo de edicion mientras corre.
+- Con dos facciones y varios jugadores: cuatro zonas simultaneas; +1 cada 30 s; dos miembros de la misma faccion en zonas distintas suman dos puntos. Un rival dentro no pausa el contador: debe sacar al capturador. Relevarlo, salir, teleport, morir o desconectarse reinicia esa captura.
+- Probar jugadores sin faccion, PvP Timer, god, creativo/espectador y Spawn. No deben puntuar. Verificar bloques de esquina y superficie, altura y mundo correcto.
+- Con puntos acumulados, comprobar -20 por muerte normal y por muerte confirmada del Combat Logger, en cualquier mundo, sin bajar de cero. Desconectarse sin morir no resta. Cambiar/disolver/recrear faccion no debe transferir capturas o puntuaciones.
+- Reiniciar con puntos y capturas a medias: conservar puntos, zonas y reglas originales; comenzar todos los contadores desde cero, sin sumar tiempo offline. Ejecutar KOTH simultaneo y comprobar que ninguno sobrescribe al otro.
+- Conquest debe mostrar objetivo, puntos propios, lider y cuatro zonas en la sidebar con presentation.yml existente, sin superar quince filas. Comprobar cambios de lider y finalizacion.
+- Configurar temporalmente un objetivo pequeno y premios en conquest.yml: al ganar, sumar winner-faction-points una vez y entregar winner-keys de winner-crate al lider. Probar lider offline, inventario lleno y reinicio antes/despues de reclamar; no duplicar premios ni contar captura KOTH. Defaults: sin premios de ranking ni llaves.
+- `/conquest stop` no premia y deja de puntuar. En una copia de pruebas, simular fallo SQL durante la victoria: rollback, sin anuncio de victoria ni premios, manteniendo protecciones del nucleo. Verificar recuperacion del evento al reparar y reiniciar.
