@@ -26,7 +26,7 @@ final class ClassRules{
         return null;
     }
 
-    /** Preserve Vital's cardinal sectors used for backstabs. */
+    /** Cardinal sectors used to determine backstabs. */
     public static function cardinal(float $yaw) : string{
         $degrees = fmod($yaw - 90.0, 360.0);
         if($degrees < 0){$degrees += 360;}

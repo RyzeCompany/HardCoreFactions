@@ -19,7 +19,7 @@ gameplayCheck($game->cooldown($a,"EnderPearl")===0,"lanzamiento cancelado no ini
 $launch=new ProjectileLaunchEvent(new EnderPearl($a));$game->onLaunched($launch);$blocked=new ProjectileLaunchEvent(new EnderPearl($a));$game->onLaunch($blocked);
 gameplayCheck($blocked->isCancelled() && $game->cooldown($a,"EnderPearl")===15,"perla aceptada bloquea el siguiente lanzamiento durante quince segundos");
 $eat=new PlayerItemConsumeEvent($a,VanillaItems::ENCHANTED_GOLDEN_APPLE());$game->onEaten($eat);$eat2=new PlayerItemConsumeEvent($a,VanillaItems::ENCHANTED_GOLDEN_APPLE());$game->onEat($eat2);
-gameplayCheck($eat2->isCancelled() && $game->cooldown($a,"Gapple")===3600,"manzana encantada conserva la hora de cooldown de Vital");
+gameplayCheck($eat2->isCancelled() && $game->cooldown($a,"Gapple")===3600,"manzana encantada conserva la hora de cooldown configurada");
 $normal=new PlayerItemConsumeEvent($a,VanillaItems::GOLDEN_APPLE());$game->onEat($normal);$game->onEaten($normal);
 gameplayCheck(!$normal->isCancelled() && $game->cooldown($a,"Apple")===30,"manzana normal tiene un contador independiente de treinta segundos");
 $s=$core->getFactionManager()->state();$s->create("alice","Alpha",time());$s->setFactionBalance("Alpha",20000);$s->claim("alice",["world"=>"world","x"=>500,"y"=>64,"z"=>500],["world"=>"world","x"=>510,"y"=>64,"z"=>510]);$s->setHome("alice",["world"=>"world","x"=>505,"y"=>64,"z"=>505]);

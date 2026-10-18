@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\presentation;
 
 final class ScoreRows{
-    /** Vital hides an empty sidebar. Reserve room for its header and footer. */
+    /** Hide an empty sidebar. Reserve room for its header and footer. */
     public static function layout(array $content, array $header = [], array $footer = []) : array{
         if($content === []){return [];}
         $framing = min(14, count($header) + count($footer));

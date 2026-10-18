@@ -110,7 +110,7 @@ classFlowCheck($classes->archerRemaining($c)===0 && $friendly->getBaseDamage()==
 $classes->clear($b,true);$blocked=new \pocketmine\event\entity\EntityDamageByChildEntityEvent($a,$b,\pocketmine\event\entity\EntityDamageEvent::CAUSE_PROJECTILE);$blocked->child=new \pocketmine\entity\projectile\Arrow($a);$blocked->cancel();$listener->onDamage($blocked);$listener->onHit($blocked);
 classFlowCheck($classes->archerRemaining($b)===0,"un impacto cancelado no aplica ArcherTag");
 armorClass($b,["leather_helmet","leather_chestplate","leather_leggings","leather_boots"]);resetClassNotices($classes);$listener->onHit($arrow);
-classFlowCheck($classes->archerRemaining($b)===0 && end($a->messages)===$core->getMessages()->get("archer_cannot_mark_archer"),"intentar marcar otro Archer explica la restriccion de Vital");$b->getArmorInventory()->contents=[];
+classFlowCheck($classes->archerRemaining($b)===0 && end($a->messages)===$core->getMessages()->get("archer_cannot_mark_archer"),"intentar marcar otro Archer explica la restriccion de clase");$b->getArmorInventory()->contents=[];
 
 armorClass($a,["chainmail_helmet","chainmail_chestplate","chainmail_leggings","chainmail_boots"]);$classes->tick();$a->getInventory()->setItemInHand(VanillaItems::GOLDEN_SWORD());$a->yaw=$b->yaw=0;$b->health=20;
 $hit=new \pocketmine\event\entity\EntityDamageByEntityEvent($a,$b);$offset=count($core->getScheduler()->tasks);$listener->onDamage($hit);$listener->onHit($hit);

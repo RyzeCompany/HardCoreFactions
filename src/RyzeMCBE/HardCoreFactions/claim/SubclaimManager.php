@@ -118,7 +118,7 @@ final class SubclaimManager{
 
     public function canModify(?Player $player, Position $p) : bool{
         if(!$this->canAccess($player, $p)){return false;}
-        // Vital permits a leader/co-leader to break the chest, even if a sign is attached to it.
+        // A leader/co-leader may break the chest even if a sign is attached to it.
         if($p->getWorld()->getTile($p) instanceof Chest){return true;}
         foreach($this->supportedSigns($p) as $sign){
             if(!$this->canEditSign($player, $sign)){return false;}

@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.20
+version: 0.1.0-beta.21
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
@@ -213,7 +213,7 @@ permissions:
     description: Administrar zonas y datos de facciones
   hardcorefactions.god:
     default: op
-    description: Modo god; ademas exige OP como en Vital
+    description: Modo god; requiere OP
   hardcorefactions.economy.use:
     default: true
     description: Consulta de saldo y pagos

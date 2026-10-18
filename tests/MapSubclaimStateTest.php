@@ -40,7 +40,7 @@ expect($s->canUseSubclaim("leader", $record, 3000) && $s->canUseSubclaim("co", $
 expect(!$s->canUseSubclaim("member", $record, 3000) && !$s->canUseSubclaim("enemy", $record, 3000), "otros miembros y enemigos no tienen acceso privado");
 expect(!$s->canUseSubclaim(null, $record, 3000), "automatizacion sin propietario no extrae de un subclaim activo");
 expect($s->canUseSubclaim("owner", $record, 3000, true), "dueno puede editar o romper cartel");
-expect(!$s->canUseSubclaim("leader", $record, 3000, true) && !$s->canUseSubclaim("co", $record, 3000, true), "cartel reservado al dueno como en Vital");
+expect(!$s->canUseSubclaim("leader", $record, 3000, true) && !$s->canUseSubclaim("co", $record, 3000, true), "cartel reservado al dueno");
 disallowed(fn() => $s->registerSubclaim("member", "world", 505, 64, 506, 3000), "no reasignar cartel ajeno activo");
 disallowed(fn() => $s->registerSubclaim("owner", "world", 900, 64, 900, 3000), "no crear fuera del claim");
 disallowed(fn() => $s->registerSubclaim("owner", "Nether", 505, 64, 506, 3000), "no crear usando coordenadas de otro mundo");

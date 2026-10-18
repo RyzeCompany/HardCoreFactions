@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\claim;
 
 final class MapGeometry{
-    /** Four corner pillars, 40 blocks tall from the player's Y, as in Vital. */
+    /** Four corner pillars, 40 blocks tall from the player's Y. */
     public static function pillars(array $claim, int $playerY, int $minY, int $maxY) : array{
         $positions = [];
         foreach([[$claim["x1"], $claim["z1"]], [$claim["x2"], $claim["z2"]],

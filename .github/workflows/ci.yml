@@ -53,7 +53,7 @@ jobs:
         run: php tests/RankPermissionResolverTest.php
       - name: Pruebas aisladas de facciones, invitaciones y DTR
         run: php tests/FactionStateTest.php
-      - name: Claims y economia segun Vital
+      - name: Claims y economia
         run: php tests/TerritoryStateTest.php
       - name: Flujo administrativo independiente
         run: php tests/AdministrativeClaimTest.php
@@ -106,7 +106,7 @@ jobs:
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta20
+          name: HardCoreFactions-beta21
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 7

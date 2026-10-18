@@ -1,4 +1,4 @@
-# Mensajes de las mecanicas de Vital incluidas en esta fase.
+# Mensajes configurables de las mecanicas del nucleo.
 territory_leaving: '&7Now Leaving: {claim}'
 territory_entering: '&7Now Entering: {claim}'
 sender_not_in_faction: '&cYou are not in any faction you cannot execute this!'
@@ -157,7 +157,7 @@ sender_got_to_home: '&eI start the account to go to your home &d{time}s. &eDon''
 sender_got_to_stuck: '&eCounting to get off base started &d{time}s. &eDon''t move
   or teleportation is cancelled!'
 
-# Faction information, session messages and feedback from the Vital audit.
+# Informacion de facciones, mensajes de sesion y respuestas de comandos.
 faction_information: '&r&7-----------------------------------%n%&9{factionName} &7[{players}&e/&7{maxPlayers}]&r &3- &eHQ: &7{home}%n% &6Leader&f:
   &a{leader}%n% &6Co-Leader&f: &7{co_leader}%n% &6Faction Members&f:&r &7{onlinePlayers}%n% &6Balance&f: &9{balance}$%n% &6Points&f: &c{points}%n%
   &6Koth Captures&f: &9{kothCaptures}%n% &6Time Until Regen&f: &a{timeRegen}%n% &6Deaths until Raidable&f: &a{dtr}%n%&r&7-----------------------------------'

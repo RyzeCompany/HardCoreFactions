@@ -10,7 +10,7 @@ use pocketmine\entity\Living;
 use pocketmine\entity\effect\EffectInstance;
 use pocketmine\entity\effect\VanillaEffects;
 
-/** Preserve Vital's apple balance while keeping native consume events and inventory debits. */
+/** Apply apple effects through native consume events and inventory debits. */
 final class HcfApple implements FoodSource{
     public function __construct(private Consumable $original, private bool $enchanted){}
     public function getFoodRestore() : int{return 6;}

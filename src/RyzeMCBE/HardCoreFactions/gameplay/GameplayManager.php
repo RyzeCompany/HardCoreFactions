@@ -129,7 +129,7 @@ final class GameplayManager implements Listener{
                     if($this->core->getCombatManager()->pvpRemaining($player) > 0){throw new DomainException("player_not_execute_command_with_invincibility");}
                     $this->teleport($player, $record["destination"]);
                 }else{
-                    // Vital moves +20/+20 at Y75. Resolve a safe floor rather than embedding a player in terrain.
+                    // Offset +20/+20 at Y75, resolving a safe floor to avoid embedding the player in terrain.
                     $p = $player->getPosition(); $target = $p->getWorld()->getSafeSpawn(new Vector3($p->x + 20, 75, $p->z + 20));
                     $player->teleport($target);
                 }

@@ -93,7 +93,7 @@ checkCombatFlow($outgoing->isCancelled() && $combat->tagRemaining($b) === 0, "ju
 $notices = count($new->messages); $hit(new EntityDamageByEntityEvent($new, $b));
 checkCombatFlow(count($new->messages) === $notices, "avisos de combate respetan cooldown sin permitir el ataque");
 $fall = new EntityDamageEvent($new); $hit($fall);
-checkCombatFlow($fall->isCancelled(), "timer conserva inmunidad a dano ambiental de Vital");
+checkCombatFlow($fall->isCancelled(), "timer conserva inmunidad a dano ambiental");
 $fire = new \pocketmine\event\entity\EntityCombustByEntityEvent(new \pocketmine\entity\projectile\Projectile($new), $b);
 $listener->onCombust($fire);
 checkCombatFlow($fire->isCancelled(), "flecha en llamas de atacante protegido no elude cancelacion de dano");
@@ -135,9 +135,9 @@ checkCombatFlow(str_contains(end($new->messages), "/pvp enable") && !str_contain
 $combat->execute($new, ["lives", "give", "Alice", "2"]);
 checkCombatFlow($combat->pvpRemaining($new) === 3590, "subcomandos de DeathBan no se implementan ni alteran el timer");
 $combat->execute($new, ["enable"]);
-checkCombatFlow($combat->pvpRemaining($new) === 0 && str_contains(end($new->messages), "successfully disabled"), "pvp enable elimina la proteccion usando el mensaje de Vital");
+checkCombatFlow($combat->pvpRemaining($new) === 0 && str_contains(end($new->messages), "successfully disabled"), "pvp enable elimina la proteccion con el mensaje configurado");
 $combat->execute($new, ["enable"]);
-checkCombatFlow(str_contains(end($new->messages), "already been deactivated"), "segunda desactivacion usa el mensaje de Vital");
+checkCombatFlow(str_contains(end($new->messages), "already been deactivated"), "segunda desactivacion usa el mensaje configurado");
 $console = new class implements \pocketmine\command\CommandSender{
     public array $messages = [];
     public function sendMessage(string $message) : void{$this->messages[] = $message;}

@@ -20,7 +20,7 @@ use RyzeMCBE\HardCoreFactions\presentation\HcfChatFormatter;
 function checkPresentation(bool $ok, string $label) : void{
     if(!$ok){throw new RuntimeException($label);} echo "OK: " . $label . PHP_EOL;
 }
-checkPresentation(ScoreRows::layout([], ["header"], ["footer"]) === [], "sidebar vacia permanece oculta como Vital");
+checkPresentation(ScoreRows::layout([], ["header"], ["footer"]) === [], "sidebar vacia permanece oculta");
 $rows = ScoreRows::layout(array_map(strval(...), range(1, 25)), ["header"], ["blank", "site", "footer"]);
 checkPresentation(count($rows) === 15 && $rows[1] === "1" && $rows[11] === "11" && $rows[14] === "footer",
     "prioriza contadores y limita a quince filas preservando marco");

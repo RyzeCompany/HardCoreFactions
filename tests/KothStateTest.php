@@ -7,7 +7,7 @@ function checkKoth(bool $ok, string $label) : void{
     if(!$ok){throw new RuntimeException($label);} echo "OK: " . $label . PHP_EOL;
 }
 $s = new KothState(); $s->start("arena", 301);
-checkKoth($s->remaining(1000) === 301, "sin capturador se conserva duracion completa de Vital");
+checkKoth($s->remaining(1000) === 301, "sin capturador se conserva duracion completa configurada");
 checkKoth($s->step(["alice", "bob"], 1000) === ["capturer" => "alice"], "primer jugador elegible comienza captura");
 checkKoth($s->step(["bob", "alice"], 1010) === [] && $s->remaining(1010) === 291, "oponentes no detienen al capturador que sigue dentro");
 checkKoth($s->step(["bob"], 1011) === ["capturer" => "bob"] && $s->remaining(1011) === 301,

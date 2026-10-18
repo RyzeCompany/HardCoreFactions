@@ -1,6 +1,6 @@
-# HardCoreFactions — 0.1.0-beta.20
+# HardCoreFactions — 0.1.0-beta.21
 
-Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
+Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
 
 Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan está excluido**: no hay bans por muerte, vidas ni comandos para revivir. Las comprobaciones automáticas usan SQLite/NBT reales y dobles de servidor; la validación dentro de RyzeMP corresponde a la fase final de pruebas. El PR sigue en borrador.
 
@@ -9,7 +9,7 @@ Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan es
 - Facciones por UUID: Leader, Co-Leader, Member, invitaciones, banco, puntos, top, DTR y raidable.
 - Claims, `/opclaim` independiente, Spawn/Nether_Spawn seguros, roads con PvP, mapas y subclaims.
 - PvP Timer, Combat Tag, `/logout` y Combat Logger persistente.
-- Bard, Archer, Rogue, Mage y Miner de Vital; Ninja de AuraPvP. Activación por armadura.
+- Bard, Archer, Rogue, Mage, Miner y Ninja. Activación por armadura.
 - Kits, crates con GUI de cofre, llaves, reclaim, hologramas y KOTH.
 - SOTW, EOTW, KeyAll, home/stuck, perlas y manzanas con cooldown.
 - Conquest de cuatro zonas, puntuaciones por faccion, penalizaciones y premios configurables.
@@ -32,13 +32,13 @@ Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan es
 | Utilidades | `/spawn [jugador]`, `/tpa all`, `/players`, `/endplayers`, `/netherplayers`, `/near`, `/tl`, `/feed`, `/autofeed`, `/fix [all [jugador]]`, `/rename`, `/craft`, `/enderchest`/`ec`, `/brewer`, `/geffects`, `/clearentitys`, `/rb <jugador>`, `/items` |
 | Rangos | `/rank`, `/listranks`, `/setrank`, `/addrank`, `/delrank`, `/setgperm`, `/unsetgperm`, `/setuperm`, `/unsetuperm` |
 
-Los permisos están declarados en `plugin.yml` y se revalidan al ejecutar las acciones y responder formularios. La administración de kits, crates, eventos e ítems exige OP cuando así lo hace Vital. Roles de facción y rangos globales son sistemas distintos; no existen `/f officer` ni `/f leader`.
+Los permisos están declarados en `plugin.yml` y se revalidan al ejecutar las acciones y responder formularios. La administración de kits, crates, eventos e ítems exige OP. Roles de facción y rangos globales son sistemas distintos; no existen `/f officer` ni `/f leader`.
 
 `/f promote` asigna Co-Leader y `/f demote` devuelve Member; requieren al líder. El máximo de miembros es ocho por defecto. `/f list` ordena por conectados y `/f top` por puntos.
 
 ## Claims y zonas seguras
 
-`/f claim` entrega una azada de diamante marcada: tocar un bloque selecciona la primera esquina e intentar romper otro, la segunda. Las torres de cristal son visuales del cliente. `accept` compra el claim; `cancel` cancela. El coste conserva la diagonal tridimensional truncada × 40 y el límite de distancia 200 del código Vital. El banco de una facción nueva empieza en 200.
+`/f claim` entrega una azada de diamante marcada: tocar un bloque selecciona la primera esquina e intentar romper otro, la segunda. Las torres de cristal son visuales del cliente. `accept` compra el claim; `cancel` cancela. El coste conserva la diagonal tridimensional truncada × 40 y el límite de distancia 200 para claims de facciones. El banco de una facción nueva empieza en 200.
 
 `/opclaim` inicia una selección administrativa sin exigir facción ni cobrar. No tiene el límite de tamaño de `/f claim`: permite proteger KOTH y otras zonas grandes sin activar `/god`. `/opclaim Spawn` o `/opclaim Nether_Spawn` confirma una zona segura. Las selecciones administrativas se confirman con ese comando; `accept` indica cómo completarlas. **No existe `/f opclaim`.** Para reclamar cerca del origen, el administrador debe activar `/god`, que además exige OP. OP sin god conserva las comprobaciones de distancia al spawn y warzone; los solapamientos y el mundo se validan siempre.
 
@@ -70,7 +70,7 @@ PvP Timer: **3600 s** al primer ingreso y al respawn. Solo descuenta tiempo cone
 
 Combat Tag: **25 s** desde el último impacto válido, renovado para ambos jugadores. Impide entrar a zonas seguras por movimiento o teleport. Aliados, ataques cancelados y daño ambiental no lo activan. La ignición de flechas se comprueba por separado.
 
-`/logout`: **30 s** sin moverse, teletransportarse ni recibir daño aceptado. Completarlo permite salir sin NPC. Salir fuera de zona segura por otros medios deja un aldeano de **60 HP durante 550 ticks / 27,5 s**, incluso sin Combat Tag, como Vital. Su tiempo y salud se conservan; reiniciar no reinicia la cuenta.
+`/logout`: **30 s** sin moverse, teletransportarse ni recibir daño aceptado. Completarlo permite salir sin NPC. Salir fuera de zona segura por otros medios deja un aldeano de **60 HP durante 550 ticks / 27,5 s**, incluso sin Combat Tag. Su tiempo y salud se conservan; reiniciar no reinicia la cuenta.
 
 Si el logger muere, la muerte se resuelve al reconectar: limpia equipo y XP, reaparece y recibe PvP Timer. Un recibo guardado junto al inventario nativo evita repetir esa limpieza sobre equipo nuevo. Si sobrevive, se retira sin curar ni reemplazar inventario. `/clearentitys` no elimina loggers.
 
@@ -80,9 +80,9 @@ El aldeano implementa `NeverSavedWithChunkEntity` de RyzeMP: puede entrar al mun
 
 Las clases se activan con armadura completa según `classes.yml`. Bard/Mage acumulan hasta 120 de energía; Archer hasta 60. Los rangos son por mundo y se comprueban aliados, zonas seguras, PvP Timer y SOTW antes de aplicar efectos negativos. Cambiar armadura retira los efectos propios sin borrar pociones ajenas.
 
-Archer marca diez segundos con **+2 de daño base**, que es la operación real de Vital aunque su mensaje anuncie “+10%”. Rogue conserva ocho puntos extra, espada dorada y seis segundos de cooldown. Ninja conserva quince impactos con espada de piedra, fuerza y la probabilidad de Super Katana de Aura.
+Archer marca diez segundos con **+2 de daño base**. Su mensaje es configurable; el texto “+10%” no describe ese cálculo. Rogue conserva ocho puntos extra, espada dorada y seis segundos de cooldown. Ninja conserva quince impactos con espada de piedra, fuerza y la probabilidad de Super Katana de Aura.
 
-Perla: **15 s**. Manzana normal: **30 s**. Encantada: **3600 s**. Se conserva el balance de efectos y comida de Vital mediante el consumo nativo; el evento, animación y descuento de inventario siguen a cargo de RyzeMP.
+Perla: **15 s**. Manzana normal: **30 s**. Encantada: **3600 s**. Los efectos y la comida se aplican mediante el consumo nativo; el evento, animación y descuento de inventario siguen a cargo de RyzeMP.
 
 `/items` entrega las habilidades marcadas por NBT: StormBreaker, AntiTrapper, NinjaShear, EggPorts, Strength, SecondChance, RageMode, PocketBard, Melonite, Resistance, Cocaina, PotionCounter, Firework, PrePearl, TimeWarp, CrowBar, invisibilidad con armadura, Portable Bard, Guardian Angel, Hotbar Scrambler, Hunger Stealer y Debuff. Se aplican cooldown global/individual, cargas y protecciones. Consulta [PARITY.md](PARITY.md) para las correcciones sobre el ZIP.
 
@@ -169,11 +169,11 @@ Beta.11 elimina todo el transporte HCF por portales o marcos: RyzeMP gestiona lo
 
 Beta.12 añade la línea permanente `Claim:` y los avisos territoriales que faltaban, también al cargar configuraciones anteriores. El log de `/craft` y `/ec` mostraba rechazo de apertura por el cliente. `/craft` y los menús propios esperan el recibo de entrega de RyzeMP y cinco ticks antes de abrir el inventario nativo; un recibo RakLib confirma transporte, no renderizado. `/ec` usa ahora el envío y confirmación de apertura de InvMenu, sincronizando cada cambio con el Ender nativo, sin depender de guardar al cerrar. Se cancelan solicitudes antiguas y se retiran sus listeners al reemplazar, cambiar de mundo, salir o apagar. Los flujos usan SQLite real, InvMenu y sus sincronizadores reales empaquetados; el registro del handler, el dispatch y la red se simulan. **La apertura visual de ambas ventanas aún debe confirmarse con Bedrock en RyzeMP.**
 
-Beta.13 añade avisos configurables al activar/desactivar cualquiera de las seis clases, una sola vez por cambio, y al morir; salir/apagar conserva una limpieza silenciosa. Las habilidades sincronizan primero la nueva armadura para evitar que el siguiente ciclo retire un efecto recién aplicado. Los clics de Archer/Mage/Bard sobre bloques protegidos también llegan al manejador de clase, manteniendo cancelado el acceso al bloque y revalidando espectador, cooldown nativo y estado pendiente HCF. Se conservan costes y alcance de Vital. Hay avisos limitados a uno cada tres segundos para Spawn/Nether_Spawn, god, SOTW, ausencia de enemigos válidos, Archer contra Archer y orientación/cooldown de Rogue. El backstab anuncia la salud real después de aplicar el daño diferido y no lo aplica si el golpe termina cancelado. Los escenarios de flecha y backstab pasan por los listeners en pruebas simuladas; **el reporte original de habilidades requiere confirmación en juego fuera de zonas seguras, sin god y con `/pvp enable` en ambas cuentas**.
+Beta.13 añade avisos configurables al activar/desactivar cualquiera de las seis clases, una sola vez por cambio, y al morir; salir/apagar conserva una limpieza silenciosa. Las habilidades sincronizan primero la nueva armadura para evitar que el siguiente ciclo retire un efecto recién aplicado. Los clics de Archer/Mage/Bard sobre bloques protegidos también llegan al manejador de clase, manteniendo cancelado el acceso al bloque y revalidando espectador, cooldown nativo y estado pendiente HCF. Se mantienen los costes y el alcance de las habilidades. Hay avisos limitados a uno cada tres segundos para Spawn/Nether_Spawn, god, SOTW, ausencia de enemigos válidos, Archer contra Archer y orientación/cooldown de Rogue. El backstab anuncia la salud real después de aplicar el daño diferido y no lo aplica si el golpe termina cancelado. Los escenarios de flecha y backstab pasan por los listeners en pruebas simuladas; **el reporte original de habilidades requiere confirmación en juego fuera de zonas seguras, sin god y con `/pvp enable` en ambas cuentas**.
 
 Beta.14 completa `/f who`/`info` con home, co-líderes, miembros conectados/desconectados, kills y recuperación de DTR. Conecta los mensajes de facciones, utilidades, crates, reclaim y eventos a `messages.yml`, conservando overrides y añadiendo defaults en memoria a archivos anteriores. Añade avisos de conexión/salida, avisos privados a miembros y muertes ambientales con sonido de trueno; las muertes por mobs conservan su descripción nativa. Las coordenadas siguen gestionadas por RyzeMP.
 
-La revisión final corrige `/near` al área de 200 bloques por eje de Vital y admite `Armor` moderno en `/rename`. SecondChance sin cooldown de perla informa sin consumir. Los ítems especiales usados sobre bloques protegidos mantienen cancelado el acceso al bloque; Crowbar respeta además cancelaciones ajenas antes de modificarlo. Los avisos de premios se guardan junto a la entrega y se envían tras su confirmación SQL. Los mensajes de StormBreaker/NinjaShear anuncian sus plazos reales: 2/1 segundos. Se verifican SOTW, EOTW, KeyAll y la entrega de puntos/llaves KOTH mediante eventos simulados; falta la fase de clientes reales descrita en `SERVER_TESTS.md`.
+La revisión final corrige `/near` al área de 200 bloques por eje y admite `Armor` moderno en `/rename`. SecondChance sin cooldown de perla informa sin consumir. Los ítems especiales usados sobre bloques protegidos mantienen cancelado el acceso al bloque; Crowbar respeta además cancelaciones ajenas antes de modificarlo. Los avisos de premios se guardan junto a la entrega y se envían tras su confirmación SQL. Los mensajes de StormBreaker/NinjaShear anuncian sus plazos reales: 2/1 segundos. Se verifican SOTW, EOTW, KeyAll y la entrega de puntos/llaves KOTH mediante eventos simulados; falta la fase de clientes reales descrita en `SERVER_TESTS.md`.
 
 Beta.15 migra los 44 comandos principales, sus subcomandos y aliases a Commando suministrado por RyzeMP. Requiere `CommandMetadata::API_VERSION >= 1`; al cargar en un servidor anterior muestra un error explícito. El PHAR HCF no incluye Commando ni SimplePacketHandler. Se conservan los manejadores de juego, los tokens originales, permisos, formularios e inventarios. La API valida argumentos y anuncia las opciones del cliente, con sugerencias de jugadores conocidos, facciones, zonas, crates, kits, rangos, KOTH y reclaim. Los nombres se refrescan cuando cambia su lista; no consulta SQL sincrónicamente. Los subcomandos administrativos se filtran por permisos y se revalidan al ejecutar.
 

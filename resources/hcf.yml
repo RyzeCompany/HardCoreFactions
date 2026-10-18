@@ -7,11 +7,11 @@ dtr-per-member: 1.0
 maximum-faction-dtr: 5.0
 
 
-# Valores del ZIP Vital para protecciones territoriales.
+# Protecciones territoriales.
 end-world: End
 spread-water: true
 
-# Vital: una hora al entrar por primera vez y al reaparecer; pausa en zonas seguras.
+# Una hora al entrar por primera vez y al reaparecer; pausa en zonas seguras.
 pvp-timer-seconds: 3600
 combat-tag-seconds: 25
 logout-seconds: 30

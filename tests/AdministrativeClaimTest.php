@@ -124,7 +124,7 @@ unset($server->ops["Admin"]);
 confirm(!$claims->isGod($admin), "perder OP elimina el bypass de god");
 $manifest = yaml_parse_file(__DIR__ . "/../plugin.yml");
 confirm(isset($manifest["commands"]["opclaim"]) && $manifest["commands"]["opclaim"]["permission"] === "faction.command.use",
-    "manifiesto registra /opclaim independiente con permiso de Vital");
+    "manifiesto registra /opclaim independiente con permiso administrativo");
 $store->close();
 foreach(glob($folder . "/*") as $file){unlink($file);}
 rmdir($folder);

@@ -24,7 +24,7 @@ $game->execute($a,"keyall",["on","1m"]);eventCheck($game->eventRemaining("keyall
 $crates=$core->getCrateManager();$records=[];foreach(["Silver","Hades","Hermes","Zeus","Swox","Summer","KOTH"] as $name){$records[strtolower($name)]=["name"=>$name,"key"=>ItemCodec::encode(new Item("key")),"keyFormat"=>$name];}(new ReflectionProperty($crates,"crates"))->setValue($crates,$records);
 $game->execute($a,"keyall",["on","30s"]);$before=count($server->broadcasts);$game->tick();$game->tick();eventCheck(count($server->broadcasts)===$before+1,"KeyAll anuncia reserva de espacio una vez al llegar a treinta segundos");
 $sql->drain();eventExpire($store,"keyall");$game->tick();eventCheck(eventKeys($a,"silver")===0,"KeyAll no entrega antes de confirmar revision SQL");$sql->drain();
-eventCheck(eventKeys($a,"silver")===15 && eventKeys($b,"hades")===8 && eventKeys($a,"hermes")===5 && eventKeys($a,"zeus")===4 && eventKeys($a,"swox")===2 && eventKeys($a,"summer")===2,"KeyAll entrega cantidades Vital a todos sin vidas ni comandos externos");
+eventCheck(eventKeys($a,"silver")===15 && eventKeys($b,"hades")===8 && eventKeys($a,"hermes")===5 && eventKeys($a,"zeus")===4 && eventKeys($a,"swox")===2 && eventKeys($a,"summer")===2,"KeyAll entrega cantidades configuradas a todos sin vidas ni comandos externos");
 $game->tick();$sql->drain();eventCheck(eventKeys($a,"silver")===15 && !isset($store->collection("events")["keyall"]),"KeyAll completado no repite entrega en ticks siguientes");
 $state=$core->getFactionManager()->state();$state->create("alice","Alpha",time());$koth=$core->getKothManager();
 (new ReflectionProperty($koth,"arenas"))->setValue($koth,["hill"=>["name"=>"Hill","world"=>"world","x1"=>490,"x2"=>510,"y1"=>60,"y2"=>70,"z1"=>490,"z2"=>510]]);

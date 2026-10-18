@@ -1,4 +1,4 @@
-# Armaduras, energia y efectos de Vital. Amplificadores NBT: 0 = nivel I.
+# Armaduras, energia y efectos de las clases. Amplificadores NBT: 0 = nivel I.
 # Ninja procede de AuraPvP. Las clases se activan por armadura, sin comandos.
 archer-mark-seconds: 10
 archer-mark-extra-damage: 2.0

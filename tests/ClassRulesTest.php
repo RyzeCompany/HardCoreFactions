@@ -22,16 +22,16 @@ foreach($expected as $name => $armor){
     checkClass($rules->detect($mixed) === null, "pieza faltante desactiva " . $name);
 }
 checkClass($rules->definition("archer")["max-energy"] === 60 && $rules->definition("bard")["max-energy"] === 120 &&
-    $rules->definition("mage")["max-energy"] === 120, "limites de energia coinciden con Vital");
+    $rules->definition("mage")["max-energy"] === 120, "limites de energia de las clases");
 checkClass($rules->definition("bard")["abilities"]["blaze_powder"]["ticks"] === 150 &&
     $rules->definition("bard")["abilities"]["magma_cream"]["ticks"] === 2500, "duraciones especiales de Bard no se redondean ni reemplazan");
 checkClass($rules->definition("archer")["abilities"]["sugar"]["cost"] === 20 &&
-    $rules->definition("archer")["abilities"]["feather"]["cost"] === 30, "Archer usa los costes de Vital");
+    $rules->definition("archer")["abilities"]["feather"]["cost"] === 30, "Archer aplica los costes configurados");
 foreach($rules->definition("mage")["abilities"] as $ability){checkClass($ability["targets"] === "enemies", "hechizo Mage respeta objetivo enemigo anunciado");}
 checkClass(ClassRules::cardinal(0) === ClassRules::cardinal(360) && ClassRules::cardinal(90) === "W" &&
     ClassRules::cardinal(270) === "E", "sectores de orientacion de Rogue conservan limites y normalizan yaw");
 checkClass($settings["rogue-backstab-damage"] === 8.0 && $settings["rogue-cooldown-seconds"] === 6,
     "backstab conserva ocho puntos extra y seis segundos de cooldown");
 checkClass($settings["archer-mark-seconds"] === 10 && $settings["archer-mark-extra-damage"] === 2.0,
-    "Archer conserva el bonus real de Vital y su marca de diez segundos");
+    "Archer conserva el bonus de dano base y su marca de diez segundos");
 echo "Reglas de clases verificadas." . PHP_EOL;

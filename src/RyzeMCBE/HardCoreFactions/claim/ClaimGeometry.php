@@ -15,7 +15,7 @@ final class ClaimGeometry{
             "z1" => min($a["z"], $b["z"]), "z2" => max($a["z"], $b["z"])];
     }
 
-    /** Vital charges the truncated 3D diagonal, not area or perimeter. */
+    /** Price uses the truncated 3D diagonal, not area or perimeter. */
     public static function distance(array $a, array $b) : int{
         return (int) sqrt(($a["x"] - $b["x"]) ** 2 + ($a["y"] - $b["y"]) ** 2 + ($a["z"] - $b["z"]) ** 2);
     }
@@ -33,7 +33,7 @@ final class ClaimGeometry{
         return $x ** 2 + ($y - $originY) ** 2 + $z ** 2 < 400 ** 2;
     }
 
-    /** Equivalent to Vital's overlap scan at y=0 around its (0,100,0) warzone. */
+    /** Overlap scan at y=0 around the warzone centered at (0,100,0). */
     public static function overlapsWarzone(array $r) : bool{
         $x = max($r["x1"], min(0, $r["x2"]));
         $z = max($r["z1"], min(0, $r["z2"]));

@@ -12,7 +12,7 @@ keyall-rewards:
   Swox: 2
   Summer: 2
 
-# Reglas del mundo de Vital; 0 desactiva el borde.
+# Reglas del mundo; 0 desactiva el borde.
 border-limit: 1200
 auto-pickup-block-drops: true
 block-tnt-and-flint-steel: true

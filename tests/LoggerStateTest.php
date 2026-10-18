@@ -12,7 +12,7 @@ function checkLogger(bool $ok, string $label) : void{
 $s = new LoggerState();
 $p = ["world" => "world", "x" => 500.5, "y" => 64.0, "z" => 600.5];
 $r = $s->create("owner", "Owner", $p, ["encoded-item"], 1000.0);
-checkLogger($r["health"] === 60.0 && $r["expires"] === 1027.5, "logger conserva 60 de vida y 550 ticks de Vital");
+checkLogger($r["health"] === 60.0 && $r["expires"] === 1027.5, "logger conserva 60 de vida y 550 ticks");
 checkLogger($s->active("owner", $r["token"], 1027.49) && !$s->active("owner", $r["token"], 1027.5), "expiracion exacta no permite muerte posterior al plazo");
 $s->checkpoint("owner", $r["token"], $p, 17.5);
 $copy = new LoggerState($s->snapshot());

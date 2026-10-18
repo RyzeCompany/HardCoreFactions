@@ -583,7 +583,7 @@ final class FactionState{
             return ($actor !== null && $this->getFactionId($actor) === $region["id"]) ||
                 $this->info($region["id"], $now)["raidable"];
         }
-        // Preserve Vital's separate wilderness spheres and protected End world.
+        // Keep separate wilderness spheres and protect the End world.
         return !ClaimGeometry::nearOrigin($x, $y, $z, 100);
     }
 
@@ -630,7 +630,7 @@ final class FactionState{
             $region["id"] === $id && !$this->info($id, $now)["raidable"];
     }
 
-    /** Vital permits leaders/co-leaders on chests, but only the owner on the sign itself. */
+    /** Leaders/co-leaders may use chests; only the owner may use the sign itself. */
     public function canUseSubclaim(?string $actor, array $record, int $now, bool $sign = false) : bool{
         if(!$this->subclaimActive($record, $now) || $actor === $record["owner"]){return true;}
         if($actor === null || $sign){return false;}
