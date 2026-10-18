@@ -97,6 +97,20 @@ $commands->execute($admin, "opclaim", ["SouthRoad"]);
 confirm($manager->state()->regionAt("world", 700, 502)["type"] === "protection",
     "/opclaim con otro nombre crea proteccion sin convertirla en Spawn");
 
+$commands->execute($admin, "god", []);
+confirm(!$claims->isGod($admin), "regresion de KOTH grande se ejecuta sin god");
+$commands->execute($admin, "opclaim", []);
+$claims->select($admin, new Position(575, 90, 425, $world), 1);
+$claims->select($admin, new Position(425, 90, 575, $world), 2);
+confirm(end($admin->messages) === "§e/opclaim <nombre>",
+    "segunda esquina del KOTH grande llega a confirmacion sin error de tamano");
+$commands->execute($admin, "opclaim", ["Fungus"]);
+confirm(!$claims->active($admin) && $manager->state()->regionAt("world", 500, 500)["name"] === "Fungus",
+    "/opclaim Fungus guarda la seleccion grande de la captura sin god");
+confirm(!$claims->canBuild($admin, new Position(500, 90, 500, $world)) &&
+    $manager->state()->balance("admin") === 0 && $manager->state()->factions() === [],
+    "KOTH grande queda protegido sin cobro ni faccion artificial");
+
 $commands->execute($admin, "opclaim", []);
 $admin->world = new World("Nether");
 $commands->execute($admin, "opclaim", ["Other"]);

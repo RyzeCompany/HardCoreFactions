@@ -96,16 +96,31 @@ rejected(fn() => $s->administrativeClaim("SouthRoad", point(1100, 500), point(11
 rejected(fn() => $s->administrativeClaim("OtherRoad", point(700, 492), point(800, 492), true), "god tampoco sobreescribe claims existentes");
 rejected(fn() => $s->administrativeClaim("Alpha", point(700, 700), point(710, 710), true), "zona no suplanta nombre de faccion");
 rejected(fn() => $s->create("dave", "SouthRoad", 4800), "faccion no suplanta nombre de zona");
-rejected(fn() => $s->validateAdministrativeSelection(point(700, 700), point(1000, 700), false), "sin god conserva limite de seleccion Vital");
+$s->validateAdministrativeSelection(point(700, 700), point(1000, 700), false);
+verify(true, "seleccion administrativa grande no exige god");
+$s->administrativeClaim("Fungus", point(575, 425, 90), point(425, 575, 90));
+verify($s->regionAt("world", 425, 575)["name"] === "Fungus" &&
+    $s->regionAt("world", 575, 425)["name"] === "Fungus",
+    "opclaim admite ambas esquinas invertidas del KOTH grande de la captura");
+$s->administrativeClaim("LargeKoth", point(2000, 2000), point(3000, 3000));
+verify($s->regionAt("world", 2500, 2500)["type"] === "protection" &&
+    $s->factionBalance("alpha") === $beforeBank, "zona administrativa supera 250 bloques sin cobrar");
+rejected(fn() => $s->administrativeClaim("Overlap", point(600, 480), point(1100, 600)),
+    "zona administrativa grande sin god conserva comprobacion de solapamientos");
+rejected(fn() => $s->validateAdministrativeSelection(point(-500, 500), point(500, -500), false),
+    "zona administrativa grande sin god no atraviesa warzone");
 $s->validateAdministrativeSelection(point(-100, -100), point(-50, -50), true);
 verify(true, "god permite marcar spawn sin cobrar");
 rejected(fn() => $s->administrativeClaim("Other", point(700, 700), point(710, 710, 64, "Nether"), true), "administrativo tambien exige un solo mundo");
 $restored = new FactionState($s->snapshot());
 verify($restored->regionAt("world", 700, 492)["name"] === "SouthRoad" && $restored->factionBalance("alpha") === 1040,
     "restaurar zonas administrativas y bancos conserva datos");
+verify($restored->regionAt("world", 2500, 2500)["name"] === "LargeKoth",
+    "zona administrativa grande conserva limites despues de restaurar");
 $restored->administrativeUnclaim("southroad");
 verify($restored->regionAt("world", 700, 492) === null, "borrado administrativo invalida indice");
 $s->setFactionBalance("Bravo", 1000);
+$s->administrativeUnclaim("Fungus");
 $s->claim("charlie", $a, $b);
 $s->disband("charlie");
 verify($s->regionAt("world", 505, 505) === null, "disolver libera el claim y su indice");

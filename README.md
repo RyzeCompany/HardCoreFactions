@@ -1,4 +1,4 @@
-# HardCoreFactions — 0.1.0-beta.17
+# HardCoreFactions — 0.1.0-beta.18
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
@@ -38,7 +38,7 @@ Los permisos están declarados en `plugin.yml` y se revalidan al ejecutar las ac
 
 `/f claim` entrega una azada de diamante marcada: tocar un bloque selecciona la primera esquina e intentar romper otro, la segunda. Las torres de cristal son visuales del cliente. `accept` compra el claim; `cancel` cancela. El coste conserva la diagonal tridimensional truncada × 40 y el límite de distancia 200 del código Vital. El banco de una facción nueva empieza en 200.
 
-`/opclaim` inicia una selección administrativa sin exigir facción ni cobrar. `/opclaim Spawn` o `/opclaim Nether_Spawn` confirma una zona segura. Las selecciones administrativas se confirman con ese comando; `accept` indica cómo completarlas. **No existe `/f opclaim`.** Para reclamar cerca del origen, el administrador debe activar `/god`, que además exige OP. OP sin god conserva las restricciones territoriales.
+`/opclaim` inicia una selección administrativa sin exigir facción ni cobrar. No tiene el límite de tamaño de `/f claim`: permite proteger KOTH y otras zonas grandes sin activar `/god`. `/opclaim Spawn` o `/opclaim Nether_Spawn` confirma una zona segura. Las selecciones administrativas se confirman con ese comando; `accept` indica cómo completarlas. **No existe `/f opclaim`.** Para reclamar cerca del origen, el administrador debe activar `/god`, que además exige OP. OP sin god conserva las comprobaciones de distancia al spawn y warzone; los solapamientos y el mundo se validan siempre.
 
 Spawn y Nether_Spawn bloquean daño ambiental, ataques entrantes y ataques desde dentro; pausan PvP Timer. Sus nombres se reconocen sin distinguir mayúsculas. Una zona administrativa con otro nombre protege construcción/contenedores y conserva el PvP. Los Nether_Spawn creados como zonas genéricas por betas antiguas se convierten a zonas seguras al cargar.
 

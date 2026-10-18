@@ -513,13 +513,13 @@ final class FactionState{
         return $cost;
     }
 
+    /** Administrative zones have no faction size cap; territorial checks still apply. */
     public function validateAdministrativeSelection(array $a, array $b, bool $god) : void{
         $region = ClaimGeometry::rectangle($a, $b);
         if(!$god){
             foreach([$a, $b] as $point){
                 if(ClaimGeometry::nearOrigin($point["x"], $point["y"], $point["z"])){throw new DomainException("faction_small_distance_of_spawn");}
             }
-            if(ClaimGeometry::distance($a, $b) > 200){throw new DomainException("faction_zone_is_big");}
             if(ClaimGeometry::overlapsWarzone($region)){throw new DomainException("faction_not_claim_other_zone");}
         }
         $this->checkAvailable($region);

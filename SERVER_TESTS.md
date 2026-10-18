@@ -8,7 +8,7 @@ Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una so
 | Arranque | Carga de SQL antes de aceptar sesiones; sin plugins externos; actualización desde beta.6 y segundo reinicio |
 | Ingreso | Primer login con chunks lentos: sin «Jugador no registrado» durante la carga; caminar al terminar; sidebar tras entrar; reconexión conserva saldo y facción |
 | Facciones | Crear/invitar/aceptar/rechazar, límites de ocho miembros, roles y permisos, kick/leave/disband, list/top/focus y persistencia; `/f who` con HQ, co-líderes, kills, conectados/desconectados y regen DTR |
-| Claims | OP sin facción: `/god`, `/opclaim`, dos esquinas, `/opclaim Spawn`; repetir con Nether_Spawn en Nether; no cobro ni facción artificial |
+| Claims | OP sin facción: `/god`, `/opclaim`, dos esquinas, `/opclaim Spawn`; repetir con Nether_Spawn en Nether; no cobro ni facción artificial. Desactivar god y proteger un KOTH grande con `/opclaim`: seleccionar (575, 90, 425) y (425, 90, 575), confirmar `/opclaim Fungus`; repetir con diagonal mayor de 250 en una zona libre. Debe admitir ambos, proteger construcción y conservar PvP; comprobar solapamientos y persistencia tras reinicio |
 | Protección | Spawn y Nether_Spawn: daño ambiental, cuerpo a cuerpo, flechas y fuego, atacar desde dentro, puertas/cofres/cubos, OP sin god; roads con PvP |
 | Claims normales | Coste, banco insuficiente, solapamientos, límite, cancelación/muerte/desconexión/cambio de mundo y conservación de azada normal |
 | Mapas/subclaims | Encender/apagar mapa, reenvío de chunks, cambio de mundo, cofre doble, propietario/miembro/líder, soporte y raidable |
