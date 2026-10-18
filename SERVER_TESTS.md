@@ -27,7 +27,7 @@ Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una so
 | Eventos | SOTW daño/visibilidad y fin; EOTW muerte a espectador; KeyAll requisitos, cancelación, entrega conjunta y reinicio |
 | Utilidades | Permisos y consola; craft 3×3, enderchest persistente, fix/rename/feed/autofeed, brewer sin sobrescribir bloques, rollback una vez y limpieza sin borrar loggers |
 | Ítems especiales | Los 22 de `/items`: consumos/cargas/cooldowns; efectos negativos solo en impactos aceptados; casco, hotbar, TP, guardián, portable bard e invisibilidad con armadura |
-| Mundo | Borde y regreso desde fuera; portal real con transporte nativo RyzeMP; extra HCF de marcos/retorno y desactivarlo; Crowbar en portal/marco propio y ajeno; spawners nombrados, drops a inventario y sobrantes al suelo, tiendas y elevadores por mundo |
+| Mundo | Borde y regreso desde fuera; portales con transporte nativo RyzeMP; pisar marcos no teletransporta incluso con configuración anterior; Crowbar en portal/marco propio y ajeno; spawners nombrados, drops a inventario y sobrantes al suelo, tiendas y elevadores por mundo |
 | Presentación/rangos | Chat y nametag con rangos, facción privada, sidebar sin parpadeos y límite de filas, focus, muertes y contadores; permisos heredados/individuales tras reinicio |
 | Fallos | En una copia de pruebas, simular error SQL y confirmar bloqueos, conservación de listeners y mensaje de consola; reparar antes de continuar |
 

@@ -1,4 +1,4 @@
-# Auditoría funcional de beta.10
+# Auditoría funcional de beta.11
 
 La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son referencias funcionales, no dependencias ejecutables ni servidores alternativos.
 
@@ -9,7 +9,7 @@ La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son refer
 | Vital: clases | Bard, Archer, Rogue, Mage, Miner, sus armaduras, energías y habilidades |
 | AuraPvP: Ninja | Armadura mixta, Katana por impactos y Super Katana |
 | Vital: utilidades registradas | Kits/gkit, spawn/tpa, consultas, comida, reparación, rename, craft/enderchest, brewer, efectos, limpieza, recuperación y entrega de ítems |
-| Vital: interacción | Tiendas, elevadores, portales por frames, borde, recogida de drops y encantamientos de armadura |
+| Vital: interacción | Tiendas, elevadores, borde, recogida de drops y encantamientos de armadura; transporte de portales delegado a RyzeMP |
 | Vital: eventos | SOTW, EOTW, KeyAll y captura individual KOTH |
 | Crates | Formularios administrativos, cofre de premios/edición, llaves NBT, reclaim y hologramas |
 | GreekRanks/PurePerms | Formatos de chat/nametag y permisos globales; los rangos no se mezclan con roles de facción |

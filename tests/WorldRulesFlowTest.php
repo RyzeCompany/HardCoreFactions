@@ -12,33 +12,30 @@ use pocketmine\event\player\PlayerMoveEvent;
 use pocketmine\item\Item;
 use pocketmine\player\Player;
 use pocketmine\world\Position;
-use pocketmine\world\World;
 use pocketmine\world\dimension\portal\block\EndPortal;
-use RyzeMCBE\HardCoreFactions\gameplay\WorldRules;
 
 function worldCheck(bool $ok, string $label) : void{if(!$ok){throw new RuntimeException($label);} echo "OK: " . $label . PHP_EOL;}
-function portalStep($core, WorldRules $rules, Player $player, Block $block, bool $cancel = false) : array{
+function walkOver($core, Player $player, Block $block) : array{
     $position = $block->getPosition(); $position->getWorld()->setBlock($position, $block);
     $event = new PlayerMoveEvent($player, $player->getPosition(), $position);
-    if($cancel){$event->cancel();}
-    $before = count($core->getScheduler()->tasks); $rules->onMoved($event);
+    $before = count($core->getScheduler()->tasks);
+    foreach($core->getServer()->listeners as $listener){if(method_exists($listener, "onMove")){$listener->onMove($event);}}
+    foreach($core->getServer()->listeners as $listener){if(method_exists($listener, "onMoved")){$listener->onMoved($event);}}
     return array_slice($core->getScheduler()->tasks, $before);
 }
 $db = tempnam(sys_get_temp_dir(), "hcf-world-"); $folder = sys_get_temp_dir() . "/hcf-world-" . bin2hex(random_bytes(5)); mkdir($folder);
+// A beta.10 configuration must not reactivate the removed transport code.
+$legacy = yaml_parse_file(__DIR__ . "/../resources/gameplay.yml");
+$legacy["portal-frames-transfer"] = true; $legacy["end-world"] = "OldEnd"; $legacy["end-exit"] = [250,68,0];
+file_put_contents($folder . "/gameplay.yml", yaml_emit($legacy));
 [$core, $sql, $store, $server, $world] = flowCore($db, $folder);
-$rules = new WorldRules($core); $player = new Player("Alice", $world); $server->players = ["Alice" => $player];
+$player = new Player("Alice", $world); $server->players = ["Alice" => $player];
 $core->getFactionManager()->observe($player); $sql->drain(); $position = $player->getPosition();
-worldCheck(portalStep($core, $rules, $player, new Block($position)) === [] && $core->isReady(), "caminar sobre bloques normales no falla ni programa traslado");
-worldCheck(portalStep($core, $rules, $player, new EndPortal($position, 900001)) === [], "portal real con ID dinamico conserva el transporte nativo de RyzeMP");
-worldCheck(portalStep($core, $rules, $player, new EndPortalFrame($position), true) === [], "movimiento cancelado no activa el traslado por marco");
-$end = new World("End"); $server->worlds["End"] = $end;
-$tasks = portalStep($core, $rules, $player, new EndPortalFrame($position));
-worldCheck(count($tasks) === 1 && portalStep($core, $rules, $player, new EndPortalFrame($position)) === [], "marco programa una sola transferencia diferida por jugador");
-($tasks[0]->closure)(); worldCheck($player->getWorld() === $end, "la opcion HCF de marcos conserva el destino End configurado");
-$tasks = portalStep($core, $rules, $player, new EndPortalFrame($player->getPosition())); ($tasks[0]->closure)();
-worldCheck($player->getWorld() === $world && [$player->x,$player->y,$player->z] === [250,68,0], "marco del End conserva el retorno HCF configurado");
-$settings = new ReflectionProperty($rules, "settings"); $config = $settings->getValue($rules); $config["portal-frames-transfer"] = false; $settings->setValue($rules, $config);
-worldCheck(portalStep($core, $rules, $player, new EndPortalFrame($player->getPosition())) === [], "desactivar marcos deja de programar transferencias HCF");
+worldCheck(walkOver($core, $player, new Block($position)) === [] && $core->isReady(), "caminar sobre bloques normales no falla ni programa traslado");
+worldCheck(walkOver($core, $player, new EndPortal($position, 900001)) === [], "portal real conserva el transporte nativo de RyzeMP");
+$frameTasks = walkOver($core, $player, new EndPortalFrame($position));
+worldCheck($frameTasks === [] && $player->getWorld() === $world && $player->getPosition()->distanceSquared($position) === 0.0,
+    "pisar marcos no teletransporta ni programa tareas incluso con configuracion antigua activada");
 
 $player->teleport($position); $state = $core->getFactionManager()->state(); $state->create("alice", "Alpha", time()); $state->setFactionBalance("Alpha", 20000);
 $state->claim("alice", ["world"=>"world","x"=>500,"y"=>64,"z"=>500], ["world"=>"world","x"=>510,"y"=>64,"z"=>510]);

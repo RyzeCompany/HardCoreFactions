@@ -1,4 +1,4 @@
-# HardCoreFactions — 0.1.0-beta.10
+# HardCoreFactions — 0.1.0-beta.11
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**. Las firmas, eventos y paquetes se contrastan con RyzeMP; VitalHCF es la referencia principal de juego, AuraPvP aporta Ninja y Crates/GreekRanks sirven de referencia para recompensas y presentación.
 
@@ -106,7 +106,9 @@ Beta.8 corrige el fallo de arranque de beta.7 al resolver armaduras de cuero: co
 
 Beta.9 corrige el bloqueo al primer ingreso: RyzeMP añade el login aceptado a los jugadores online antes de terminar chunks y emitir `PlayerJoinEvent`. El núcleo registra ahora su identidad en `PlayerLoginEvent` y espera a Join para enviar nametag/sidebar. Esto evita consultar el saldo de un usuario todavía sin registrar y detener el núcleo con «Jugador no registrado». `LoginFlowTest.php` reproduce el orden login/online/cinco ticks/Join, verifica movimiento, reconexión y login cancelado con SQLite real y servidor simulado. Conserva configuración y datos existentes.
 
-Beta.10 corrige el crash al caminar por consultar `BlockTypeIds::END_PORTAL`, inexistente en el RyzeMP del reporte (`94fbae770c2c7d417f70ca40ec7b40fb3811d8f1`). Su portal real es `world\dimension\portal\block\EndPortal`, registrado con ID dinámico. RyzeMP conserva el transporte del portal real; HCF aplica su opción extra únicamente a `EndPortalFrame`. Crowbar reconoce ambas clases y conserva los controles de territorio y cargas. La regresión de ingreso ejecuta ahora también los callbacks MONITOR de movimiento; otra prueba cubre bloques normales, marcos, portales con ID dinámico y Crowbar. `RyzeWorldApiTest.php` comprueba las constantes de bloques/items y factories de bloques usadas en `src` con una instantánea extraída de ese RyzeMP y contrastada localmente con las clases nativas por hash y reflexión. No requiere borrar configuración ni datos.
+Beta.10 corrigió la referencia inexistente `BlockTypeIds::END_PORTAL`: el portal real de RyzeMP es `world\dimension\portal\block\EndPortal`, con ID dinámico. Crowbar reconoce esa clase y `EndPortalFrame`, conservando territorio y cargas. `RyzeWorldApiTest.php` comprueba las constantes de bloques/items y factories de bloques usadas en `src` con una instantánea del RyzeMP del reporte (`94fbae770c2c7d417f70ca40ec7b40fb3811d8f1`), contrastada localmente con sus clases nativas por hash y reflexión.
+
+Beta.11 elimina todo el transporte HCF por portales o marcos: RyzeMP gestiona los traslados. Se retiran la detección de marcos, las tareas de transferencia, el retorno propio y las opciones `portal-frames-transfer`, `end-world` y `end-exit` de `gameplay.yml`. Si esas claves quedan en una configuración anterior, se ignoran; no hace falta borrar archivos ni datos. `end-world` de `hcf.yml` sigue identificando el mundo para reglas de claims y `/endplayers`, sin realizar transportes. Las pruebas recorren el movimiento completo con configuraciones antiguas y verifican que portales/marcos no programen teletransportes HCF.
 
 ```sh
 php -dphar.readonly=0 scripts/build-phar.php

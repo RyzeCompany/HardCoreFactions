@@ -16,8 +16,4 @@ keyall-rewards:
 border-limit: 1200
 auto-pickup-block-drops: true
 block-tnt-and-flint-steel: true
-# Extra HCF solo para marcos; el portal real usa el transporte nativo de RyzeMP.
-portal-frames-transfer: true
-end-world: End
-end-exit: [250, 68, 0]
 spawner-delay-ticks: 400

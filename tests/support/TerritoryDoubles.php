@@ -285,15 +285,14 @@ namespace pocketmine{
         public function broadcastMessage(string $message) : void{$this->broadcasts[] = $message;}
         public array $ops = [];
         public array $players = [];
-        public array $worlds = [];
-        public function __construct(private \pocketmine\world\World $world){$this->worlds[$world->getFolderName()] = $world;}
+        public function __construct(private \pocketmine\world\World $world){}
         public function isOp(string $name) : bool{return isset($this->ops[$name]);}
         public function getOnlinePlayers() : array{return $this->players;}
         public function getPlayerExact(string $name) : ?\pocketmine\player\Player{return $this->players[$name] ?? null;}
-        public function getWorldManager() : object{return new class($this->world, $this->worlds){
-            public function __construct(private object $world, private array $worlds){}
-            public function loadWorld(string $name) : bool{return isset($this->worlds[$name]);}
-            public function getWorldByName(string $name) : ?object{return $this->worlds[$name] ?? null;}
+        public function getWorldManager() : object{return new class($this->world){
+            public function __construct(private object $world){}
+            public function loadWorld(string $name) : bool{return $name===$this->world->getFolderName();}
+            public function getWorldByName(string $name) : ?object{return $name===$this->world->getFolderName() ? $this->world : null;}
             public function getDefaultWorld() : object{return $this->world;}
         };}
     }
