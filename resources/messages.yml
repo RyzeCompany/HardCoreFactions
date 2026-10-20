@@ -158,9 +158,17 @@ sender_got_to_stuck: '&eCounting to get off base started &d{time}s. &eDon''t mov
   or teleportation is cancelled!'
 
 # Informacion de facciones, mensajes de sesion y respuestas de comandos.
-faction_information: '&r&7-----------------------------------%n%&9{factionName} &7[{players}&e/&7{maxPlayers}]&r &3- &eHQ: &7{home}%n% &6Leader&f:
-  &a{leader}%n% &6Co-Leader&f: &7{co_leader}%n% &6Faction Members&f:&r &7{onlinePlayers}%n% &6Balance&f: &9{balance}$%n% &6Points&f: &c{points}%n%
-  &6Koth Captures&f: &9{kothCaptures}%n% &6Time Until Regen&f: &a{timeRegen}%n% &6Deaths until Raidable&f: &a{dtr}%n%&r&7-----------------------------------'
+# {players}/{maxPlayers}: conectados/miembros totales. Kills suma los miembros actuales.
+# Entradas y filas admiten colores propios; las listas continuan por jugador a unas 60 columnas.
+faction_information: '&r&9{factionName} &7[{players}&e/&7{maxPlayers}] &7| &eHome&f: &7{homeCompact}%n%%n%&6Leader&f: {leader}%n%{coLeaderRows}%n%{memberRows}%n%%n%&6Kills&f: &a{kills} &7| &6KOTHs&f: &9{kothCaptures} &7| &6Points&f: &c{points}%n%&6Balance&f: &9${balanceFormatted}%n%%n%&6DTR&f: {dtr}&7/{maxDtr} &7[{dtrBar}&7] &7| &6Raidable&f: {raidable}{regenLine}&r'
+faction_information_member_online: '&a[+] {playerName} &e[&a{kills}&e]&r'
+faction_information_member_offline: '&7[-] {playerName} &e[&a{kills}&e]&r'
+faction_information_co_leaders: '&6Co-Leader&f: {members}'
+faction_information_members: '&6Members&f: {members}'
+faction_information_empty: '&7None'
+faction_information_raidable_yes: '&4Yes'
+faction_information_raidable_no: '&aNo'
+faction_information_regen: '%n%&6Regen&f: &a{timeRegen}'
 faction_create: '&aFaction {factionName} was created correctly!'
 sender_join_faction_correctly: '&aYou entered the faction &6{factionName} &acorrectly!'
 sender_leave_of_faction_correctly: '&aYou got out of the faction &6{factionName} &acorrectly!'

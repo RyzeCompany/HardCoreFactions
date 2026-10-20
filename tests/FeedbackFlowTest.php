@@ -32,9 +32,9 @@ $state->claim("alice",["world"=>"world","x"=>500,"y"=>64,"z"=>500],["world"=>"wo
 $state->setHome("alice",["world"=>"world","x"=>505,"y"=>64,"z"=>505]);
 $core->getStatsManager()->recordDeath("other","bob");$state->death("alice",time());$c->connected=false;$sql->drain();
 $commands=(new ReflectionProperty($core,"factionCommands"))->getValue($core);$commands->execute($a,["who"]);$who=end($a->messages);
-feedbackCheck(str_contains($who,"Alpha") && str_contains($who,"X: 505 Y: 64 Z: 505") && str_contains($who,"2§e/§73"),"f who muestra home real y dos miembros conectados de tres");
-feedbackCheck(str_contains($who,"§aBob§e[§a1§e]") && str_contains($who,"§7Carol§e[§a0§e]"),"f who conserva co-lideres, kills y colores de conexion");
-feedbackCheck(str_contains($who,"Time Until Regen") && !str_contains($who,"{timeRegen}") && !str_contains($who,"00:00\n"),"f who calcula recuperacion DTR activa y sustituye todos los campos");
+feedbackCheck(str_contains($who,"Alpha") && str_contains($who,"505, 64, 505") && str_contains($who,"2§e/§73"),"f who muestra home real y dos miembros conectados de tres");
+feedbackCheck(str_contains($who,"§a[+] Bob §e[§a1§e]") && str_contains($who,"§7[-] Carol §e[§a0§e]"),"f who conserva co-lideres, kills y colores de conexion");
+feedbackCheck(str_contains($who,"Regen") && !str_contains($who,"{timeRegen}") && !str_contains($who,"00:00\n"),"f who calcula recuperacion DTR activa y sustituye todos los campos");
 feedbackCheck(preg_match('/\{[A-Za-z_]+\}/',$who)===0,"ficha completa no deja placeholders sin resolver");
 $commands->execute($outsider,["leave"]);feedbackCheck(end($outsider->messages)===$core->getMessages()->get("sender_not_in_faction"),"leave sin faccion conserva su error especifico");
 feedbackCheck($core->getMessages()->get("You have not permissions to use this command")==="§cCUSTOM DENIED","errores existentes resuelven mensaje configurable sin perder overrides antiguos");

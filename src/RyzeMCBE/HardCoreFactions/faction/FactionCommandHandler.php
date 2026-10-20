@@ -35,24 +35,59 @@ final class FactionCommandHandler{
         return $this->manager->state()->findUuid($name);
     }
 
+    /** Wrap at player boundaries; colour codes do not consume visible columns. */
+    private function memberRows(string $key, array $members) : string{
+        $lines = []; $entries = [];
+        $render = fn(array $values, bool $first) : string => $first
+            ? $this->messages->get($key, ["members" => implode("§7, §r", $values)])
+            : "  " . implode("§7, §r", $values);
+        foreach($members as $member){
+            $next = [...$entries, $member];
+            if($entries !== [] && mb_strlen(preg_replace('/§./u', '', $render($next, $lines === [])), 'UTF-8') > 60){
+                $lines[] = $render($entries, $lines === []); $entries = [$member];
+            }else{$entries = $next;}
+        }
+        $lines[] = $render($entries, $lines === []);
+        return implode("\n", $lines);
+    }
+
     private function information(CommandSender $sender, array $info) : void{
         $state = $this->manager->state(); $online = [];
         foreach($this->server->getOnlinePlayers() as $player){if($player->isConnected()){$online[FactionManager::uuid($player)] = true;}}
-        $member = function(string $uuid) use ($state, $online) : string{
-            return (isset($online[$uuid]) ? "§a" : "§7") . $state->getPlayerName($uuid) . "§e[§a" . ($this->stats?->data($uuid)["kills"] ?? 0) . "§e]";
-        };
+        $members = []; $kills = 0;
+        foreach($info["members"] as $uuid){
+            $memberKills = (int) ($this->stats?->data($uuid)["kills"] ?? 0); $kills += $memberKills;
+            $members[$uuid] = $this->messages->get(isset($online[$uuid]) ? "faction_information_member_online" : "faction_information_member_offline",
+                ["playerName" => $state->getPlayerName($uuid), "kills" => $memberKills]);
+        }
+        $coLeaders = array_diff(array_intersect($info["members"], $info["coLeaders"] ?? []), [$info["leader"]]);
+        $regulars = array_diff($info["members"], [$info["leader"]], $coLeaders);
+        $coLeaderEntries = array_values(array_intersect_key($members, array_flip($coLeaders)));
+        $regularEntries = array_values(array_intersect_key($members, array_flip($regulars)));
+        $empty = $this->messages->get("faction_information_empty");
         $home = $info["home"] ?? null;
         $seconds = $info["dtr"] < $info["maxDtr"] ? max(0, (int) ($info["recoveryTo"] ?? 0) - time()) : 0;
+        $dtrColour = $info["raidable"] ? "§4" : ($info["dtr"] >= $info["maxDtr"] ? "§a" : "§e");
+        $filled = (int) floor(max(0.0, min(1.0, $info["maxDtr"] > 0 ? $info["dtr"] / $info["maxDtr"] : 0.0)) * 10);
+        $timeRegen = $seconds > 0 ? ScoreRows::time($seconds) : "00:00";
+        $balance = $state->factionBalance($info["id"]);
         $sender->sendMessage($this->messages->get("faction_information", [
             "factionName" => $info["name"], "players" => count(array_intersect($info["members"], array_keys($online))),
             "maxPlayers" => count($info["members"]),
             "home" => $home === null ? $this->messages->get("faction_home_unset") : "X: " . $home["x"] . " Y: " . $home["y"] . " Z: " . $home["z"],
-            "homeWorld" => $home["world"] ?? "", "leader" => $member($info["leader"]),
-            "co_leader" => ($info["coLeaders"] ?? []) === [] ? $this->messages->get("faction_no_co_leader") : implode(", ", array_map($member, $info["coLeaders"])),
-            "onlinePlayers" => implode(", ", array_map($member, $info["members"])), "balance" => $state->factionBalance($info["id"]),
+            "homeCompact" => $home === null ? $this->messages->get("faction_home_unset") : $home["x"] . ", " . $home["y"] . ", " . $home["z"],
+            "homeWorld" => $home["world"] ?? "", "leader" => $members[$info["leader"]] ?? $empty,
+            "co_leader" => $coLeaderEntries === [] ? $this->messages->get("faction_no_co_leader") : implode(", ", $coLeaderEntries),
+            "onlinePlayers" => implode(", ", $members), "balance" => $balance, "balanceFormatted" => number_format($balance),
+            "coLeaderRows" => $this->memberRows("faction_information_co_leaders", $coLeaderEntries === [] ? [$empty] : $coLeaderEntries),
+            "memberRows" => $this->memberRows("faction_information_members", $regularEntries === [] ? [$empty] : $regularEntries),
+            "kills" => $kills,
             "points" => $info["points"] ?? 0, "kothCaptures" => $info["kothCaptures"] ?? 0,
-            "timeRegen" => $seconds > 0 ? ScoreRows::time($seconds, true) : "00:00", "regenSeconds" => $seconds,
-            "dtr" => ($info["raidable"] ? "§4" : ($info["dtr"] >= $info["maxDtr"] ? "§a" : "§e")) . number_format($info["dtr"], 2),
+            "timeRegen" => $timeRegen, "regenSeconds" => $seconds,
+            "regenLine" => $seconds > 0 ? $this->messages->get("faction_information_regen", ["timeRegen" => $timeRegen, "regenSeconds" => $seconds]) : "",
+            "dtr" => $dtrColour . number_format($info["dtr"], 2),
+            "dtrBar" => $dtrColour . str_repeat("■", $filled) . "§7" . str_repeat("□", 10 - $filled),
+            "raidable" => $this->messages->get($info["raidable"] ? "faction_information_raidable_yes" : "faction_information_raidable_no"),
             "maxDtr" => number_format($info["maxDtr"], 2)
         ]));
     }

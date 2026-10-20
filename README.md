@@ -1,6 +1,12 @@
-# HardCoreFactions — 0.1.0-beta.25
+# HardCoreFactions — 0.1.0-beta.26
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+
+Beta.26 reorganiza `/f who` (también `/f info`, `/f show` y `/f i`) en una ficha compacta: nombre y conectados/miembros totales junto al Home; líder, co-líderes y miembros sin duplicar jugadores; kills, KOTHs y puntos agrupados; balance con separador de miles; DTR actual/máximo, barra de diez segmentos y estado raidable. Los marcadores `[+]`/`[-]` indican conexión y cada nombre conserva sus kills. La línea Regen aparece únicamente durante una recuperación activa. Las listas largas continúan por jugador en otra línea, sin cortar nombres ni contar códigos de color como columnas. Se conservan los colores del núcleo.
+
+Los textos y colores se configuran en `messages.yml` mediante `faction_information` y las claves `faction_information_*`. El formato predeterminado de beta.25 se actualiza en memoria al iniciar, sin borrar ni reescribir el archivo; las plantillas personalizadas se conservan y reciben los campos anteriores y nuevos. `{onlinePlayers}` mantiene todos los integrantes para plantillas anteriores; `{memberRows}` excluye al líder y co-líderes. `{kills}` suma las kills de los miembros actuales, no un historial de facción. No se añaden estadísticas ficticias de Elo, raids o valor.
+
+Validación local de beta.26: 134 archivos PHP sin errores de sintaxis y 46 scripts con 1.076 comprobaciones, sin fallos ni SKIP. Las 41 comprobaciones nuevas cubren la ficha y su compatibilidad con archivos de mensajes anteriores.
 
 Beta.25 cierra los bloqueos de raids, entregas y eventos encontrados en la auditoría. `/f leave` y `/f disband` rechazan facciones raidables, incluidos DTR cero y negativo; los comandos administrativos forzados conservan su función. KOTH solo acepta supervivencia/aventura sin god, Spawn, SOTW, PvP Timer ni confirmaciones pendientes, y revalida antes de premiar. EOTW guarda con el personaje el modo anterior y la identidad del evento: al terminar restaura únicamente sus propios espectadores, también después de desconectar o reiniciar. Los temporizadores muestran días sin volver a cero cada 24 horas.
 

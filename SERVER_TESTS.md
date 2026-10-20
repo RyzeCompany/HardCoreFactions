@@ -1,6 +1,13 @@
 # Pruebas finales en RyzeMP
 
-Matriz preparada; **no ejecutada todavía**. Beta.25 pasó 45 scripts y 1.035 comprobaciones locales sin SKIP; CI pasó las 820 comprobaciones portables. El arranque real automático quedó bloqueado por `SUBMODULE_TOKEN` ausente en HCF; configurar lectura al RyzeMP privado y repetir el job. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+Matriz preparada; **no ejecutada todavía**. Beta.26 pasó 46 scripts y 1.076 comprobaciones locales sin SKIP. El arranque real automático quedó bloqueado por `SUBMODULE_TOKEN` ausente en HCF; configurar lectura al RyzeMP privado y repetir el job. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+
+## Presentación de beta.26
+
+- Comprobar `/f who` propio, por nombre de facción y por jugador; repetir `/f info`, `/f show` y `/f i` desde consola y jugador. Validar cabecera, Home definido/ausente y conectados/miembros totales.
+- Probar líder, varios co-líderes y miembros con nombres largos, conectados y desconectados. Cada jugador debe figurar una vez, con su marcador y kills. Las listas continúan sin cortar nombres; confirmar lectura en el chat de Bedrock con escalas de interfaz distintas.
+- Probar DTR completo, parcial, cero y negativo: barra limitada a diez segmentos, máximo real y Raidable correcto. Regen solo aparece con recuperación activa y desaparece al completarla o congelarla. Confirmar kills de miembros actuales, balance, puntos y capturas KOTH reales.
+- Actualizar con el `messages.yml` predeterminado de beta.25: recibe la ficha nueva sin borrar el archivo. Repetir con una plantilla personalizada, que debe conservarse; verificar traducciones de filas y marcadores personalizados.
 
 ## Regresiones de beta.25
 
@@ -13,7 +20,7 @@ Matriz preparada; **no ejecutada todavía**. Beta.25 pasó 45 scripts y 1.035 co
 
 | Bloque | Comprobaciones |
 | --- | --- |
-| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.25; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
+| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.26; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
 | Arranque | Carga de SQL antes de aceptar sesiones; sin plugins externos; actualización desde beta.6 y segundo reinicio |
 | Ingreso | Primer login con chunks lentos: sin «Jugador no registrado» durante la carga; caminar al terminar; sidebar tras entrar; reconexión conserva saldo y facción |
 | Facciones | Crear/invitar/aceptar/rechazar, límites de ocho miembros, roles y permisos, kick/leave/disband, list/top/focus y persistencia; `/f who` con HQ, co-líderes, kills, conectados/desconectados y regen DTR |

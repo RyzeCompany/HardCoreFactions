@@ -8,6 +8,9 @@ use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Config;
 
 final class Messages{
+    // Upgrade only the shipped beta.25 layout in memory; keep custom templates and files.
+    private const LEGACY_FACTION_INFORMATION = '&r&7-----------------------------------%n%&9{factionName} &7[{players}&e/&7{maxPlayers}]&r &3- &eHQ: &7{home}%n% &6Leader&f: &a{leader}%n% &6Co-Leader&f: &7{co_leader}%n% &6Faction Members&f:&r &7{onlinePlayers}%n% &6Balance&f: &9{balance}$%n% &6Points&f: &c{points}%n% &6Koth Captures&f: &9{kothCaptures}%n% &6Time Until Regen&f: &a{timeRegen}%n% &6Deaths until Raidable&f: &a{dtr}%n%&r&7-----------------------------------';
+
     private const ERROR_KEYS = [
         "You have not permissions to use this command" => "command_no_permission",
         "Este comando requiere un jugador." => "command_requires_player",
@@ -30,6 +33,9 @@ final class Messages{
         if($stream === null){throw new \RuntimeException("Faltan los mensajes del nucleo.");}
         try{$defaults = yaml_parse(stream_get_contents($stream));}finally{fclose($stream);}
         $configured = (new Config($plugin->getDataFolder() . "messages.yml", Config::YAML))->getAll();
+        if(($configured["faction_information"] ?? null) === self::LEGACY_FACTION_INFORMATION){
+            unset($configured["faction_information"]);
+        }
         $this->messages = array_replace(is_array($defaults) ? $defaults : [], $configured);
     }
 
