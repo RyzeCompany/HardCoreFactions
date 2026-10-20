@@ -110,6 +110,7 @@ namespace pocketmine\item{
         public function setByte(string $key, int $value) : self{$this->values[$key] = $value; return $this;}
     }
     class Item{
+        private array $lore = [];
         public function __clone(){$this->tag=clone $this->tag;}
         public int $count = 1;
         public function getCount() : int{return $this->count;}
@@ -120,17 +121,22 @@ namespace pocketmine\item{
         public function addEnchantment(object $enchantment) : self{return $this;}
         public function nbtSerialize(int $slot=-1) : \pocketmine\nbt\tag\CompoundTag{
             $tag=\pocketmine\nbt\tag\CompoundTag::create()->setString("Name",$this->kind)->setInt("Count",$this->count)->setInt("Slot",$slot);
-            $private=\pocketmine\nbt\tag\CompoundTag::create(); foreach($this->tag->values as $k=>$v){if(is_int($v)){$private->setInt($k,$v);}else{$private->setString($k,$v);}} return $tag->setTag("tag",$private);
+            $private=\pocketmine\nbt\tag\CompoundTag::create(); foreach($this->tag->values as $k=>$v){if(is_int($v)){$private->setInt($k,$v);}else{$private->setString($k,$v);}}
+            if($this->lore !== []){$private->setTag("display",\pocketmine\nbt\tag\CompoundTag::create()->setTag("Lore",new \pocketmine\nbt\tag\ListTag(array_map(static fn(string $line)=>new \pocketmine\nbt\tag\StringTag($line),$this->lore))));}
+            return $tag->setTag("tag",$private);
         }
         public static function nbtDeserialize(\pocketmine\nbt\tag\CompoundTag $tag) : self{
-            $item=new self($tag->getString("Name")); $item->count=$tag->getInt("Count"); foreach($tag->getCompoundTag("tag")??[] as $k=>$value){$item->tag->values[$k]=$value->getValue();} return $item;
+            $item=new self($tag->getString("Name")); $item->count=$tag->getInt("Count"); foreach($tag->getCompoundTag("tag")??[] as $k=>$value){if($k!=="display"){$item->tag->values[$k]=$value->getValue();}}
+            foreach($tag->getCompoundTag("tag")?->getCompoundTag("display")?->getListTag("Lore")??[] as $line){$item->lore[]=$line->getValue();}
+            return $item;
         }
         public function getName() : string{return $this->kind;}
         public function getTypeId() : int{return crc32($this->kind);}
         private TestTag $tag;
         public function __construct(public string $kind){$this->tag = new TestTag();}
         public function setCustomName(string $name) : self{return $this;}
-        public function setLore(array $lore) : self{return $this;}
+        public function setLore(array $lore) : self{$this->lore=$lore; return $this;}
+        public function getLore() : array{return $this->lore;}
         public function getNamedTag() : TestTag{return $this->tag;}
         public function setNamedTag(TestTag $tag) : self{$this->tag = $tag; return $this;}
     }

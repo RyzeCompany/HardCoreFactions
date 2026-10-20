@@ -1,6 +1,13 @@
 # Pruebas finales en RyzeMP
 
-Matriz preparada; **no ejecutada todavía**. Beta.26 pasó 46 scripts y 1.076 comprobaciones locales sin SKIP. El arranque real automático quedó bloqueado por `SUBMODULE_TOKEN` ausente en HCF; configurar lectura al RyzeMP privado y repetir el job. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+Matriz preparada; **no ejecutada todavía**. Beta.27 pasó 48 scripts y 1.144 comprobaciones locales sin SKIP. El arranque real automático quedó bloqueado por `SUBMODULE_TOKEN` ausente en HCF; configurar lectura al RyzeMP privado y repetir el job. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+
+## Lore de partner items en beta.27
+
+- Personalizar `items.stormbreaker.lore` en `special-items.yml` con colores, líneas vacías y los cuatro campos. Reiniciar y ejecutar `/items`; revisar las 22 habilidades y su descripción en Bedrock.
+- Gastar cargas de herramientas y comprobar que solo cambian los campos dinámicos. Repetir con una pila de herramientas: la unidad usada y las demás conservan sus cargas reales. La última carga consume el objeto; los consumibles de `uses: 0` siguen gastando una unidad.
+- Probar `lore: []`, YML sin ninguna clave lore y archivos parcialmente actualizados. Deben respetarse los textos personalizados, nombres, cooldowns e ítems retirados. La carga no reescribe el archivo. Un lore de tipo incorrecto debe señalar `items.<id>.lore`.
+- Guardar objetos en kits, crates y cofres; reiniciar y obtenerlos de nuevo. Conservan el lore guardado; al usar una herramienta se aplica la plantilla cargada sin perder identidad ni recargar usos. Revisar inventario lleno, overflow y desconexión durante entrega.
 
 ## Presentación de beta.26
 
@@ -20,7 +27,7 @@ Matriz preparada; **no ejecutada todavía**. Beta.26 pasó 46 scripts y 1.076 co
 
 | Bloque | Comprobaciones |
 | --- | --- |
-| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.26; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
+| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.27; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
 | Arranque | Carga de SQL antes de aceptar sesiones; sin plugins externos; actualización desde beta.6 y segundo reinicio |
 | Ingreso | Primer login con chunks lentos: sin «Jugador no registrado» durante la carga; caminar al terminar; sidebar tras entrar; reconexión conserva saldo y facción |
 | Facciones | Crear/invitar/aceptar/rechazar, límites de ocho miembros, roles y permisos, kick/leave/disband, list/top/focus y persistencia; `/f who` con HQ, co-líderes, kills, conectados/desconectados y regen DTR |

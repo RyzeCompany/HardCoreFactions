@@ -56,7 +56,7 @@ jobs:
       - name: Publicar PHAR para la integracion nativa
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta26
+          name: HardCoreFactions-beta27
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 14
@@ -97,7 +97,7 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.SUBMODULE_TOKEN }}"}}'
       - uses: actions/download-artifact@v4
         with:
-          name: HardCoreFactions-beta26
+          name: HardCoreFactions-beta27
           path: build
       - name: Preparar dependencias y PHAR nativo
         shell: bash
@@ -131,6 +131,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: HCF-beta26-native-log
+          name: HCF-beta27-native-log
           path: ${{ runner.temp }}/hcf-boot.log
           if-no-files-found: ignore

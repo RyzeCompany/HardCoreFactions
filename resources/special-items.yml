@@ -1,3 +1,8 @@
+# Lore por item: lista de lineas, admite colores &, lineas vacias y lore: [].
+# Campos: {name}, {uses} (cargas restantes), {cooldown}, {global_cooldown} (segundos).
+# uses: 0 indica consumible por unidad; no significa usos ilimitados.
+# Reiniciar para cargar cambios. Los items nuevos usan este lore; los existentes
+# lo actualizan al usarse. Los almacenados conservan su texto hasta actualizarse.
 global-cooldown-seconds: 15
 items:
   stormbreaker:
@@ -5,108 +10,178 @@ items:
     name: '&r&6StormBreaker'
     uses: 5
     cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+      - '&eUses Left: &6{uses}'
   antitrapper:
     item: white_bed
     name: '&r&6AntiTrapper'
     uses: 5
     cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+      - '&eUses Left: &6{uses}'
   ninjashear:
     item: shears
     name: '&r&6NinjaShear'
     uses: 5
     cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+      - '&eUses Left: &6{uses}'
   eggports:
     item: egg
     name: '&r&6EggPorts'
     uses: 0
     cooldown: 15
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   strength:
     item: blaze_powder
     name: '&r&6Strength 2'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   secondchance:
     item: ghast_tear
     name: '&r&6SecondChance'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   ragemode:
     item: fire_charge
     name: '&r&6RageMode'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   pocketbard:
     item: ink_sac
     name: '&r&6PocketBard'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   melonite:
     item: glistering_melon
     name: '&r&6Melonite'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   resistance:
     item: iron_ingot
     name: '&r&6Resistance 3'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   cocaina:
     item: sugar
     name: '&r&6Cocaina'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   potioncounter:
     item: sponge
     name: '&r&6PotionCounter'
     uses: 5
     cooldown: 90
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+      - '&eUses Left: &6{uses}'
   firework:
     item: feather
     name: '&r&6Firework'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   prepearl:
     item: ender_pearl
     name: '&r&6PrePearl'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   timewarp:
     item: feather
     name: '&r&6TimeWarp'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   crowbar:
     item: golden_hoe
     name: '&r&6CrowBar'
     uses: 0
     cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   invisible:
     item: ink_sac
     name: '&r&6Invisibility II'
     uses: 0
     cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   portablebard:
     item: zombie_spawn_egg
     name: '&r&6Portable Bard'
     uses: 0
     cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   guardian:
     item: clock
     name: '&r&6Angel Guardian'
     uses: 0
     cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   scrambler:
     item: stick
     name: '&r&6HotBar Scrambler'
     uses: 0
     cooldown: 30
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   hunger:
     item: rotten_flesh
     name: '&r&6Hunger Stealer'
     uses: 0
     cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
   debuff:
     item: pufferfish
     name: '&r&6Debuff'
     uses: 0
     cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'

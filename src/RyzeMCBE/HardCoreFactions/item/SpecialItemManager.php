@@ -57,9 +57,27 @@ final class SpecialItemManager implements Listener{
     private \WeakMap $eggs;
     public function __construct(private HardCoreFactions $core){
         $core->saveResource("special-items.yml"); $this->settings = (new Config($core->getDataFolder() . "special-items.yml", Config::YAML))->getAll();
+        $stream = $core->getResource("special-items.yml");
+        if($stream === null){throw new \RuntimeException("Falta special-items.yml en el nucleo.");}
+        try{$defaults = yaml_parse(stream_get_contents($stream));}finally{fclose($stream);}
+        foreach($this->settings["items"] as $id => &$data){
+            // Fill only missing presentation data; do not restore removed items or gameplay settings.
+            $lore = array_key_exists("lore", $data) ? $data["lore"] : ($defaults["items"][$id]["lore"] ?? []);
+            if(!is_array($lore) || !array_is_list($lore) || count(array_filter($lore, "is_string")) !== count($lore)){
+                throw new \RuntimeException("special-items.yml: items." . $id . ".lore debe ser una lista de textos (o []).");
+            }
+            $data["lore"] = $lore;
+        }unset($data);
         $this->eggs = new \WeakMap();
     }
     private function id(Item $item) : string{return $item->getNamedTag()->getString("HCF_Special", "");}
+    private function applyLore(Item $item, string $id) : void{
+        $data = $this->settings["items"][$id];
+        $fields = ["{name}" => (string) $data["name"], "{uses}" => (string) $item->getNamedTag()->getInt("HCF_Uses", 0),
+            "{cooldown}" => (string) (int) ($data["cooldown"] ?? 0),
+            "{global_cooldown}" => (string) (int) ($this->settings["global-cooldown-seconds"] ?? 15)];
+        $item->setLore(array_map(static fn(string $line) : string => str_replace("&", "§", strtr($line, $fields)), $data["lore"]));
+    }
     public function execute(CommandSender $sender) : bool{
         if(!$sender instanceof Player || !$this->core->getServer()->isOp($sender->getName())){$sender->sendMessage("§cYou have not permissions to use this command"); return true;}
         $items = [];
@@ -67,8 +85,8 @@ final class SpecialItemManager implements Listener{
             $item = StringToItemParser::getInstance()->parse($data["item"]);
             if($item === null || $item->isNull()){throw new \RuntimeException("Item especial invalido: " . $id);}
             $item->setCustomName(str_replace("&", "§", $data["name"]));
-            $item->setLore(["§a§lRARE ITEM§r", "§7" . $data["name"] . ($data["uses"] > 0 ? "\n§eUses Left: §6" . $data["uses"] : "")]);
             $item->getNamedTag()->setString("HCF_Special", (string) $id)->setInt("HCF_Uses", (int) $data["uses"]);
+            $this->applyLore($item, (string) $id);
             $items[] = $item;
         }
         $this->core->getDeliveryManager()->queue(FactionManager::uuid($sender), $items); return true;
@@ -90,8 +108,9 @@ final class SpecialItemManager implements Listener{
         $uses = $item->getNamedTag()->getInt("HCF_Uses", 0);
         $remainder = null;
         if($uses > 1 && $item->getCount() > 1){$remainder = (clone $item)->setCount($item->getCount() - 1); $item->setCount(1);}
-        if($uses > 1){$item->getNamedTag()->setInt("HCF_Uses", $uses - 1); $item->setLore(["§a§lRARE ITEM§r", "§eUses Left: §6" . ($uses - 1)]);}
+        if($uses > 1){$item->getNamedTag()->setInt("HCF_Uses", $uses - 1);}
         else{$item->pop();}
+        if(!$item->isNull()){$this->applyLore($item, $id);}
         $player->getInventory()->setItemInHand($item);
         if($remainder !== null){foreach($player->getInventory()->addItem($remainder) as $left){$player->getWorld()->dropItem($player->getPosition(), $left);}}
         $this->cooldown($player, $id, $global);

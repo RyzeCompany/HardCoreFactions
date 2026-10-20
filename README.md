@@ -1,6 +1,31 @@
-# HardCoreFactions — 0.1.0-beta.26
+# HardCoreFactions — 0.1.0-beta.27
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+
+Beta.27 permite editar el lore de los 22 partner items en `special-items.yml`, dentro de `items.<id>.lore`. Cada entrada es una lista de textos: admite colores `&`, líneas vacías y `lore: []` para ocultar la descripción. Los campos `{name}`, `{uses}`, `{cooldown}` y `{global_cooldown}` muestran el nombre configurado, las cargas reales del objeto y los cooldowns configurados en segundos. Los temporizadores y las mecánicas conservan sus valores actuales.
+
+El lore se aplica antes de entregar `/items` y al gastar una unidad o carga. Una herramienta actualiza las cargas sin perder el resto de la descripción; separar una pila conserva las cargas y el texto de las unidades sin usar. Los YML anteriores heredan únicamente los lores predeterminados ausentes, sin reescribir el archivo ni restablecer ajustes de juego o ítems retirados. Para personalizar un archivo anterior, añadir `lore` al ítem deseado. Reiniciar para cargar los cambios; los objetos almacenados conservan su lore hasta regenerarse o actualizarse al usarse. `uses: 0` conserva el consumo por unidad, no significa uso ilimitado. Un lore inválido indica la ruta exacta de configuración al cargar.
+
+Validación local de beta.27: 136 archivos PHP sin errores de sintaxis; 48 scripts y 1.144 comprobaciones sin fallos ni SKIP. Las 68 comprobaciones nuevas cubren el flujo de entrega/uso y los lores sobre Item/NBT reales de RyzeMP. El arranque con clientes Bedrock sigue en la matriz final.
+
+Ejemplo editable (dentro de la entrada existente de StormBreaker):
+
+```yaml
+items:
+  stormbreaker:
+    item: stone_axe
+    name: '&r&6StormBreaker'
+    uses: 5
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - ''
+      - '&7Golpea a un enemigo para retirar'
+      - '&7su casco después de 2 segundos.'
+      - ''
+      - '&eUsos restantes: &6{uses}'
+      - '&eCooldown: &6{cooldown}s'
+```
 
 Beta.26 reorganiza `/f who` (también `/f info`, `/f show` y `/f i`) en una ficha compacta: nombre y conectados/miembros totales junto al Home; líder, co-líderes y miembros sin duplicar jugadores; kills, KOTHs y puntos agrupados; balance con separador de miles; DTR actual/máximo, barra de diez segmentos y estado raidable. Los marcadores `[+]`/`[-]` indican conexión y cada nombre conserva sus kills. La línea Regen aparece únicamente durante una recuperación activa. Las listas largas continúan por jugador en otra línea, sin cortar nombres ni contar códigos de color como columnas. Se conservan los colores del núcleo.
 
