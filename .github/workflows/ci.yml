@@ -68,6 +68,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Comprobar acceso privado configurado
+        shell: bash
+        env:
+          RYZEMP_READ_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+        run: |
+          if [ -z "$RYZEMP_READ_TOKEN" ]; then
+            echo '::error::Configurar SUBMODULE_TOKEN en HardCoreFactions, con lectura a RyzeMCBE/RyzeMP y sus dependencias privadas. La integracion nativa es obligatoria y no se omite.'
+            exit 1
+          fi
       - uses: pmmp/setup-php-action@3.2.0
         with:
           php-version: '8.4'

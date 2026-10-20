@@ -1,6 +1,6 @@
 # Pruebas finales en RyzeMP
 
-Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+Matriz preparada; **no ejecutada todavía**. Beta.25 pasó 45 scripts y 1.035 comprobaciones locales sin SKIP; CI pasó las 820 comprobaciones portables. El arranque real automático quedó bloqueado por `SUBMODULE_TOKEN` ausente en HCF; configurar lectura al RyzeMP privado y repetir el job. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
 
 ## Regresiones de beta.25
 
@@ -13,7 +13,7 @@ Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una so
 
 | Bloque | Comprobaciones |
 | --- | --- |
-| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.20; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
+| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.25; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
 | Arranque | Carga de SQL antes de aceptar sesiones; sin plugins externos; actualización desde beta.6 y segundo reinicio |
 | Ingreso | Primer login con chunks lentos: sin «Jugador no registrado» durante la carga; caminar al terminar; sidebar tras entrar; reconexión conserva saldo y facción |
 | Facciones | Crear/invitar/aceptar/rechazar, límites de ocho miembros, roles y permisos, kick/leave/disband, list/top/focus y persistencia; `/f who` con HQ, co-líderes, kills, conectados/desconectados y regen DTR |
