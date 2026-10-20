@@ -122,7 +122,7 @@ final class UtilityManager{
     private function brewer(Player $player) : void{
         $state = $this->core->getFactionManager()->state(); $id = $state->getFactionId(FactionManager::uuid($player)); $pos = $player->getPosition();
         if($id === null || ($state->regionAt($player->getWorld()->getFolderName(), $pos->getFloorX(), $pos->getFloorZ())["id"] ?? null) !== $id){throw new DomainException("player_is_not_in_your_zone");}
-        $game = $this->core->getGameplayManager(); if($game->cooldown($player, "Brewer") > 0){throw new DomainException($this->core->getMessages()->get("function_cooldown", ["time" => gmdate("H:i:s", $game->cooldown($player, "Brewer"))]));}
+        $game = $this->core->getGameplayManager(); if($game->cooldown($player, "Brewer") > 0){throw new DomainException($this->core->getMessages()->get("function_cooldown", ["time" => \RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($game->cooldown($player, "Brewer"), true)]));}
         $positions = []; $world = $player->getWorld();
         foreach([[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]] as [$dx, $dy]){
             $p = new Position($pos->getFloorX() + $dx, $pos->getFloorY() + $dy, $pos->getFloorZ(), $world);

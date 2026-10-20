@@ -28,7 +28,7 @@ final class ReclaimManager{
                 foreach($this->reclaims as $reclaim){
                     if(!$sender->hasPermission($reclaim["permission"])){continue;}
                     $remaining = max(0, ($this->timers[$uuid] ?? 0) - time());
-                    if($remaining > 0){throw new DomainException("Reclaim cooldown: " . gmdate("H:i:s", $remaining));}
+                    if($remaining > 0){throw new DomainException("Reclaim cooldown: " . \RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($remaining, true));}
                     $this->timers[$uuid] = time() + $reclaim["time"];
                     $this->storage->replace("reclaim-cooldowns", $this->timers);
                     $this->core->getDeliveryManager()->queue($uuid, array_values(ItemCodec::decodeAll($reclaim["items"])));

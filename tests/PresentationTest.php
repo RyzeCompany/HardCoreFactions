@@ -21,6 +21,10 @@ function checkPresentation(bool $ok, string $label) : void{
     if(!$ok){throw new RuntimeException($label);} echo "OK: " . $label . PHP_EOL;
 }
 checkPresentation(ScoreRows::layout([], ["header"], ["footer"]) === [], "sidebar vacia permanece oculta");
+foreach([[-1,false,"00s"],[59,false,"59s"],[60,false,"01:00"],[3599,false,"59:59"],[3600,false,"01:00:00"],
+    [60,true,"00:01:00"],[86399,true,"23:59:59"],[86400,true,"1d 00:00:00"],[172861,false,"2d 00:01:01"],[31536000,true,"365d 00:00:00"]] as [$seconds,$full,$expected]){
+    checkPresentation(ScoreRows::time($seconds,$full)===$expected,"duracion ".$seconds." segundos: ".$expected);
+}
 $rows = ScoreRows::layout(array_map(strval(...), range(1, 25)), ["header"], ["blank", "site", "footer"]);
 checkPresentation(count($rows) === 15 && $rows[1] === "1" && $rows[11] === "11" && $rows[14] === "footer",
     "prioriza contadores y limita a quince filas preservando marco");

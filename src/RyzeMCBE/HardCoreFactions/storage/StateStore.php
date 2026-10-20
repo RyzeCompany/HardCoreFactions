@@ -170,7 +170,8 @@ final class StateStore{
         });
     }
 
-    private function fail(Throwable $e) : void{
+    /** Preserve protection and pending records when SQL or native character persistence fails. */
+    public function fail(Throwable $e) : void{
         $this->failed = true;
         $this->commitCallbacks = [];
         ($this->onError)($e);

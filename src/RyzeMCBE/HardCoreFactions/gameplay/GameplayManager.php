@@ -13,6 +13,7 @@ use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\entity\EntityTeleportEvent;
 use pocketmine\event\entity\ProjectileLaunchEvent;
 use pocketmine\event\player\PlayerDeathEvent;
+use pocketmine\event\player\PlayerLoginEvent;
 use pocketmine\event\player\PlayerItemConsumeEvent;
 use pocketmine\event\player\PlayerMoveEvent;
 use pocketmine\event\player\PlayerQuitEvent;
@@ -25,6 +26,7 @@ use pocketmine\world\Position;
 use RyzeMCBE\HardCoreFactions\faction\FactionManager;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 use RyzeMCBE\HardCoreFactions\koth\KothManager;
+use RyzeMCBE\HardCoreFactions\player\HcfPlayer;
 use RyzeMCBE\HardCoreFactions\presentation\ScoreRows;
 use RyzeMCBE\HardCoreFactions\storage\StateStore;
 
@@ -32,6 +34,7 @@ final class GameplayManager implements Listener{
     private array $teleports = [];
     private array $hidden = [];
     private array $settings;
+    private array $pendingEotwStops = [];
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $core->saveResource("gameplay.yml");
         $this->settings = (new Config($core->getDataFolder() . "gameplay.yml", Config::YAML))->getAll();
@@ -63,11 +66,15 @@ final class GameplayManager implements Listener{
                 if($name === "keyall"){
                     $this->keyallItems();
                 }
-                $this->put($name, ["until" => time() + $seconds]);
+                $this->put($name, ["until" => time() + $seconds] + ($name === "eotw" ? ["run" => bin2hex(random_bytes(16))] : []));
                 $sender->sendMessage($this->core->getMessages()->get("event_started", ["event" => strtoupper($name), "time" => ScoreRows::time($seconds, true)]));
             }elseif($action === "off" && count($args) === 1){
                 if($this->eventRemaining($name) === 0){throw new DomainException("event_not_started");}
-                $this->put($name, []); $sender->sendMessage($this->core->getMessages()->get("event_stopped", ["event" => strtoupper($name)]));
+                $run = $name === "eotw" ? $this->eotwRun() : null;
+                if($run !== null){$this->pendingEotwStops[$run] = true;}
+                $this->put($name, []);
+                if($run !== null){$this->storage->afterCommit(function() use ($run) : void{unset($this->pendingEotwStops[$run]); $this->reconcileEotwPlayers();});}
+                $sender->sendMessage($this->core->getMessages()->get("event_stopped", ["event" => strtoupper($name)]));
             }else{throw new DomainException("Use: /" . $name . " on <5m|1h> / " . $name . " off");}
         }catch(DomainException $e){$sender->sendMessage($this->core->getMessages()->get($e->getMessage()));}
         return true;
@@ -115,6 +122,8 @@ final class GameplayManager implements Listener{
         if(isset($this->teleports[$uuid])){unset($this->teleports[$uuid]); $player->sendMessage($this->core->getMessages()->get("player_move_in_teleport_time"));}
     }
     public function tick() : void{
+        $this->reconcileEotwPlayers();
+        if(!$this->core->isReady()){return;}
         $this->visibility();
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
             $uuid = FactionManager::uuid($player); $record = $this->teleports[$uuid] ?? null;
@@ -185,9 +194,44 @@ final class GameplayManager implements Listener{
     /** @priority MONITOR */
     public function onTeleport(EntityTeleportEvent $event) : void{if(!$event->isCancelled() && $event->getEntity() instanceof Player){$this->cancel($event->getEntity());}}
     public function onQuit(PlayerQuitEvent $event) : void{unset($this->teleports[FactionManager::uuid($event->getPlayer())]);}
+    private function eotwRun() : ?string{
+        if($this->eventRemaining("eotw") === 0){return null;}
+        $event = $this->events()["eotw"];
+        return $event["run"] ?? "legacy:" . $event["until"];
+    }
+    private function reconcileEotwPlayers() : void{
+        if(!$this->core->isReady()){return;}
+        foreach($this->core->getServer()->getOnlinePlayers() as $player){
+            if($player->isConnected()){$this->reconcileEotw($player);}
+            if(!$this->core->isReady()){return;}
+        }
+    }
+    private function reconcileEotw(Player $player) : void{
+        if(!$player instanceof HcfPlayer || ($receipt = $player->eotwReceipt()) === null){return;}
+        // An administrator's later mode change takes precedence over the event.
+        if($player->getGamemode() !== GameMode::SPECTATOR){$player->setEotwReceipt(null); return;}
+        if(isset($this->pendingEotwStops[$receipt["run"]])){return;}
+        if($receipt["run"] === $this->eotwRun()){return;}
+        $previous = match($receipt["previous"]){
+            "CREATIVE" => GameMode::CREATIVE, "ADVENTURE" => GameMode::ADVENTURE, default => GameMode::SURVIVAL
+        };
+        if($player->setGamemode($previous)){
+            $player->setEotwReceipt(null);
+            try{$player->saveConfirmed();}catch(\Throwable $e){$this->storage->fail($e);}
+        }
+    }
+    /** @priority HIGHEST */
+    public function onLogin(PlayerLoginEvent $event) : void{
+        if(!$this->core->isReady() || $event->isCancelled()){return;}
+        $this->reconcileEotw($event->getPlayer());
+        if(!$this->core->isReady()){$event->setKickMessage("§cNo se pudo confirmar tu estado HCF."); $event->cancel();}
+    }
     public function onDeath(PlayerDeathEvent $event) : void{
-        $this->cancel($event->getPlayer());
-        if($this->eventRemaining("eotw") > 0){$event->getPlayer()->setGamemode(GameMode::SPECTATOR);}
+        $player = $event->getPlayer(); $this->cancel($player);
+        if(!$this->core->isReady() || !$player instanceof HcfPlayer || $player->getGamemode() === GameMode::SPECTATOR || ($run = $this->eotwRun()) === null){return;}
+        $old = $player->eotwReceipt();
+        $player->setEotwReceipt(["run" => $run, "previous" => $player->getGamemode()->name]);
+        if(!$player->setGamemode(GameMode::SPECTATOR)){$player->setEotwReceipt($old);}
     }
     /** @priority HIGHEST */
     public function onLaunch(ProjectileLaunchEvent $event) : void{

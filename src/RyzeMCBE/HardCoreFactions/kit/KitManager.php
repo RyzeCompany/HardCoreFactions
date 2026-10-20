@@ -32,7 +32,7 @@ final class KitManager{
         if(!$player->hasPermission($kit["permission"])){$player->sendMessage("§cYou have not permissions to use this kit!"); return;}
         $uuid = FactionManager::uuid($player); $until = $this->cooldowns[$uuid][$id] ?? 0;
         if($until > time() && !$this->core->getClaimManager()->isGod($player)){
-            $player->sendMessage($this->core->getMessages()->get("function_cooldown", ["time" => gmdate("H:i:s", $until - time())])); return;
+            $player->sendMessage($this->core->getMessages()->get("function_cooldown", ["time" => \RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($until - time(), true)])); return;
         }
         $items = ItemCodec::decodeAll($kit["items"]); $armor = ItemCodec::decodeAll($kit["armor"]);
         $this->cooldowns[$uuid][$id] = time() + 14400;

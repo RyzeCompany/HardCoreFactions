@@ -74,7 +74,7 @@ final class KothManager{
                 if(!$this->core->getCrateManager()->exists("KOTH")){throw new DomainException("Crea la crate KOTH antes de iniciar el evento.");}
                 $uuid = $sender instanceof Player ? FactionManager::uuid($sender) : "console";
                 if(!$op && ($this->cooldowns[$uuid]["until"] ?? 0) > time()){
-                    throw new DomainException("You need to wait " . gmdate("H:i:s", $this->cooldowns[$uuid]["until"] - time()) . " to use this command again!");
+                    throw new DomainException("You need to wait " . \RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($this->cooldowns[$uuid]["until"] - time(), true) . " to use this command again!");
                 }
                 $this->state->start($id, isset($args[2]) ? self::duration($args[2]) : 301);
                 $this->cooldowns[$uuid] = ["until" => time() + 86400]; $this->stage();
@@ -97,7 +97,10 @@ final class KothManager{
         if($arena === null){$this->state->stop(); $this->stage(); $this->storage->flush(); return;}
         $players = [];
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
-            if($player->isConnected() && $player->isAlive() && self::contains($arena, $player->getPosition()) &&
+            if($player->isConnected() && $player->isAlive() && $player->isSurvival() &&
+                !$this->core->getClaimManager()->isGod($player) && !$this->core->getClaimManager()->isSpawn($player->getPosition()) &&
+                !$this->core->getGameplayManager()->sotw() && !$this->core->getLoggerManager()->isPending($player) &&
+                !$this->core->getDeliveryManager()->pending($player) && self::contains($arena, $player->getPosition()) &&
                 $this->core->getCombatManager()->pvpRemaining($player) === 0){$players[FactionManager::uuid($player)] = $player;}
         }
         $result = $this->state->step(array_keys($players), time());

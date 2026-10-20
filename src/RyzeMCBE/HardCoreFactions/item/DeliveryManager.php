@@ -28,7 +28,7 @@ final class DeliveryManager{
     private function stage() : void{$this->storage->replace("deliveries", $this->records);}
     public function pending(Player $player) : bool{
         $uuid = FactionManager::uuid($player);
-        foreach($this->records as $record){if($record["owner"] === $uuid && $record["status"] === "pending"){return true;}}
+        foreach($this->records as $record){if($record["owner"] === $uuid){return true;}}
         return false;
     }
 
@@ -36,7 +36,7 @@ final class DeliveryManager{
     public function queue(string $uuid, array $items, array $armor = [], ?string $debitCrate = null, array $debitItems = [], int $credit = 0, bool $enqueue = true, array $messages = []) : string{
         $id = bin2hex(random_bytes(16));
         $this->records[$id] = ["owner" => $uuid, "items" => ItemCodec::encodeAll($items), "armor" => ItemCodec::encodeAll($armor),
-            "debitCrate" => $debitCrate, "debitItems" => ItemCodec::encodeAll($debitItems), "credit" => $credit, "status" => "pending", "overflow" => [], "messages" => $messages];
+            "debitCrate" => $debitCrate, "debitItems" => ItemCodec::encodeAll($debitItems), "credit" => $credit, "status" => "pending", "overflow" => [], "messages" => $messages, "receiptVersion" => 1];
         $this->stage();
         if($enqueue){$this->commitPending();}
         return $id;
@@ -56,9 +56,14 @@ final class DeliveryManager{
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
             if(!$player instanceof HcfPlayer || !$player->isConnected() || !$player->isAlive() || $this->core->getLoggerManager()->isPending($player)){continue;}
             $uuid = FactionManager::uuid($player);
+            $busy = false;
+            foreach($this->records as $id => $record){if($record["owner"] === $uuid && isset($this->processing[$id])){$busy = true; break;}}
+            if($busy){continue;}
             foreach(array_keys($this->records) as $id){
                 if(!isset($this->records[$id], $this->ready[$id]) || isset($this->processing[$id]) || $this->records[$id]["owner"] !== $uuid){continue;}
                 $this->apply($player, $id);
+                if(!$this->core->isReady()){return;}
+                break; // Keep a single native inventory transition in flight per owner.
             }
         }
     }
@@ -67,6 +72,11 @@ final class DeliveryManager{
         $record = $this->records[$id]; $this->processing[$id] = true;
         if($record["status"] === "pending"){
             $overflow = $player->deliveryReceipt($id);
+            // Pending SQL after a crash may carry a receipt from a failed/altered native save.
+            // Its inventory evidence must agree before acknowledging or crediting the delivery.
+            if($overflow !== null && ($record["receiptVersion"] ?? 0) >= 1 && !$player->deliveryMatchesInventory($id)){
+                $this->storage->fail(new \RuntimeException("Recibo pendiente no coincide con el inventario nativo: " . $id)); return;
+            }
             if($overflow === null){
                 $debits = ItemCodec::decodeAll($record["debitItems"] ?? []);
                 foreach($debits as $item){
@@ -95,7 +105,8 @@ final class DeliveryManager{
                 }
                 $overflow = ItemCodec::encodeAll($leftovers);
                 $player->acknowledgeDelivery($id, $overflow);
-                $player->save();
+                try{$player->saveConfirmed();}
+                catch(\Throwable $e){$this->storage->fail($e); return;}
             }
             if(($record["credit"] ?? 0) > 0){
                 $this->core->getFactionManager()->state()->adjustBalance($record["owner"], $record["credit"]);
@@ -104,7 +115,12 @@ final class DeliveryManager{
             $this->records[$id]["status"] = "applied"; $this->records[$id]["overflow"] = $overflow;
             $this->stage();
             $this->storage->afterCommit(function() use ($player, $id) : void{$this->finish($player, $id);});
-        }else{$this->finish($player, $id);}
+        }else{
+            if($player->deliveryReceipt($id) === null){
+                $this->storage->fail(new \RuntimeException("Entrega aplicada sin recibo nativo: " . $id)); return;
+            }
+            $this->finish($player, $id);
+        }
     }
 
     private function finish(HcfPlayer $player, string $id) : void{
@@ -125,6 +141,7 @@ final class DeliveryManager{
             foreach(ItemCodec::decodeAll($record["overflow"]) as $item){$position->getWorld()->dropItem($position, $item);}
             $player->forgetDelivery($id); unset($this->processing[$id]);
             if($player->isConnected()){foreach($record["messages"] ?? [] as $message){$player->sendMessage($message);}}
+            $this->tick();
         });
     }
 }

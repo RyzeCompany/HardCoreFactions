@@ -157,6 +157,6 @@ final class CombatManager{
     }
 
     private static function formatTime(int $seconds) : string{
-        return $seconds < 60 ? sprintf("%02ds", $seconds) : gmdate("H:i:s", $seconds);
+        return \RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($seconds, true);
     }
 }

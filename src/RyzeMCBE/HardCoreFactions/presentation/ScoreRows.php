@@ -14,7 +14,9 @@ final class ScoreRows{
     }
     public static function time(int $seconds, bool $full = false) : string{
         $seconds = max(0, $seconds);
-        if($full){return $seconds < 60 ? sprintf("%02ds", $seconds) : gmdate("H:i:s", $seconds);}
-        return $seconds < 60 ? sprintf("%02ds", $seconds) : gmdate("i:s", $seconds);
+        if($seconds < 60){return sprintf("%02ds", $seconds);}
+        if(!$full && $seconds < 3600){return sprintf("%02d:%02d", intdiv($seconds, 60), $seconds % 60);}
+        return ($seconds >= 86400 ? intdiv($seconds, 86400) . "d " : "") .
+            sprintf("%02d:%02d:%02d", intdiv($seconds % 86400, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
     }
 }

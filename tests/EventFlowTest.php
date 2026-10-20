@@ -19,7 +19,7 @@ $game->execute($a,"sotw",["on","1m"]);$damage=new EntityDamageEvent($a);$game->o
 $game->execute($a,"sotw",["on","5m"]);eventCheck($game->eventRemaining("sotw")===60,"segundo inicio no reemplaza evento activo");
 $game->execute($a,"sotw",["off"]);$damage=new EntityDamageEvent($a);$game->onDamage($damage);eventCheck(!$damage->isCancelled(),"detener SOTW retira su proteccion");
 $game->execute($a,"eotw",["on","1m"]);$game->onDeath(new PlayerDeathEvent($b));eventCheck($b->mode===GameMode::SPECTATOR,"EOTW cambia al fallecido a espectador nativo");
-eventExpire($store,"eotw");$game->tick();$a->mode=null;$game->onDeath(new PlayerDeathEvent($a));eventCheck($a->mode===null && !isset($store->collection("events")["eotw"]),"EOTW expirado se retira y no cambia nuevas muertes");
+eventExpire($store,"eotw");$game->tick();$game->onDeath(new PlayerDeathEvent($a));eventCheck($a->mode===GameMode::SURVIVAL && $b->mode===GameMode::SURVIVAL && !isset($store->collection("events")["eotw"]),"EOTW expirado restaura fallecidos y no cambia nuevas muertes");
 $game->execute($a,"keyall",["on","1m"]);eventCheck($game->eventRemaining("keyall")===0,"KeyAll valida existencia de todas sus crates antes de iniciar");
 $crates=$core->getCrateManager();$records=[];foreach(["Silver","Hades","Hermes","Zeus","Swox","Summer","KOTH"] as $name){$records[strtolower($name)]=["name"=>$name,"key"=>ItemCodec::encode(new Item("key")),"keyFormat"=>$name];}(new ReflectionProperty($crates,"crates"))->setValue($crates,$records);
 $game->execute($a,"keyall",["on","30s"]);$before=count($server->broadcasts);$game->tick();$game->tick();eventCheck(count($server->broadcasts)===$before+1,"KeyAll anuncia reserva de espacio una vez al llegar a treinta segundos");

@@ -118,7 +118,8 @@ final class LoggerManager{
         }
         // RyzeMP's own player save is synchronous; never edit offline NBT by name.
         // Keep the death tombstone until the cleared character was saved.
-        $player->save();
+        try{$player->saveConfirmed();}
+        catch(\Throwable $e){$this->storage->fail($e); return false;}
         $this->state->resolveDeath($uuid, $record["token"]);
         $this->stage();
         $this->storage->afterCommit(function() use ($uuid) : void{unset($this->pending[$uuid]);});

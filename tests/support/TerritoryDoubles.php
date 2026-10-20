@@ -196,6 +196,7 @@ namespace pocketmine\inventory{
     }
 }
 namespace pocketmine\player{
+    enum GameMode{case SURVIVAL; case CREATIVE; case ADVENTURE; case SPECTATOR;}
     use pocketmine\command\CommandSender;
     use pocketmine\inventory\TestInventory;
     use pocketmine\world\World;
@@ -204,6 +205,14 @@ namespace pocketmine\player{
         public bool $alive = true;
         public bool $spectator = false;
         public bool $creative = false;
+        public GameMode $mode = GameMode::SURVIVAL;
+        public bool $cancelGamemode = false;
+        public function getGamemode() : GameMode{return $this->mode;}
+        public function setGamemode(GameMode $mode) : bool{
+            if($this->cancelGamemode){return false;}
+            $this->mode = $mode; $this->spectator = $mode === GameMode::SPECTATOR; $this->creative = $mode === GameMode::CREATIVE;
+            return true;
+        }
         public function isSurvival(bool $literal = false) : bool{return !$this->spectator && !$this->creative;}
         public bool $itemCooldown = false;
         public function isSpectator() : bool{return $this->spectator;}
@@ -266,11 +275,14 @@ namespace pocketmine\player{
         public function sendMessage(string $text) : void{$this->messages[] = $text;}
         protected function initEntity(\pocketmine\nbt\tag\CompoundTag $nbt) : void{
             foreach(["Inventory"=>$this->inventory,"Armor"=>$this->armor] as $name=>$inventory){$inventory->contents=[]; foreach($nbt->getListTag($name)??[] as $tag){$inventory->contents[$tag->getInt("Slot")]=\pocketmine\item\Item::nbtDeserialize($tag);}}
+            $this->setGamemode(GameMode::cases()[$nbt->getInt("playerGameType", 0)]);
         }
         public function saveNBT() : \pocketmine\nbt\tag\CompoundTag{
-            $nbt=\pocketmine\nbt\tag\CompoundTag::create(); foreach(["Inventory"=>$this->inventory,"Armor"=>$this->armor] as $name=>$inventory){$list=[]; foreach($inventory->getContents() as $slot=>$item){$list[]=$item->nbtSerialize($slot);} $nbt->setTag($name,new \pocketmine\nbt\tag\ListTag($list));} return $nbt;
+            $nbt=\pocketmine\nbt\tag\CompoundTag::create(); foreach(["Inventory"=>$this->inventory,"Armor"=>$this->armor] as $name=>$inventory){$list=[]; foreach($inventory->getContents() as $slot=>$item){$list[]=$item->nbtSerialize($slot);} $nbt->setTag($name,new \pocketmine\nbt\tag\ListTag($list));} return $nbt->setInt("playerGameType", array_search($this->mode, GameMode::cases(), true));
         }
-        public function save() : void{++$this->saves;}
+        public function getServer() : \pocketmine\Server{return \pocketmine\Server::getInstance();}
+        public function getSaveData() : \pocketmine\nbt\tag\CompoundTag{return $this->saveNBT();}
+        public function save() : void{++$this->saves; $this->getServer()->saveOfflinePlayerData($this->getName(), $this->getSaveData());}
         public function getArmorInventory() : TestInventory{return $this->armor;}
         private ?object $effects = null;
         public float $health = 20;
@@ -301,6 +313,20 @@ namespace pocketmine\player{
 }
 namespace pocketmine{
     class Server{
+        private static self $instance;
+        public static function getInstance() : self{return self::$instance;}
+        public array $savedPlayers = [];
+        public bool $cancelPlayerSave = false, $failPlayerSave = false;
+        public ?\Closure $mutatePlayerSave = null;
+        public function saveOfflinePlayerData(string $name, \pocketmine\nbt\tag\CompoundTag $nbt) : void{
+            if($this->cancelPlayerSave || $this->failPlayerSave){return;}
+            $data = clone $nbt;
+            if($this->mutatePlayerSave !== null){($this->mutatePlayerSave)($data);}
+            $this->savedPlayers[strtolower($name)] = $data;
+        }
+        public function getOfflinePlayerData(string $name) : ?\pocketmine\nbt\tag\CompoundTag{
+            return isset($this->savedPlayers[strtolower($name)]) ? clone $this->savedPlayers[strtolower($name)] : null;
+        }
         private ?object $commandMap = null;
         public function getCommandMap() : object{return $this->commandMap ??= new \TestCommandMap();}
         public array $listeners = [];
@@ -314,7 +340,7 @@ namespace pocketmine{
         public function broadcastMessage(string $message) : void{$this->broadcasts[] = $message;}
         public array $ops = [];
         public array $players = [];
-        public function __construct(private \pocketmine\world\World $world){}
+        public function __construct(private \pocketmine\world\World $world){self::$instance = $this;}
         public function isOp(string $name) : bool{return isset($this->ops[$name]);}
         public function getOnlinePlayers() : array{return $this->players;}
         public function getPlayerExact(string $name) : ?\pocketmine\player\Player{return $this->players[$name] ?? null;}

@@ -13,4 +13,4 @@ composer.phar
 .env.*
 
 
-/.build-deps/
+/.build-deps

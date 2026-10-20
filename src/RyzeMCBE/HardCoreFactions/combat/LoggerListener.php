@@ -57,7 +57,8 @@ final class LoggerListener implements Listener{
     public function onDamage(EntityDamageEvent $event) : void{
         if(!$this->core->isReady()){$event->cancel(); return;}
         $this->core->getLoggerManager()->protect($event);
-        if($event->getEntity() instanceof Player && $this->core->getLoggerManager()->isPending($event->getEntity())){$event->cancel();}
+        if($event->getEntity() instanceof Player && $this->pending($event->getEntity())){$event->cancel();}
+        if($event instanceof \pocketmine\event\entity\EntityDamageByEntityEvent && ($attacker = $event->getDamager()) instanceof Player && $this->pending($attacker)){$event->cancel();}
     }
 
     /** @priority MONITOR */

@@ -45,71 +45,83 @@ jobs:
           persist-credentials: false
       - name: Sintaxis PHP
         run: find src scripts tests -name "*.php" -print0 | xargs -0 -n1 php -l
-      - name: Contrato de factories con instantanea del registro de RyzeMP
-        run: php tests/RyzeItemRegistryTest.php
-      - name: Constantes y factories de bloques contra RyzeMP
-        run: php tests/RyzeWorldApiTest.php
-      - name: Pruebas del resolvedor de rangos
-        run: php tests/RankPermissionResolverTest.php
-      - name: Pruebas aisladas de facciones, invitaciones y DTR
-        run: php tests/FactionStateTest.php
-      - name: Claims y economia
-        run: php tests/TerritoryStateTest.php
-      - name: Flujo administrativo independiente
-        run: php tests/AdministrativeClaimTest.php
-      - name: Mapas, subclaims y Nether_Spawn
-        run: |
-          php tests/MapSubclaimStateTest.php
-          php tests/MapSubclaimFlowTest.php
-      - name: PvP Timer y Combat Tag sin DeathBan
-        run: |
-          php tests/CombatStateTest.php
-          php tests/CombatFlowTest.php
-      - name: Logger, clases, inventarios persistentes y KOTH
-        run: |
-          php tests/LoggerStateTest.php
-          php tests/ClassRulesTest.php
-          php tests/InventoryReceiptTest.php
-          php tests/KothStateTest.php
-          php tests/ConquestStateTest.php
-          php tests/ActivationTest.php
-          php tests/PresentationTest.php
       - name: Validar JSON y YAML
         run: |
           php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'
           php -r 'foreach (array_merge(["plugin.yml"], glob("resources/*.yml")) as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
       - name: Empaquetar PHAR para pruebas
         run: php -dphar.readonly=0 scripts/build-phar.php
-      - name: Pruebas de persistencia SQL y empaquetado libasynql
-        run: |
-          php tests/StateStoreTest.php
-          php tests/DeliveryFlowTest.php
-          php tests/LoggerFlowTest.php
-          php tests/ClassFlowTest.php
-          php tests/GameplayFlowTest.php
-          php tests/CustomEnchantmentFlowTest.php
-          php tests/HologramFlowTest.php
-          php tests/HologramVisibilityTest.php
-          php tests/NativeHologramParticleTest.php
-          php tests/NativeEnchantmentTest.php
-          php tests/NativeLoggerEntityTest.php
-          php tests/StorageFailureFlowTest.php
-          php tests/SpecialItemFlowTest.php
-          php tests/LoginFlowTest.php
-          php tests/WorldRulesFlowTest.php
-          php tests/MenuFlowTest.php
-          php tests/TerritoryPresentationFlowTest.php
-          php tests/FeedbackFlowTest.php
-          php tests/EventFlowTest.php
-          php tests/ConquestFlowTest.php
-          php tests/ConquestFailureFlowTest.php
-          php tests/CommandFlowTest.php
-      - name: Publicar artefacto de prueba
-        if: github.event_name == 'push'
+      - name: Bateria completa portable, sin SKIP
+        run: php scripts/test.php portable
+      - name: Publicar PHAR para la integracion nativa
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta23
+          name: HardCoreFactions-beta25
           path: build/HardCoreFactions.phar
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
 
+  native:
+    name: RyzeMP nativo y arranque real
+    needs: syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pmmp/setup-php-action@3.2.0
+        with:
+          php-version: '8.4'
+          install-path: ./bin
+          pm-version-major: 5
+      - name: API RyzeMP fijada, acceso privado obligatorio
+        uses: actions/checkout@v4
+        with:
+          repository: RyzeMCBE/RyzeMP
+          ref: 9b7ce9192939149cba00b5059f021e625c041238
+          path: .build-deps/ryzemp
+          token: ${{ secrets.SUBMODULE_TOKEN }}
+          persist-credentials: false
+      - name: Instalar dependencias fijadas por RyzeMP
+        working-directory: .build-deps/ryzemp
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.SUBMODULE_TOKEN }}"}}'
+      - uses: actions/download-artifact@v4
+        with:
+          name: HardCoreFactions-beta25
+          path: build
+      - name: Preparar dependencias y PHAR nativo
+        shell: bash
+        run: |
+          set -euo pipefail
+          ln -s "$GITHUB_WORKSPACE/.build-deps/ryzemp/vendor/pocketmine/nbt" .build-deps/nbt
+          ln -s "$GITHUB_WORKSPACE/.build-deps/ryzemp/vendor/pocketmine/binaryutils" .build-deps/binaryutils
+          cd .build-deps/ryzemp
+          composer dump-autoload --no-dev --classmap-authoritative
+          php -dphar.readonly=0 build/server-phar.php --out="$GITHUB_WORKSPACE/build/RyzeMP.phar"
+      - name: Todas las pruebas nativas, sin SKIP
+        run: php scripts/test.php native
+        env:
+          RYZEMP_COMMAND_API_ROOT: ${{ github.workspace }}/.build-deps/ryzemp
+          RYZEMP_NATIVE_PHAR: ${{ github.workspace }}/build/RyzeMP.phar
+      - name: Arranque real con HCF, SQLite y libasynql
+        shell: bash
+        run: |
+          set -euo pipefail
+          smoke_root="$RUNNER_TEMP/hcf-boot"
+          mkdir -p "$smoke_root/plugins"
+          cp build/HardCoreFactions.phar "$smoke_root/plugins/"
+          cp .build-deps/ryzemp/resources/pocketmine.yml "$smoke_root/pocketmine.yml"
+          sed -i 's/enable-dev-builds: false/enable-dev-builds: true/' "$smoke_root/pocketmine.yml"
+          php -dphar.readonly=0 scripts/build-boot-smoke.php "$smoke_root/plugins/HcfBootSmoke.phar"
+          timeout 120s php build/RyzeMP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
+          cat "$RUNNER_TEMP/hcf-boot.log"
+          if grep -Eiq 'Fatal error|Uncaught|CRITICAL|EMERGENCY|HCF_BOOT_FAILED' "$RUNNER_TEMP/hcf-boot.log"; then exit 1; fi
+          grep -q 'HCF_BOOT_OK roots=45' "$RUNNER_TEMP/hcf-boot.log"
+      - name: Guardar log de arranque
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HCF-beta25-native-log
+          path: ${{ runner.temp }}/hcf-boot.log
+          if-no-files-found: ignore

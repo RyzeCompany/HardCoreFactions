@@ -74,7 +74,7 @@ final class HardCoreFactions extends PluginBase{
 
     protected function onLoad() : void{
         if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1){
-            throw new \RuntimeException("HardCoreFactions beta.17 requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
+            throw new \RuntimeException("HardCoreFactions requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
         }
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
         \RyzeMCBE\HardCoreFactions\item\CustomEnchantment::register();

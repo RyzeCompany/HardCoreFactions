@@ -2,6 +2,15 @@
 
 Matriz preparada; **no ejecutada todavía**. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
 
+## Regresiones de beta.25
+
+- Con una facción raidable (DTR −1 y cero), intentar `/f disband`, `/f leave` y `/f unclaim`: deben conservar facción, miembros y claim. Los comandos administrativos `forcedisband` y `forceleave` mantienen su excepción. Tras recuperar DTR positivo, comprobar abandono y disolución normales.
+- En una copia de pruebas, cancelar `PlayerDataSaveEvent` o provocar un fallo del proveedor durante una venta y un premio. No debe confirmarse dinero ni eliminarse el outbox; HCF conserva sus protecciones y registra el error. Reparar el guardado y reiniciar: completar una sola operación. Si otro plugin alteró el inventario guardado, restaurar el personaje válido antes de continuar; un recibo incoherente debe mantener el bloqueo tras reiniciar. No modificar ni truncar la base activa.
+- En KOTH probar espectador, creativo, god, Spawn, SOTW, PvP Timer y confirmaciones pendientes. Ninguno inicia ni conserva captura. Cambiar de estado al vencer el contador no entrega llaves/puntos; volver a ser elegible inicia un contador nuevo.
+- En EOTW morir desde supervivencia/aventura; detener y expirar el evento; repetir desconectado y tras reinicio. Restaurar el modo original únicamente para los espectadores marcados por ese evento. Un espectador previo o un cambio administrativo posterior no debe ser sobrescrito. Los espectadores creados por beta.24 sin recibo no pueden identificarse automáticamente: corregir su modo de forma administrativa si corresponde.
+- Configurar temporalmente eventos/reclaim de uno y varios días: scoreboard y mensajes deben mostrar la duración sin volver a `00:00:00` a las 24 horas.
+- La integración automática nativa requiere `SUBMODULE_TOKEN`. Su arranque usa datos temporales y verifica 45 comandos, SQL listo y lectura de confirmación por el proveedor real. Esa prueba no sustituye esta matriz visual con clientes Bedrock.
+
 | Bloque | Comprobaciones |
 | --- | --- |
 | Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.20; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |

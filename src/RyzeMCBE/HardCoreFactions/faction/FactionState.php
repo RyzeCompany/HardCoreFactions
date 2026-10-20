@@ -268,6 +268,8 @@ final class FactionState{
     }
 
     public function leave(string $uuid, int $now) : void{
+        $id = $this->getFactionId($uuid);
+        if($id !== null && $this->info($id, $now)["raidable"]){throw new DomainException("faction_is_raid");}
         $this->removeMember($uuid, $now);
     }
 
@@ -295,11 +297,16 @@ final class FactionState{
         $this->dirty = true;
     }
 
-    public function disband(string $actor) : void{
+    public function disband(string $actor, ?int $now = null) : void{
         $id = $this->getFactionId($actor);
         if($id === null){throw new DomainException("No tienes faccion.");}
         $f = $this->factions[$id];
         if($f["leader"] !== $actor){throw new DomainException("Solo el lider puede disolver.");}
+        if($this->info($id, $now ?? time())["raidable"]){throw new DomainException("faction_is_raid");}
+        $this->deleteFaction($id, $f);
+    }
+
+    private function deleteFaction(string $id, array $f) : void{
         foreach($f["members"] as $uuid){
             if(isset($this->users[$uuid])){$this->users[$uuid]["faction"] = "";}
         }
@@ -363,7 +370,7 @@ final class FactionState{
         unset($f); $this->dirty = true;
     }
     public function forceDisband(string $name) : void{
-        $f = $this->requireFaction(self::id($name)); $this->disband($f["leader"]);
+        $id = self::id($name); $this->deleteFaction($id, $this->requireFaction($id));
     }
     public function forceLeave(string $uuid, int $now) : void{$this->removeMember($uuid, $now);}
 
