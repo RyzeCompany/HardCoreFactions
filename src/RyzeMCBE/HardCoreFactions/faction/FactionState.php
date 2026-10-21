@@ -348,6 +348,12 @@ final class FactionState{
         $this->dirty = true;
     }
 
+    public function setRally(string $actor,?array $position) : string{
+        $id=$this->getFactionId($actor);
+        if($id===null){throw new DomainException('sender_not_in_faction');}
+        if($position===null){unset($this->factions[$id]['rally']);}else{$this->factions[$id]['rally']=$position;}
+        $this->dirty=true;return $id;
+    }
     public function setHome(string $actor, array $position) : void{
         $id = $this->managementFaction($actor);
         $region = $this->regionAt($position["world"], (int) floor($position["x"]), (int) floor($position["z"]));

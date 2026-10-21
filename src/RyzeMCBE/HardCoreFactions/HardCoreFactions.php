@@ -40,6 +40,10 @@ use RyzeMCBE\HardCoreFactions\presentation\PresentationManager;
 
 final class HardCoreFactions extends PluginBase{
 
+    private \RyzeMCBE\HardCoreFactions\player\PreferenceManager $preferenceManager;
+    private \RyzeMCBE\HardCoreFactions\staff\StaffManager $staffManager;
+    private \RyzeMCBE\HardCoreFactions\gameplay\ChestShopManager $shopManager;
+    private \RyzeMCBE\HardCoreFactions\claim\BarrierManager $barrierManager;
     private FactionManager $factionManager;
     private FactionCommandHandler $factionCommands;
     private RankManager $rankManager;
@@ -111,6 +115,7 @@ final class HardCoreFactions extends PluginBase{
     private function activate() : void{
         $this->getServer()->getPluginManager()->registerEvents($this->getHologramService(), $this);
         $this->factionManager = new FactionManager($this, $this->storage);
+        $this->preferenceManager = new \RyzeMCBE\HardCoreFactions\player\PreferenceManager($this,$this->storage);
         $this->statsManager = new StatsManager($this, $this->storage);
         $this->utilityManager = new \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager($this, $this->storage);
         $settings = new Config($this->getDataFolder() . "hcf.yml", Config::YAML);
@@ -131,6 +136,15 @@ final class HardCoreFactions extends PluginBase{
         $this->customEnchantmentManager = new \RyzeMCBE\HardCoreFactions\item\CustomEnchantmentManager($this);
         $this->getServer()->getPluginManager()->registerEvents($this->customEnchantmentManager, $this);
         $this->menuManager = new MenuManager($this);
+        $this->staffManager=new \RyzeMCBE\HardCoreFactions\staff\StaffManager($this,$this->storage);
+        $this->loggerManager->setStaffGuard($this->isStaff(...));
+        $this->combatManager->setStaffGuard($this->isStaff(...));
+        $this->claimManager->setStaffBuilder($this->staffManager->canBuild(...));
+        $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\staff\StaffListener($this,$this->staffManager),$this);
+        $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\classes\MiningListener($this),$this);
+        $this->shopManager=new \RyzeMCBE\HardCoreFactions\gameplay\ChestShopManager($this,$this->storage);
+        $this->barrierManager=new \RyzeMCBE\HardCoreFactions\claim\BarrierManager($this);
+        $this->getServer()->getPluginManager()->registerEvents($this->barrierManager,$this);
         $this->airDropManager = new \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents($this->airDropManager, $this);
         $this->kitManager = new KitManager($this, $this->storage);
@@ -143,7 +157,7 @@ final class HardCoreFactions extends PluginBase{
         $this->signManager = new \RyzeMCBE\HardCoreFactions\gameplay\SignManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents($this->signManager, $this);
         $this->territoryCommands = new TerritoryCommandHandler($this->factionManager, $this->claimManager, $this->getServer(), $this->messages);
-        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager, $this->statsManager);
+        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager, $this->statsManager, $this->preferenceManager);
         $this->rankManager = new RankManager($this, $this->storage);
         $this->rankCommands = new RankCommandHandler($this->rankManager);
         $this->getServer()->getPluginManager()->registerEvents(new RankListener($this->rankManager), $this);
@@ -169,15 +183,17 @@ final class HardCoreFactions extends PluginBase{
             $this->loggerManager->joined($player);
         }
         $this->ready = true;
+        foreach($this->getServer()->getOnlinePlayers() as $player){$this->staffManager->join($player);}
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             try{
                 $this->hologramService->syncVisibility();
                 $this->abilityManager->tickEffects();
                 $this->airDropManager->tickEffects();
+                if($this->getServer()->getTick()%5===0){$this->barrierManager->tick();}
             }catch(Throwable $e){$this->storageError($e);}
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
-            foreach([$this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
+            foreach([$this->staffManager, $this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
                 $this->abilityManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
@@ -199,6 +215,8 @@ final class HardCoreFactions extends PluginBase{
 
     protected function onDisable() : void{
         $this->stopping = true;
+        if(isset($this->staffManager)&&$this->storage->isReady()){$this->staffManager->shutdown();}
+        if(isset($this->barrierManager)){$this->barrierManager->shutdown();}
         if(isset($this->commandRegistry)){$this->commandRegistry->shutdown();}
         if(isset($this->airDropManager)){$this->airDropManager->shutdown();}
         if(isset($this->abilityManager)){$this->abilityManager->shutdown();}
@@ -246,9 +264,14 @@ final class HardCoreFactions extends PluginBase{
             $sender->sendMessage("§cLos datos de HCF aun no estan disponibles.");
             return true;
         }
-        if($sender instanceof \pocketmine\player\Player && ($this->loggerManager->isPending($sender) || $this->deliveryManager->pending($sender))){
+        if($sender instanceof \pocketmine\player\Player && ($this->staffPending($sender) || $this->loggerManager->isPending($sender) || $this->deliveryManager->pending($sender))){
             $sender->sendMessage("§cSe esta confirmando tu estado HCF."); return true;
         }
+        if(in_array($name,['staff','staffbuild','freeze','sc'],true)){return $this->staffManager->execute($sender,$name,$args);}
+        if(in_array($name,['settings','scoreboard'],true)){
+            if($sender instanceof \pocketmine\player\Player){$this->preferenceManager->open($sender,$name);}return true;
+        }
+        if(in_array($name,['shop','sell'],true)){return $this->shopManager->execute($sender,$name,$args);}
         if(in_array($name, ["sotw", "eotw", "keyall"], true)){return $this->gameplayManager->execute($sender, $name, $args);}
         if(in_array($name, \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager::COMMANDS, true)){return $this->utilityManager->execute($sender, $name, $args);}
         if($name === "holo"){return $this->hologramManager->execute($sender, $args);}
@@ -294,6 +317,7 @@ final class HardCoreFactions extends PluginBase{
         $ranks=$this->rankManager->prepareConfiguration($c['ranks.yml']);
         $conquest=\RyzeMCBE\HardCoreFactions\conquest\ConquestState::rules($c['conquest.yml']);
         $this->messages->applyConfiguration($messages);
+        $this->staffManager->applyConfiguration($c['staff.yml']);
         $this->factionManager->state()->configure($c['hcf.yml']);
         $this->claimManager->applyConfiguration($c['hcf.yml']);$this->combatManager->applyConfiguration($c['hcf.yml']);$this->loggerManager->applyConfiguration($c['hcf.yml']);
         $this->gameplayManager->applyConfiguration($c['gameplay.yml']);$this->worldRules->applyConfiguration($c['gameplay.yml']);
@@ -346,6 +370,13 @@ final class HardCoreFactions extends PluginBase{
             (isset($this->signManager) && $this->signManager->isShop($position));
     }
     public function isVirtualInventory(\pocketmine\inventory\Inventory $inventory) : bool{return isset($this->menuManager) && $this->menuManager->owns($inventory);}
+    public function preference(\pocketmine\player\Player $p,string $key) : bool|string{return isset($this->preferenceManager)?$this->preferenceManager->get($p,$key):\RyzeMCBE\HardCoreFactions\player\PreferenceManager::DEFAULTS[$key];}
+    public function isStaff(\pocketmine\player\Player $p) : bool{return isset($this->staffManager)&&($this->staffManager->active($p)||$this->staffManager->pending($p));}
+    public function staffPending(\pocketmine\player\Player $p) : bool{return isset($this->staffManager)&&$this->staffManager->pending($p);}
+    public function getStaffManager() : \RyzeMCBE\HardCoreFactions\staff\StaffManager{return $this->staffManager;}
+    public function getPreferenceManager() : \RyzeMCBE\HardCoreFactions\player\PreferenceManager{return $this->preferenceManager;}
+    public function getShopManager() : \RyzeMCBE\HardCoreFactions\gameplay\ChestShopManager{return $this->shopManager;}
+    public function getWorldRules() : \RyzeMCBE\HardCoreFactions\gameplay\WorldRules{return $this->worldRules;}
     public function getMenuManager() : MenuManager{return $this->menuManager;}
     public function getKitManager() : KitManager{return $this->kitManager;}
     public function getCrateManager() : CrateManager{return $this->crateManager;}

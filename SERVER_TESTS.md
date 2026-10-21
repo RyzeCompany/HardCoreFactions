@@ -186,3 +186,18 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 7. Comprobar autocompletado de `kills`, `kdr`, `ftop` y `balance` en `/tops spawn` y las categorias publicas en `/leaderboard`. `/top` conserva el alias administrativo.
 
 La bateria automatizada cubre SQLite real con confirmaciones diferidas, reinicio, pagos, cambio de ganador, cache, skins completas, visibilidad por sesion/chunk y comandos nativos. La apariencia final y la entrega de skins entre versiones requieren los clientes Bedrock reales.
+
+
+# Comprobaciones de beta.38
+
+1. Llevar items con nombre, lore, enchants, armadura y mano secundaria; tomar pocion. `/staff`: comprobar herramientas, vuelo, bloqueo de drops/recogidas/interaccion con cofres, inspeccion de solo lectura y TP aleatorio. Un jugador nuevo no debe ver al staff en vanish. `/staffbuild` permite construir y vuelve a bloquear al desactivarlo.
+2. `/freeze <jugador>`: bloquear movimiento, teleports, daño, uso/consumo y liberacion de proyectiles, sin cambiar hambre/efectos; repetir libera. Probar desconexion congelado y permisos de bypass.
+3. Salir de staff y comparar estado completo. Repetir entrada y desconectar/reiniciar antes de salir; recuperar estado original. Simular caida despues del guardado nativo de restauracion y antes de borrar SQLite; el recibo `restored` debe evitar sobrescribir equipo posterior. Revocar permiso mientras esta activo debe restaurarlo.
+4. `/settings`: probar cada opcion, reconectar y reiniciar; otra cuenta conserva su seleccion independiente. Chat publico oculto no elimina chat de faccion ni staff. Nametags deben mantener las preferencias incluso tras daño/archer, teleport, respawn y reenvios de metadata.
+5. `/scoreboard`: cambiar color; DTR raidable y avisos rojos conservan su color. Ocultar cooldown no permite usar antes la ability. Ocultar sidebar elimina objetivo y volver a habilitarlo lo reconstruye.
+6. Dos miembros: `/f rally`, cambiarlo en otro mundo, reiniciar, `/f unrally`, disolver. Solo miembros ven el punto; no hay teleport. `/f sort` y `/f filter` deben ordenar las cuatro opciones con empates estables y diez filas por pagina; `/f top` mantiene puntos.
+7. Miner: comprobar efectos base a cero y ambos lados de 50/100/125/250/400/600/1000; nunca rebajar Haste ni Fire Resistance. Fortune y Silk Touch cuentan bloques, una cancelacion no cuenta. Quitar armadura retira bonus propios y respeta pociones mas fuertes. Probar variante de pizarra profunda y reinicio.
+8. Migrar datos de carteles: comparar productos/cantidades/precios de ambos catalogos; ofertas identicas se unifican, precios distintos permanecen. Los bloques originales siguen en su sitio y ya no comercian. Probar elevadores.
+9. `/shop edit` y `/sell edit`: añadir con item en mano, ajustar precio/cantidad, guardar, eliminar y paginar. Dos administradores con el mismo catalogo: la segunda version antigua debe rechazarse. Revocar permiso con editor abierto impide guardar. No se pueden extraer iconos.
+10. Compras/ventas: spam de clics, inventario lleno, saldo insuficiente, NBT distinto, reconexion y fallo de guardado. Sin duplicados ni cobros dobles; exito solo tras confirmacion. Un item con nombre especial no se consume como material ordinario.
+11. Barreras: CombatTag en spawn, PvP timer en claim no raidable, expiracion/desactivacion, claim creado alrededor, limite del mundo, mapa/seleccion activos, cambio de mundo y chunks reenviados. Comparar cliente y mapa con otro jugador; los bloques del servidor no cambian. Probar protocolos Bedrock soportados por RyzeMP y limpieza al descargar mundos/salir/apagar.

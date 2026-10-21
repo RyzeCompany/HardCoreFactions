@@ -54,7 +54,7 @@ final class DeliveryManager{
     public function tick() : void{
         if(!$this->core->isReady()){return;}
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
-            if(!$player instanceof HcfPlayer || !$player->isConnected() || !$player->isAlive() || $this->core->getLoggerManager()->isPending($player)){continue;}
+            if(!$player instanceof HcfPlayer || !$player->isConnected() || !$player->isAlive() || $this->core->isStaff($player) || $this->core->getLoggerManager()->isPending($player)){continue;}
             $uuid = FactionManager::uuid($player);
             $busy = false;
             foreach($this->records as $id => $record){if($record["owner"] === $uuid && isset($this->processing[$id])){$busy = true; break;}}
@@ -95,7 +95,14 @@ final class DeliveryManager{
                     }
                     $key = $player->getInventory()->getItem($slot); $key->pop(); $player->getInventory()->setItem($slot, $key);
                 }
-                foreach($debits as $item){$player->getInventory()->removeItem($item);}
+                foreach($debits as $item){
+                    $remaining=$item->getCount();
+                    foreach($player->getInventory()->getContents() as $slot=>$stack){
+                        if(!$stack->equals($item,true,true)){continue;}
+                        $take=min($remaining,$stack->getCount());$player->getInventory()->setItem($slot,(clone $stack)->setCount($stack->getCount()-$take));$remaining-=$take;
+                        if($remaining===0){break;}
+                    }
+                }
                 $leftovers = [];
                 foreach(ItemCodec::decodeAll($record["items"]) as $item){array_push($leftovers, ...$player->getInventory()->addItem($item));}
                 foreach(ItemCodec::decodeAll($record["armor"]) as $slot => $item){

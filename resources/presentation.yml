@@ -6,6 +6,7 @@ scoreboard:
   title: '&l&6HCF&r &7[8-Man]'
   # Claim mantiene visible el territorio actual, incluso sin contadores.
   Claim: '&eClaim&r&7: {claim}'
+  Rally: '&eRally&7: &f{world} {x}, {y}, {z}'
   base-lines: []
   header: ['&7&7 ']
   footer: ['&7&o ', '&7 greekmc.net', '&7 ']

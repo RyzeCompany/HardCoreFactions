@@ -147,6 +147,9 @@ namespace pocketmine\item{
             foreach($tag->getCompoundTag("tag")?->getCompoundTag("display")?->getListTag("Lore")??[] as $line){$item->lore[]=$line->getValue();}
             return $item;
         }
+        public function equals(Item $other,bool $checkDamage=true,bool $checkCompound=true) : bool{
+            return $this->kind===$other->kind&&(!$checkCompound||($this->tag->values===$other->tag->values&&$this->lore===$other->lore));
+        }
         public function getName() : string{return $this->kind;}
         public function getTypeId() : int{return crc32($this->kind);}
         private TestTag $tag;
@@ -188,6 +191,8 @@ namespace pocketmine\block{
         public static function CHEST() : object{return new class{public function getStateId() : int{return 2;}};}
         public static function CRAFTING_TABLE() : object{return new class{public function getStateId() : int{return 3;}};}
         public static function AIR() : object{return new class{public function getTypeId() : int{return 10000;}public function getStateId() : int{return 10000;}};}
+        public static function STAINED_GLASS() : object{return new class{private int $state=100;public function setColor(object $color):self{$this->state=crc32($color->name);return $this;}public function getStateId():int{return $this->state;}};}
+        public static function PACKED_ICE() : object{return new class{public function asItem():\pocketmine\item\Item{return new \pocketmine\item\Item('packed_ice');}};}
         public static function GLASS() : object{return new class{public function getStateId() : int{return 1;}};}
     }
 }
@@ -209,6 +214,7 @@ namespace pocketmine\inventory{
         public array $contents = [];
         public bool $full = false;
         public function clearAll() : void{$this->contents=[];}
+        public function setContents(array $items) : void{$this->contents=array_map(static fn($item)=>clone $item,$items);}
         public function getContents() : array{return $this->contents;}
         public function getItem(int $slot) : Item{return clone ($this->contents[$slot] ?? new Item("air"));}
         public function getItemInHand() : Item{return $this->getItem(0);}
@@ -226,7 +232,9 @@ namespace pocketmine\inventory{
     }
 }
 namespace pocketmine\player{
-    enum GameMode{case SURVIVAL; case CREATIVE; case ADVENTURE; case SPECTATOR;}
+    enum GameMode{case SURVIVAL; case CREATIVE; case ADVENTURE; case SPECTATOR;
+        public static function fromString(string $s):?self{foreach(self::cases() as $c){if(strtolower($c->name)===strtolower($s)){return $c;}}return null;}
+    }
     use pocketmine\command\CommandSender;
     use pocketmine\inventory\TestInventory;
     use pocketmine\world\World;
@@ -246,6 +254,7 @@ namespace pocketmine\player{
         }
         public function isSurvival(bool $literal = false) : bool{return !$this->spectator && !$this->creative;}
         public bool $itemCooldown = false;
+        public function isCreative(bool $literal=false) : bool{return $this->creative;}
         public function isSpectator() : bool{return $this->spectator;}
         public function hasItemCooldown(\pocketmine\item\Item $item) : bool{return $this->itemCooldown;}
         public function hasPlayedBefore() : bool{return $this->playedBefore;}

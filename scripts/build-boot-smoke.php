@@ -55,7 +55,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
-                if($count!==49){throw new \RuntimeException('Unexpected roots '.$count);}
+                if($count!==57){throw new \RuntimeException('Unexpected roots '.$count);}
                 $holograms=$core->getHologramService();$world=$server->getWorldManager()->getDefaultWorld();
                 if($holograms!==$earlyService || $holograms->get('smoke:early')!==$earlyHologram){throw new \RuntimeException('Early hologram registration was lost');}
                 $earlyHologram->remove();

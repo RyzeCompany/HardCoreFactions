@@ -9,7 +9,7 @@ use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
 /** Read and validate all YAML before touching any running manager. */
 final class ConfigSnapshot{
-    public const FILES=['hcf.yml','messages.yml','classes.yml','special-items.yml','presentation.yml','gameplay.yml','crates.yml','enchants.yml','conquest.yml','ranks.yml','airdrops.yml'];
+    public const FILES=['hcf.yml','messages.yml','classes.yml','special-items.yml','presentation.yml','gameplay.yml','crates.yml','enchants.yml','conquest.yml','ranks.yml','airdrops.yml','staff.yml'];
     public static function load(HardCoreFactions $core) : array{
         $all=[];$raw=[];
         foreach(self::FILES as $file){
@@ -34,6 +34,7 @@ final class ConfigSnapshot{
         foreach($all['classes.yml']['classes'] as $id=>$definition){
             $effects=array_keys($definition['passive'] ?? []);
             foreach(array_merge(array_values($definition['abilities'] ?? []),array_values($definition['held'] ?? [])) as $ability){$effects[]=$ability['effect'] ?? '';}
+            foreach($definition['progression']??[] as $step){foreach(array_keys($step) as $effect){$effects[]=$effect;}}
             foreach($effects as $effect){$method=strtoupper($effect);try{VanillaEffects::$method();}catch(\Throwable){throw new RuntimeException('classes.yml: efecto invalido en '.$id.': '.$effect);}}
         }
         $p=$all['presentation.yml'];

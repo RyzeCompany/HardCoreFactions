@@ -232,6 +232,7 @@ final class ClaimManager{
         foreach($this->server->getOnlinePlayers() as $player){$this->reconcileMap($player);}
     }
 
+    public function markers() : ClientMarkers{return $this->markers;}
     public function resendMarkers(Player $player, int $chunkX, int $chunkZ) : void{
         $this->reconcileMap($player);
         $this->markers->resendChunk($player, $chunkX, $chunkZ);
@@ -258,7 +259,10 @@ final class ClaimManager{
         if($logout){unset($this->god[$id], $this->lastDenial[$id]);}
     }
 
+    private ?\Closure $staffBuilder=null;
+    public function setStaffBuilder(\Closure $builder) : void{$this->staffBuilder=$builder;}
     public function canBuild(?Player $player, Position $p) : bool{
+        if($player!==null&&$this->staffBuilder!==null&&($this->staffBuilder)($player)){return true;}
         return $this->factions->state()->canBuild($player === null ? null : FactionManager::uuid($player),
             $p->getWorld()->getFolderName(), $p->getFloorX(), $p->getFloorY(), $p->getFloorZ(), time(),
             $this->server->getWorldManager()->getDefaultWorld()?->getFolderName() ?? "", $this->endWorld,

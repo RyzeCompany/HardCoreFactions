@@ -45,7 +45,7 @@ $topOverloads=$map->getCommand('tops')->getNetworkOverloads($a);$spawnTypes=[];
 foreach($topOverloads as $overload){$parameters=$overload->getParameters();if((($parameters[0]??null)?->enum?->getValues()??[])===['spawn']){$spawnTypes=$parameters[1]->enum->getValues();}}
 commandCheck($spawnTypes===['kills','kdr','ftop','balance'],'tops spawn autocompleta exactamente las cuatro categorias acordadas');
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
-commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===49,"los 49 comandos principales tienen esquema y registro nativo");
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===57,"los 57 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
 $map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");

@@ -33,7 +33,7 @@ final class LoggerListener implements Listener{
         $event->setPlayerClass(HcfPlayer::class);
     }
     private function pending(Player $p) : bool{
-        return !$this->core->isReady() || $this->core->getLoggerManager()->isPending($p) || $this->core->getDeliveryManager()->pending($p);
+        return !$this->core->isReady() || $this->core->staffPending($p) || $this->core->getLoggerManager()->isPending($p) || $this->core->getDeliveryManager()->pending($p);
     }
 
     /** @priority HIGHEST */

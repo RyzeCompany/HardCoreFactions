@@ -17,6 +17,9 @@ final class CommandCatalog{
         $player = $a("player", "player"); $faction = $a("faction", "faction"); $crate = $a("crate", "crate"); $kit = $a("kit", "kit"); $rank = $a("rank", "rank");
         $root = static fn(array $args = [], array $subs = [], bool $ingame = true, bool $op = false) : array => ["args" => $args, "subs" => $subs, "player" => $ingame, "op" => $op];
         $definitions = [];
+        foreach(['staff','staffbuild','settings','scoreboard'] as $name){$definitions[$name]=$root();}
+        $definitions['freeze']=$root([$player]);$definitions['sc']=$root([$a('message','text',true)]);
+        foreach(['shop','sell'] as $name){$definitions[$name]=$root(subs:['edit'=>$s(permission:'hardcorefactions.shop.admin')]);}
         $definitions['leaderboard'] = $root([$a('type', 'enum', true, ['kills', 'kdr', 'kd', 'balance'])], ingame: false);
         $definitions['tops'] = $root(subs: [
             'spawn' => $s([$a('type', 'enum', false, ['kills', 'kdr', 'ftop', 'balance'])]),
@@ -85,6 +88,7 @@ final class CommandCatalog{
             "list" => $s([$a("page", "integer", true)], player: false), "top" => $s([$a("page", "integer", true)], player: false),
             "leave" => $s(), "disband" => $s(), "kick" => $s([$player]), "promote" => $s([$player]), "demote" => $s([$player]),
             "claim" => $s(), "unclaim" => $s([$a("faction_or_zone", "zone", true)]), "map" => $s(), "sethome" => $s(), "home" => $s(), "stuck" => $s(),
+            'rally'=>$s(),'unrally'=>$s(),'sort'=>$s(aliases:['filter']),
             "focus" => $s([$faction]), "unfocus" => $s(), "chat" => $s([$a("channel", "enum", false, ["public", "p", "faction", "f"])], ["c"]),
             "deposit" => $s([$a("amount", "amount_all")], ["d"]), "withdraw" => $s([$a("amount", "amount_all")], ["w"]),
             "setbalance" => $s([$faction, $a("amount", "balance")], permission: "faction.command.use", player: false),

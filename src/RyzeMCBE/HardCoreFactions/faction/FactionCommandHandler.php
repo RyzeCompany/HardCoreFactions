@@ -17,7 +17,8 @@ final class FactionCommandHandler{
 
     public function __construct(private FactionManager $manager, private Server $server,
         private ClaimManager $claims, private Messages $messages, private ?\RyzeMCBE\HardCoreFactions\gameplay\GameplayManager $gameplay = null,
-        private ?StatsManager $stats = null){}
+        private ?StatsManager $stats = null,private ?\RyzeMCBE\HardCoreFactions\player\PreferenceManager $preferences=null){}
+    private FactionListOrder $ordering;
 
     private function reply(CommandSender $sender, string $key, array $parameters = []) : void{
         $sender->sendMessage($this->messages->get($key, $parameters));
@@ -130,7 +131,11 @@ final class FactionCommandHandler{
                 foreach($this->server->getOnlinePlayers() as $p){$id = $state->getFactionId(FactionManager::uuid($p)); if($id !== null){$online[$id] = ($online[$id] ?? 0) + 1;}}
                 $rows = [];
                 foreach($state->factions() as $id){$f = $state->info($id, time()); $rows[$id] = $sub === "top" ? (int) ($f["points"] ?? 0) : ($online[$id] ?? 0);}
-                arsort($rows); $page = max(1, (int) ($args[0] ?? 1)); $pages = max(1, (int) ceil(count($rows) / 10));
+                if($sub==='list'){
+                    $details=[];foreach($rows as $id=>$onlineCount){$f=$state->info($id,time());$details[$id]=['id'=>$id,'name'=>$f['name'],'online'=>$onlineCount,'dtr'=>$f['dtr']];}
+                    $ordered=($this->ordering??=new FactionListOrder())->sort($details,$sender instanceof Player?($this->preferences?->get($sender,'f-sort')??'online-desc'):'online-desc');
+                    $rows=[];foreach($ordered as $id=>$row){$rows[$id]=$row['online'];}
+                }else{arsort($rows);} $page = max(1, (int) ($args[0] ?? 1)); $pages = max(1, (int) ceil(count($rows) / 10));
                 $page = min($page, $pages); $this->reply($sender, "faction_list_header", ["type" => $sub, "page" => $page, "pages" => $pages]);
                 foreach(array_slice($rows, ($page - 1) * 10, 10, true) as $id => $value){
                     $f = $state->info($id, time()); $this->reply($sender, $sub === "top" ? "faction_top_entry" : "faction_list_entry", ["factionName" => $f["name"], "points" => $value, "online" => $value, "members" => count($f["members"]), "dtr" => number_format($f["dtr"], 2)]);
@@ -157,6 +162,17 @@ final class FactionCommandHandler{
             }
             $uuid = FactionManager::uuid($sender);
             switch($sub){
+                case 'sort':
+                case 'filter':
+                    if($args!==[]){throw new DomainException('Uso: /f sort');}
+                    $this->preferences?->open($sender,'sort');break;
+                case 'rally':
+                case 'unrally':
+                    if($args!==[]){throw new DomainException('Uso: /f '.$sub);}
+                    $p=$sender->getPosition();$pos=$sub==='unrally'?null:['world'=>$p->getWorld()->getFolderName(),'x'=>$p->getFloorX(),'y'=>$p->getFloorY(),'z'=>$p->getFloorZ()];
+                    $team=$state->setRally($uuid,$pos);$this->manager->flush(false);
+                    $text=$pos===null?'§eRally de faccion eliminado.':'§eRally de '.$sender->getName().': §f'.$pos['world'].' '.$pos['x'].', '.$pos['y'].', '.$pos['z'];
+                    foreach($this->server->getOnlinePlayers() as $member){if($state->getFactionId(FactionManager::uuid($member))===$team){$member->sendMessage($text);}}break;
                 case "sethome":
                     $p = $sender->getPosition();
                     $state->setHome($uuid, ["world" => $p->getWorld()->getFolderName(), "x" => $p->getFloorX() + 0.5, "y" => $p->getFloorY(), "z" => $p->getFloorZ() + 0.5]);

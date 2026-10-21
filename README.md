@@ -1,4 +1,17 @@
-# HardCoreFactions — 0.1.0-beta.37
+# HardCoreFactions — 0.1.0-beta.38
+
+Beta.38 integra staff mode, preferencias por UUID, color personal del scoreboard, rally de faccion, orden personal de `/f list`, progresion Miner, tiendas en cofre y barreras visuales. Comparte SQLite, entregas confirmadas, menus y efectos de clase con el nucleo existente.
+
+- `/staff`, `/staffbuild`, `/freeze <jugador>`, `/sc [mensaje]` (`staffchat`). La copia del inventario, armadura, mano secundaria, cursor, crafting, efectos, vida/absorcion, modo, vuelo y ubicacion se confirma en SQLite antes de instalar las herramientas. Los recibos nativos permiten recuperar una desconexion/reinicio y distinguen una restauracion ya aplicada. El staff no crea Combat Logger ni recoge/suelta herramientas. Freeze usa eventos. Inspeccion es de solo lectura; vanish se aplica tambien a nuevos ingresos. `staff.yml`: auto-staff desactivado por defecto, vanish al activar habilitado. Staff build permite construir sin abrir inventarios fisicos.
+- `/settings`: chat publico, avisos de diamantes, sidebar, fila Claim, detalles de faccion en nametags y las seis filas de abilities actualmente disponibles. Ocultar una fila no modifica su cooldown real. Los nametags se filtran por observador, incluyendo posteriores actualizaciones nativas.
+- `/scoreboard`: color de acentos del titulo y etiquetas amarillas/doradas. Respeta DTR, territorios y avisos rojos; `Original` conserva los colores del servidor.
+- `/f rally` y `/f unrally`: punto con mundo y coordenadas, aviso a miembros y fila de scoreboard. Cualquier miembro puede establecerlo. Se guarda con la faccion y desaparece al disolverla. No teletransporta.
+- `/f sort` (`/f filter`): conectados ascendente/descendente o DTR ascendente/descendente. La seleccion es personal; empates por nombre/ID, cache acotada y diez facciones por pagina. `/f top` conserva su puntuacion.
+- Miner conserva **Night Vision II, Haste III, Fire Resistance II** e invisibilidad bajo Y40. Añade los hitos del nucleo de referencia: 50 Haste III, 100 Speed I, 125 Haste IV, 250 Fire Resistance I, 400 Speed II, 600 Regeneration I, 1000 Resistance II. Siempre gana el efecto de mayor nivel; 50 y 250 no rebajan los actuales. `classes.yml` permite configurar `progression` con amplificadores NBT (0=nivel I). Cuenta un mineral de diamante por rotura aceptada, tambien pizarra profunda; no multiplica por Fortune, no cuenta cancelaciones/creativo/staff. Se registra sin llevar la clase y sus bonus solo se aplican con Miner.
+- `/shop`, `/sell`: catalogos de cofre con paginas. `/shop edit`, `/sell edit`: sostener producto, pulsar espacio libre, ajustar precio/cantidad con botones y guardar. Requiere `hardcorefactions.shop.admin` (OP por defecto), se comprueba de nuevo en cada edicion y se rechazan revisiones antiguas. Migracion unica de productos/precios de carteles guardados, unificando duplicados identicos y conservando ofertas de distinto precio. No borra bloques ni carteles existentes. Los carteles dejan de comprar/vender; elevadores permanecen. Item, cantidad y precio se guardan separados; compras y ventas usan el saldo actual y recibos de DeliveryManager. Las ventas comparan NBT exacto.
+- Barreras de cristal virtual: rojo para entrada a spawn con CombatTag, amarillo para entrada restringida por PvP timer y azul para el limite del mundo. Comparten las reglas del servidor y capas de ClientMarkers. Se traducen por sesion, se restauran al terminar la restriccion/cambiar de mundo/salir y se reenvian con chunks. Solo se dibujan sobre aire; no modifican el mapa. No añade restricciones ni lockclaim.
+
+Permisos nuevos: `hardcorefactions.preferences` y `hardcorefactions.shop` para todos; `hardcorefactions.staff`, `.staff.build`, `.staff.freeze`, `.staff.freeze.bypass`, `.staff.chat`, `.staff.see` y `.shop.admin` para OP por defecto. No requiere plugins adicionales. La revision fijada de RyzeMP y las dependencias no cambian.
 
 Beta.37 integra clasificaciones por kills, KDR, puntos de faccion y balance personal. `/leaderboard [kills|kdr|balance]` muestra diez jugadores, incluidos desconectados; `kd` equivale a `kdr`. Los valores se ordenan antes de formatearlos y cero muertes conserva KDR `0.00`. Balance utiliza exactamente los saldos de `/money`; `/f top` conserva sus reglas y puntuacion actuales.
 
@@ -120,7 +133,7 @@ Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan es
 - SOTW, EOTW, KeyAll, home/stuck, perlas y manzanas con cooldown.
 - Conquest de cuatro zonas, puntuaciones por faccion, penalizaciones y premios configurables.
 - Chat global con rangos, chat de facción, nametags, estadísticas y sidebar de territorio y contadores.
-- Tiendas mediante carteles, elevadores, herramientas de administración, ítems especiales y encantamientos de armadura.
+- Tiendas en cofre (migradas de carteles), elevadores, herramientas de administración, ítems especiales y encantamientos de armadura.
 
 ## Comandos
 

@@ -67,6 +67,6 @@ foreach($tests as [$file,$data,$error]){
 }
 $config['messages.yml']['command_no_permission']='&cRELOADED';file_put_contents($folder.'/messages.yml',yaml_emit($config['messages.yml']));
 $core->dispatchHcfCommand($b,'hcf',['reload']);reloadCheck(str_contains(end($b->messages),'RELOADED'),'hcf reload rechaza jugadores sin permiso');
-$core->dispatchHcfCommand($a,'hcf',['reload']);$sql->drain();reloadCheck(str_contains(end($a->messages),'11 archivos'),'hcf reload confirma la recarga completa al administrador');
+$core->dispatchHcfCommand($a,'hcf',['reload']);$sql->drain();reloadCheck(str_contains(end($a->messages),'12 archivos'),'hcf reload confirma la recarga completa al administrador');
 reloadCheck(count($server->listeners)===$listeners,'recargar no duplica listeners');
 reloadCheck($sql->waitCalls===0,'recarga no espera transacciones SQLite');$server->players=[];$store->close();unlink($db);foreach(glob($folder.'/*') as $file){unlink($file);}rmdir($folder);

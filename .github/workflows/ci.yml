@@ -56,7 +56,7 @@ jobs:
       - name: Publicar PHAR para la integracion nativa
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta37
+          name: HardCoreFactions-beta38
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 14
@@ -97,7 +97,7 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.SUBMODULE_TOKEN }}"}}'
       - uses: actions/download-artifact@v4
         with:
-          name: HardCoreFactions-beta37
+          name: HardCoreFactions-beta38
           path: build
       - name: Preparar dependencias y PHAR nativo
         shell: bash
@@ -126,7 +126,7 @@ jobs:
           timeout 120s php build/RyzeMP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
           cat "$RUNNER_TEMP/hcf-boot.log"
           if grep -Eiq 'Fatal error|Uncaught|CRITICAL|EMERGENCY|HCF_BOOT_FAILED' "$RUNNER_TEMP/hcf-boot.log"; then exit 1; fi
-          grep -q 'HCF_BOOT_OK roots=49' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_BOOT_OK roots=57' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_HOLOGRAM_API_OK fixed=1 attached=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_NPC_EFFECTS_OK emotes=18 particles=6' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_TOPS_OK categories=4 native-skin=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
@@ -135,6 +135,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: HCF-beta37-native-log
+          name: HCF-beta38-native-log
           path: ${{ runner.temp }}/hcf-boot.log
           if-no-files-found: ignore

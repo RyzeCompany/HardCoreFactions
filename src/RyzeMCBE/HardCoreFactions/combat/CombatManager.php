@@ -19,6 +19,8 @@ use RyzeMCBE\HardCoreFactions\Messages;
 use RyzeMCBE\HardCoreFactions\storage\StateStore;
 
 final class CombatManager{
+    private ?Closure $staffGuard=null;
+    public function setStaffGuard(Closure $guard) : void{$this->staffGuard=$guard;}
     private CombatState $state;
     private Closure $clock;
     private array $noticeAt = [];
@@ -97,20 +99,20 @@ final class CombatManager{
 
     /** No blanket command bans: future home teleports share this destination check. */
     public function canEnter(Player $player, Position $from, Position $to) : bool{
-        $state = $this->factions->state();
-        $destination = $state->regionAt($to->getWorld()->getFolderName(), $to->getFloorX(), $to->getFloorZ());
-        if($destination === null){return true;}
-        $origin = $state->regionAt($from->getWorld()->getFolderName(), $from->getFloorX(), $from->getFloorZ());
-        // A claim created around a player must not trap them or block their exit.
-        if($from->getWorld() === $to->getWorld() && ($origin["id"] ?? null) === $destination["id"]){return true;}
-        if($destination["type"] === "spawn" && $this->tagRemaining($player) > 0){
-            $this->notice($player, "player_is_in_combatTag"); return false;
-        }
-        if($destination["type"] === "faction" && $this->pvpRemaining($player) > 0 &&
-            !$state->info($destination["id"], $this->now())["raidable"]){
-            $this->notice($player, "player_not_enter_zone_with_invincibility"); return false;
-        }
-        return true;
+        $reason=$this->entryRestriction($player,$from,$to);
+        if($reason!==null){$this->notice($player,$reason);return false;}return true;
+    }
+    /** Shared, side-effect-free rule for movement and client-only barriers. */
+    public function entryRestriction(Player $player,Position $from,Position $to) : ?string{
+        if($this->staffGuard!==null&&($this->staffGuard)($player)){return null;}
+        $state=$this->factions->state();
+        $destination=$state->regionAt($to->getWorld()->getFolderName(),$to->getFloorX(),$to->getFloorZ());
+        if($destination===null){return null;}
+        $origin=$state->regionAt($from->getWorld()->getFolderName(),$from->getFloorX(),$from->getFloorZ());
+        if($from->getWorld()===$to->getWorld()&&($origin['id']??null)===$destination['id']){return null;}
+        if($destination['type']==='spawn'&&$this->tagRemaining($player)>0){return 'player_is_in_combatTag';}
+        if($destination['type']==='faction'&&$this->pvpRemaining($player)>0&&!$state->info($destination['id'],$this->now())['raidable']){return 'player_not_enter_zone_with_invincibility';}
+        return null;
     }
 
     public function protectDamage(EntityDamageEvent $event) : void{

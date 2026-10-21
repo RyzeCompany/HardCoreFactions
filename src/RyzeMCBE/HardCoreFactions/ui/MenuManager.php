@@ -63,14 +63,20 @@ final class MenuManager implements Listener{
         if($session?->dispatcher!==null){$queued=$session->dispatcher->after_finalization;$session->dispatcher->after_finalization=null;if($queued!==null && $queued[2]!==null){$queued[2](false);}}
         $session?->finalize();$menu->setInventory(null);
     }
-    public function catalogue(Player $player, string $title, array $items) : void{
+    public function catalogue(Player $player, string $title, array $items, ?Closure $select = null) : void{
         if(!$this->core->isReady()){return;}
         $this->replace($player); $uuid = FactionManager::uuid($player);
         $menu = InvMenu::create(InvMenu::TYPE_DOUBLE_CHEST); $menu->setName($title);
         $menu->getInventory()->setContents($items); $this->catalogues[$uuid] = $menu;
-        $menu->setListener(function(InvMenuTransaction $transaction) use ($menu) : InvMenuTransactionResult{
+        $menu->setListener(function(InvMenuTransaction $transaction) use ($menu, $select) : InvMenuTransactionResult{
             $result = $transaction->discard();
             if($transaction->getAction()->getSlot() === 49){$result->then(static function(Player $p) use ($menu) : void{if($p->getCurrentWindow() === $menu->getInventory()){$p->removeCurrentWindow();}});}
+            elseif($select!==null){
+                $slot=$transaction->getAction()->getSlot();
+                $result->then(function(Player $p) use($menu,$select,$slot):void{
+                    if($this->core->isReady() && $p->isConnected() && $p->isAlive() && ($this->catalogues[FactionManager::uuid($p)]??null)===$menu && $p->getCurrentWindow()===$menu->getInventory()){$select($p,$slot);}
+                });
+            }
             return $result;
         });
         $menu->setInventoryCloseListener(function(Player $p, Inventory $inventory) use ($menu) : void{
@@ -163,6 +169,7 @@ final class MenuManager implements Listener{
         if($player->getCurrentWindow() === $menu->getInventory()){$player->removeCurrentWindow();}
         $menu->setInventory(null);
     }
+    public function closeFor(Player $player) : void{$this->replace($player);}
     private function replace(Player $player) : void{
         $this->closeEditor($player);
         $this->closeCatalogue($player);

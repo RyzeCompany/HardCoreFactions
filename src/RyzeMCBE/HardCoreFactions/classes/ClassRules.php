@@ -10,6 +10,12 @@ final class ClassRules{
     public function __construct(private array $definitions){
         foreach($definitions as $definition){
             if(count($definition["armor"] ?? []) !== 4){throw new RuntimeException("Armadura de clase invalida.");}
+            foreach($definition['progression']??[] as $threshold=>$effects){
+                if(!is_int($threshold)||$threshold<1||!is_array($effects)){throw new RuntimeException('Umbral de mineria invalido.');}
+                foreach($effects as $name=>$level){
+                    if(!is_string($name)||!is_int($level)||$level<0||$level>255){throw new RuntimeException('Efecto de progresion invalido.');}
+                }
+            }
             foreach($definition["abilities"] ?? [] as $ability){
                 if(($ability["cost"] ?? 0) < 1 || ($ability["ticks"] ?? 0) < 1 ||
                     !in_array($ability["targets"] ?? null, ["self", "allies", "enemies"], true)){

@@ -63,7 +63,7 @@ final class ClassManager{
     }
 
     public function classOf(Player $player) : ?string{
-        if(!$player->isAlive()){return null;}
+        if(!$player->isAlive() || $this->core->isStaff($player)){return null;}
         $a = $player->getArmorInventory();
         return $this->rules->detect(array_map(fn(Item $item) => $this->itemNames[$item->getTypeId()] ?? "",
             [$a->getHelmet(), $a->getChestplate(), $a->getLeggings(), $a->getBoots()]));
@@ -130,6 +130,13 @@ final class ClassManager{
         if($quit){unset($this->energy[$uuid], $this->rogueUntil[$uuid], $this->ninja[$uuid], $this->leases[$uuid], $this->activationTick[$uuid], $this->noticeAt[$uuid]);}
     }
 
+    public function miningSteps() : array{return $this->rules->definition('miner')['progression']??MiningProgression::DEFAULTS;}
+    public function refreshMiner(Player $player) : void{
+        if($this->classOf($player)!=='miner'){return;}
+        $base=$this->rules->definition('miner')['passive']??[];
+        $count=(int)($this->core->getStatsManager()->data(FactionManager::uuid($player))['diamonds']??0);
+        foreach(MiningProgression::effects($base,$count,$this->miningSteps()) as $name=>$amplifier){$this->ownEffect($player,$name,240,$amplifier);}
+    }
     public function tick() : void{
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
             $uuid = FactionManager::uuid($player); $class = $this->syncClass($player);
@@ -137,6 +144,7 @@ final class ClassManager{
             $max = (int) ($definition["max-energy"] ?? 0);
             if($max > 0){$this->energy[$uuid][$class] = min($max, ($this->energy[$uuid][$class] ?? 0) + 1);}
             $passive = $definition["passive"] ?? [];
+            if($class==='miner'){$passive=MiningProgression::effects($passive,(int)($this->core->getStatsManager()->data($uuid)['diamonds']??0),$this->miningSteps());}
             if($class === "miner" && $player->getPosition()->y < 40){$passive["invisibility"] = 1;}
             if($player->isAlive()){
                 foreach($player->getArmorInventory()->getContents() as $armor){foreach($armor->getEnchantments() as $enchantment){
@@ -223,7 +231,7 @@ final class ClassManager{
 
     public function validPvp(Player $a, Player $b) : bool{
         return $this->core->isReady() && $a->isConnected() && $b->isConnected() && $a->isAlive() && $b->isAlive() &&
-            !$this->core->getLoggerManager()->isPending($a) && !$this->core->getLoggerManager()->isPending($b) &&
+            !$this->core->isStaff($a) && !$this->core->isStaff($b) && !$this->core->getLoggerManager()->isPending($a) && !$this->core->getLoggerManager()->isPending($b) &&
             !$this->core->getDeliveryManager()->pending($a) && !$this->core->getDeliveryManager()->pending($b) &&
             !$this->core->getGameplayManager()->sotw() && $a !== $b && !$this->core->getFactionManager()->sameFaction($a, $b) &&
             !$this->core->getClaimManager()->isSpawn($a->getPosition()) && !$this->core->getClaimManager()->isSpawn($b->getPosition()) &&

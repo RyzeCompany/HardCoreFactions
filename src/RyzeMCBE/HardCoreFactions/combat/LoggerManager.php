@@ -69,13 +69,15 @@ final class LoggerManager{
         }
     }
 
+    private ?\Closure $staffGuard=null;
+    public function setStaffGuard(\Closure $guard) : void{$this->staffGuard=$guard;}
     public function quit(Player $player) : void{
         $uuid = FactionManager::uuid($player);
         if(!isset($this->joined[$uuid])){return;}
         unset($this->joined[$uuid]);
         $safe = isset($this->safeExit[$uuid]);
         unset($this->logout[$uuid], $this->safeExit[$uuid], $this->pending[$uuid]);
-        if($this->stopping || $safe || !$player->isAlive() || $this->claims->isSpawn($player->getPosition()) ||
+        if(($this->staffGuard!==null&&($this->staffGuard)($player)) || $this->stopping || $safe || !$player->isAlive() || $this->claims->isSpawn($player->getPosition()) ||
             ($this->state->get($uuid)["status"] ?? null) === "dead"){return;}
         $items = array_merge(array_values($player->getInventory()->getContents()), array_values($player->getArmorInventory()->getContents()),
             array_values($player->getOffHandInventory()->getContents()));

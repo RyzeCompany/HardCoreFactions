@@ -18,6 +18,11 @@ final class StatsManager{
     private array $records;
     public function __construct(private HardCoreFactions $core, private StateStore $storage){$this->records = $storage->collection("stats");}
     public function data(string $uuid) : array{return $this->records[$uuid] ?? ["kills" => 0, "deaths" => 0];}
+    public function recordDiamond(string $uuid) : int{
+        $r=$this->data($uuid);$r['diamonds']=max(0,(int)($r['diamonds']??0))+1;
+        $this->records[$uuid]=$r;$this->storage->replace('stats',$this->records);$this->storage->flush();
+        return $r['diamonds'];
+    }
     public function all() : array{return $this->records;}
     public function recordDeath(string $owner, ?string $killer, ?array $backup = null, bool $enqueue = true, bool $logger = false) : void{
         $r = $this->data($owner); ++$r["deaths"];

@@ -16,16 +16,18 @@ use RyzeMCBE\HardCoreFactions\faction\FactionManager;
 final class ClientMarkers{
     private array $layers = [];
 
-    public function set(Player $player, string $layer, World $world, array $positions) : void{
+    public function set(Player $player, string $layer, World $world, array $positions, ?int $state = null) : void{
+        $old=$this->layers[FactionManager::uuid($player)][$layer]??null;
+        if($old!==null&&$old['world']===$world&&($old['state']??null)===$state&&$old['positions']==$positions){return;}
         $this->hide($player, $layer);
-        $this->layers[FactionManager::uuid($player)][$layer] = ["world" => $world, "positions" => $positions];
-        $this->send($player, $world, $positions);
+        $this->layers[FactionManager::uuid($player)][$layer] = ["world" => $world, "positions" => $positions, "state"=>$state];
+        $this->send($player, $world, $positions, $state);
     }
 
-    private function send(Player $player, World $world, array $positions) : void{
+    private function send(Player $player, World $world, array $positions, ?int $state = null) : void{
         if(!$player->isConnected() || $player->getWorld() !== $world){return;}
         $session = $player->getNetworkSession();
-        $id = $session->getTypeConverter()->getBlockTranslator()->internalIdToNetworkId(VanillaBlocks::GLASS()->getStateId());
+        $id = $session->getTypeConverter()->getBlockTranslator()->internalIdToNetworkId($state ?? VanillaBlocks::GLASS()->getStateId());
         foreach($positions as $p){
             if($world->isChunkLoaded($p->getFloorX() >> 4, $p->getFloorZ() >> 4)){
                 $session->sendDataPacket(UpdateBlockPacket::create(BlockPosition::fromVector3($p), $id,
@@ -45,7 +47,7 @@ final class ClientMarkers{
             $world->isChunkLoaded($p->getFloorX() >> 4, $p->getFloorZ() >> 4)));
         $session = $player->getNetworkSession();
         foreach($world->createBlockUpdatePackets($session->getTypeConverter(), $positions) as $packet){$session->sendDataPacket($packet);}
-        foreach($this->layers[$id] ?? [] as $remaining){$this->send($player, $remaining["world"], $remaining["positions"]);}
+        foreach($this->layers[$id] ?? [] as $remaining){$this->send($player, $remaining["world"], $remaining["positions"], $remaining["state"]??null);}
     }
 
     public function clear(Player $player) : void{
@@ -56,7 +58,7 @@ final class ClientMarkers{
         foreach($this->layers[FactionManager::uuid($player)] ?? [] as $layer){
             $positions = array_values(array_filter($layer["positions"], static fn(Vector3 $p) : bool =>
                 ($p->getFloorX() >> 4) === $chunkX && ($p->getFloorZ() >> 4) === $chunkZ));
-            $this->send($player, $layer["world"], $positions);
+            $this->send($player, $layer["world"], $positions, $layer["state"]??null);
         }
     }
 }

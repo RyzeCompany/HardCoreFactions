@@ -50,6 +50,15 @@ classes:
   miner:
     armor: [iron_helmet, iron_chestplate, iron_leggings, iron_boots]
     passive: {night_vision: 1, haste: 2, fire_resistance: 1}
+    # Se suman a passive, usando siempre el amplificador mayor (0 = nivel I).
+    progression:
+      50: {haste: 2}
+      100: {speed: 0}
+      125: {haste: 3}
+      250: {fire_resistance: 0}
+      400: {speed: 1}
+      600: {regeneration: 0}
+      1000: {resistance: 1}
   ninja:
     armor: [golden_helmet, leather_chestplate, leather_leggings, golden_boots]
     passive: {resistance: 1, speed: 1}

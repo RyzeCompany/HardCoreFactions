@@ -43,18 +43,10 @@ namespace {
     $manager=(new ReflectionProperty($core,'signManager'))->getValue($core);
     foreach([true,false] as $front){
         $event=new SignChangeEvent($sign,$p,new SignText(['ordinary','text','','']),$front);
-        $manager->onSign($event);$manager->onAccepted($event);$sql->drain();
-        shopCheck($event->isCancelled()&&$manager->isShop($sign->getPosition()),'usuario sin OP no edita ni elimina tienda por cara '.($front?'frontal':'trasera'));
+        $manager->onSign($event);$sql->drain();
+        shopCheck(!$event->isCancelled()&&!$manager->isShop($sign->getPosition()),'carteles antiguos dejan de procesar compras y ventas por ambas caras');
     }
-    shopCheck($store->collection('shops')[$key]['price']===10,'edicion rechazada conserva el registro SQL de la tienda');
-    $plain=new BaseSign(new Position(501,64,500,$world));$event=new SignChangeEvent($plain,$p,new SignText(['ordinary','text','','']));
-    $manager->onSign($event);$manager->onAccepted($event);
-    shopCheck(!$event->isCancelled(),'cartel normal sigue editable en territorio permitido');
-    $server->ops['Bob']=true;
-    $cancelled=new SignChangeEvent($sign,$p,new SignText(['ordinary','text','','']));$cancelled->cancel();$manager->onAccepted($cancelled);
-    shopCheck($manager->isShop($sign->getPosition()),'evento cancelado por otro plugin no retira la tienda');
-    $event=new SignChangeEvent($sign,$p,new SignText(['ordinary','text','','']));$manager->onSign($event);$manager->onAccepted($event);$sql->drain();
-    shopCheck(!$event->isCancelled()&&!$manager->isShop($sign->getPosition()),'OP puede retirar la tienda editando su cara frontal');
-    shopCheck($sql->waitCalls===0,'edicion de carteles no espera al worker SQL');
+    shopCheck($store->collection('shops')[$key]['price']===10,'datos antiguos se conservan para migracion sin borrar bloques del mundo');
+    shopCheck($sql->waitCalls===0,'carteles normales no esperan al worker SQL');
     $server->players=[];$store->close();unlink($db);foreach(glob($folder.'/*') as $f){unlink($f);}rmdir($folder);
 }

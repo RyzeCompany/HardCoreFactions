@@ -11,6 +11,7 @@ use pocketmine\player\Player;
  * with the cleared inventory. SQLite retries can then never clear fresh gear.
  */
 class HcfPlayer extends Player{
+    private ?array $staffReceipt = null;
     private string $loggerDeathReceipt = "";
     private array $deliveryReceipts = [];
     private array $deliveryEvidence = [];
@@ -29,11 +30,13 @@ class HcfPlayer extends Player{
             !in_array($this->eotwReceipt["previous"] ?? null, ["SURVIVAL", "ADVENTURE", "CREATIVE"], true))){
             throw new \RuntimeException("Recibo EOTW invalido.");
         }
+        $this->staffReceipt=json_decode($nbt->getString('HardCoreFactionsStaff','null'),true,512,JSON_THROW_ON_ERROR);
+        if($this->staffReceipt!==null && (!is_string($this->staffReceipt['token']??null)||!in_array($this->staffReceipt['phase']??null,['active','restored'],true))){throw new \RuntimeException('Recibo staff invalido.');}
         parent::initEntity($nbt);
     }
 
     public function saveNBT() : CompoundTag{
-        return parent::saveNBT()->setString("HardCoreFactionsLoggerDeath", $this->loggerDeathReceipt)
+        return parent::saveNBT()->setString('HardCoreFactionsStaff',json_encode($this->staffReceipt,JSON_THROW_ON_ERROR))->setString("HardCoreFactionsLoggerDeath", $this->loggerDeathReceipt)
             ->setString("HardCoreFactionsDeliveries", json_encode($this->deliveryReceipts, JSON_THROW_ON_ERROR))
             ->setString("HardCoreFactionsDeliveryEvidence", json_encode($this->deliveryEvidence, JSON_THROW_ON_ERROR))
             ->setString("HardCoreFactionsSaveReceipt", $this->saveReceipt)
@@ -50,7 +53,7 @@ class HcfPlayer extends Player{
         $this->save();
         $saved = $this->getServer()->getOfflinePlayerData($this->getName());
         if($saved === null){throw new \RuntimeException("No se pudo confirmar el guardado nativo de " . $this->getName());}
-        foreach(["HardCoreFactionsSaveReceipt", "HardCoreFactionsLoggerDeath", "HardCoreFactionsDeliveries", "HardCoreFactionsDeliveryEvidence", "HardCoreFactionsEotw",
+        foreach(["HardCoreFactionsSaveReceipt", "HardCoreFactionsLoggerDeath", "HardCoreFactionsDeliveries", "HardCoreFactionsDeliveryEvidence", "HardCoreFactionsEotw", "HardCoreFactionsStaff",
             "Inventory", "OffHandItem", "EnderChestInventory", "XpLevel", "XpP", "XpTotal", "Health", "playerGameType"] as $name){
             $wanted = $expected->getTag($name); $actual = $saved->getTag($name);
             if($wanted === null ? $actual !== null : ($actual === null || !$wanted->equals($actual))){
@@ -59,6 +62,8 @@ class HcfPlayer extends Player{
         }
     }
 
+    public function staffReceipt() : ?array{return $this->staffReceipt;}
+    public function setStaffReceipt(?array $receipt) : void{$this->staffReceipt=$receipt;}
     public function eotwReceipt() : ?array{return $this->eotwReceipt;}
     public function setEotwReceipt(?array $receipt) : void{$this->eotwReceipt = $receipt;}
 

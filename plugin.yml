@@ -1,11 +1,36 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.37
+version: 0.1.0-beta.38
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
 website: https://github.com/RyzeMCBE/HardCoreFactions
 commands:
+  staff:
+    description: Activa o desactiva staff mode
+    permission: hardcorefactions.staff
+  staffbuild:
+    description: Construccion durante staff mode
+    permission: hardcorefactions.staff.build
+  freeze:
+    description: Congela o descongela un jugador
+    permission: hardcorefactions.staff.freeze
+  sc:
+    description: Canal privado del staff
+    permission: hardcorefactions.staff.chat
+    aliases: [staffchat]
+  settings:
+    description: Preferencias personales
+    permission: hardcorefactions.preferences
+  scoreboard:
+    description: Color del scoreboard
+    permission: hardcorefactions.preferences
+  shop:
+    description: Tienda en cofre
+    permission: hardcorefactions.shop
+  sell:
+    description: Venta en cofre
+    permission: hardcorefactions.shop
   leaderboard:
     description: Clasificacion de kills, KDR y balance
     permission: hardcorefactions.leaderboard.use
@@ -173,6 +198,24 @@ commands:
     usage: "/unsetuperm <jugador> <permiso>"
     permission: hardcorefactions.rank.admin
 permissions:
+  hardcorefactions.staff:
+    default: op
+  hardcorefactions.staff.build:
+    default: op
+  hardcorefactions.staff.freeze:
+    default: op
+  hardcorefactions.staff.freeze.bypass:
+    default: op
+  hardcorefactions.staff.chat:
+    default: op
+  hardcorefactions.staff.see:
+    default: op
+  hardcorefactions.shop.admin:
+    default: op
+  hardcorefactions.preferences:
+    default: true
+  hardcorefactions.shop:
+    default: true
   hardcorefactions.leaderboard.use:
     default: true
   hardcorefactions.tops.admin:

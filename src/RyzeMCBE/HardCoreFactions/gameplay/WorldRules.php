@@ -23,7 +23,11 @@ final class WorldRules implements Listener{
     private array $settings;
     public function applyConfiguration(array $settings) : void{$this->settings=$settings;}
     public function __construct(private HardCoreFactions $core){$this->settings = (new Config($core->getDataFolder() . "gameplay.yml", Config::YAML))->getAll();}
-    private function inside(Position $p) : bool{
+    public function nearBorder(Position $p,int $radius) : bool{
+        $limit=(int)($this->settings['border-limit']??1200);
+        return $limit>0&&max(abs($p->getFloorX()),abs($p->getFloorZ()))+$radius>$limit;
+    }
+    public function inside(Position $p) : bool{
         $limit = (int) ($this->settings["border-limit"] ?? 1200);
         return $limit <= 0 || (abs($p->getFloorX()) <= $limit && abs($p->getFloorZ()) <= $limit);
     }
