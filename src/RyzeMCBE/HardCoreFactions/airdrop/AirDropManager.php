@@ -297,7 +297,8 @@ final class AirDropManager implements Listener{
     }
     private function transfer(Player $player,string $id,array $after,bool $remove=false) : void{
         $drop=$this->drops[$id];$before=ItemCodec::decodeAll($drop['contents']);[$give,$take]=AirDropLoot::movement($before,$after);
-        if($give===[]&&$take===[]&&!$remove){return;}
+        ksort($after);
+        if(!$remove&&ItemCodec::encodeAll($after)===$drop['contents']){return;}
         if($remove){$give[]=VanillaBlocks::DISPENSER()->asItem();}
         $transfer=bin2hex(random_bytes(16));$this->drops[$id]['busy']=$transfer;$this->stage($id);
         $this->core->getDeliveryManager()->queue(FactionManager::uuid($player),$give,debitItems:$take,

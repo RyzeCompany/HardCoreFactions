@@ -27,9 +27,11 @@ dropAge($m,$store,$id);$m->tickEffects();dropCheck($world->getTile($target)===nu
 $tile=$world->getTile($target);dropCheck($tile instanceof AirDropTile&&$tile->getInventory()->getSize()===9&&$tile->getInventory()->getItem(0)->getCount()===3,'aterriza dispensador nativo compartido de nueve huecos');
 $nbt=\pocketmine\nbt\tag\CompoundTag::create();(new ReflectionMethod($tile,'writeSaveData'))->invoke($tile,$nbt);
 dropCheck(count($nbt->getListTag('Items'))===0&&$nbt->getString('HCFAirDrop')===$id,'chunk guarda identificador y nunca una copia de premios');
-$inv=$tile->getInventory();$take=airDropEvent($b,$inv,[0=>new Item('air')]);$m->onTransaction($take);
-dropCheck($take->isCancelled()&&!$b->getInventory()->contains(new Item('gold'))&&$inv->getItem(0)->getCount()===3,'retiro cancela transaccion nativa y espera outbox');
-$contender=airDropEvent($a,$inv,[0=>new Item('air')]);$m->onTransaction($contender);$sql->drain();
+$inv=$tile->getInventory();$sort=airDropEvent($a,$inv,[0=>new Item('air'),2=>(new Item('gold'))->setCount(3)]);$m->onTransaction($sort);$sql->drain();
+dropCheck($sort->isCancelled()&&$inv->getItem(0)->isNull()&&$inv->getItem(2)->getCount()===3,'reordenar espacios conserva loot SQL aunque no haya retiro ni deposito neto');
+$take=airDropEvent($b,$inv,[2=>new Item('air')]);$m->onTransaction($take);
+dropCheck($take->isCancelled()&&!$b->getInventory()->contains(new Item('gold'))&&$inv->getItem(2)->getCount()===3,'retiro cancela transaccion nativa y espera outbox');
+$contender=airDropEvent($a,$inv,[2=>new Item('air')]);$m->onTransaction($contender);$sql->drain();
 dropCheck($b->getInventory()->getItem(0)->kind==='gold'&&$b->getInventory()->getItem(0)->getCount()===3&&$inv->getContents()===[],'dos jugadores no retiran el mismo premio');
 $deposit=airDropEvent($b,$inv,[0=>(new Item('gold'))->setCount(3)]);$m->onTransaction($deposit);$sql->drain();
 dropCheck(!$b->getInventory()->contains(new Item('gold'))&&$inv->getItem(0)->getCount()===3,'deposito confirma debito del jugador antes de publicar contenido SQL');

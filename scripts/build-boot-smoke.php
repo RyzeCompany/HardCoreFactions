@@ -104,6 +104,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $rocket=new \RyzeMCBE\HardCoreFactions\airdrop\AirDropFirework(
                     \pocketmine\entity\Location::fromObject($dropPosition,$world),25,
                     [new \pocketmine\item\FireworkRocketExplosion(\pocketmine\item\FireworkRocketType::STAR,[\pocketmine\block\utils\DyeColor::ORANGE])]);
+                if($rocket->canSaveWithChunk()){throw new \RuntimeException('AirDrop firework persists in chunk');}
                 $rocket->spawnToAll();$rocket->explode();$rocket->close();
                 $world->setBlock($dropPosition,\pocketmine\block\VanillaBlocks::AIR());
                 $this->getLogger()->info('HCF_AIRDROP_OK slots=9 sql-loot=1 cosmetic=1');
