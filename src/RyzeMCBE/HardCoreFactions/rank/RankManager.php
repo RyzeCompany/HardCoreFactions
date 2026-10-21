@@ -19,6 +19,20 @@ final class RankManager{
     /** @var array<string, PermissionAttachment> */
     private array $attachments = [];
 
+    public function prepareConfiguration(array $definitions) : array{
+        $next=array_replace($this->ranks,$definitions);
+        if(!isset($definitions['default'])){throw new DomainException("ranks.yml: se requiere default.");}
+        foreach($next as $id=>$data){
+            if(!is_string($id) || self::rankId($id)!==$id || !is_array($data) || !is_string($data['prefix'] ?? null) || !is_string($data['suffix'] ?? null) || !is_array($data['inherits'] ?? null) || !is_array($data['permissions'] ?? null)){throw new DomainException('ranks.yml: rango invalido: '.(string)$id);}
+            foreach($data['inherits'] as $parent){if(!is_string($parent) || !isset($next[$parent])){throw new DomainException('ranks.yml: herencia invalida: '.$id);}}
+            foreach($data['permissions'] as $node=>$allowed){if(!is_string($node) || !is_bool($allowed)){throw new DomainException('ranks.yml: permiso invalido: '.$id);}self::permissionId($node);}
+            RankPermissionResolver::resolve($next,$id);
+        }
+        return $next;
+    }
+    public function applyConfiguration(array $ranks) : void{
+        $this->ranks=$ranks;$this->storage->replace('ranks',$ranks);$this->refreshAll();
+    }
     public function __construct(private PluginBase $plugin, private StateStore $storage){
         $plugin->saveResource("ranks.yml");
         $this->ranks = $storage->collection("ranks");

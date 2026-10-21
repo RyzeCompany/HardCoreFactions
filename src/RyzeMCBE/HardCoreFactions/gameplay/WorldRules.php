@@ -21,6 +21,7 @@ use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
 final class WorldRules implements Listener{
     private array $settings;
+    public function applyConfiguration(array $settings) : void{$this->settings=$settings;}
     public function __construct(private HardCoreFactions $core){$this->settings = (new Config($core->getDataFolder() . "gameplay.yml", Config::YAML))->getAll();}
     private function inside(Position $p) : bool{
         $limit = (int) ($this->settings["border-limit"] ?? 1200);

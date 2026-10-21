@@ -51,7 +51,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
-                if($count!==45){throw new \RuntimeException('Unexpected roots '.$count);}
+                if($count!==46){throw new \RuntimeException('Unexpected roots '.$count);}
                 $probe=new SaveProbe($server);$probe->saveConfirmed();
                 foreach(['cancel','alter'] as $mode){
                     $this->saveMode=$mode;$caught=false;

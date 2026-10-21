@@ -7,6 +7,7 @@ if(!is_file($nativeRoot."/lib/commando/src/CortexPE/Commando/BaseCommand.php")){
     echo "SKIP: paired native-command source is verified in the RyzeMP integration job.\n";exit(0);
 }
 require_once __DIR__."/support/FlowBootstrap.php";
+require_once __DIR__."/support/ClassDoubles.php";
 // Load the native interface before defining the test command map.
 require_once $nativeRoot."/src/command/CommandMap.php";
 require_once __DIR__."/support/NativeCommandDoubles.php";
@@ -34,7 +35,7 @@ $foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsole
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
 commandCheck($map->getCommand("foreign")===$foreign && $map->getCommand("obsolete")===null,"registro reemplaza solo rutas del propio nucleo y conserva otros plugins");
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
-commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===45,"los 45 comandos principales tienen esquema y registro nativo");
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===46,"los 46 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
 $map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");
@@ -64,6 +65,20 @@ $map->dispatch($a,"sotw on 1m");commandCheck($core->getGameplayManager()->sotw()
 $map->dispatch($a,"f chat faction");commandCheck($core->getFactionManager()->isFactionChat($a),"enum de canal conserva el cambio a chat de faccion");
 $map->dispatch($a,"f chat invalid");commandCheck($core->getFactionManager()->isFactionChat($a),"canal invalido no cambia el chat");
 $map->dispatch($a,"setrank Bob vip");commandCheck($core->getRankManager()->getRank("Bob")==="vip","comando de rango llega al manejador real");
+// New routes exercise the real RyzeMP parser, permission filtering and raw argument dispatch.
+commandCheck($map->getCommand("items")===null && !isset($definitions["items"]),"items queda retirado de rutas y metadatos");
+$abilityTarget=new \RyzeMCBE\HardCoreFactions\player\HcfPlayer("Ability Target",$world);$server->players["Ability Target"]=$abilityTarget;$core->getFactionManager()->observe($abilityTarget);$sql->drain();
+$map->dispatch($a,'abilities give stormbreaker "Ability Target" 3');$sql->drain();$gift=$abilityTarget->getInventory()->getContents();
+commandCheck(count($gift)===1 && array_values($gift)[0]->getCount()===3,"abilities give procesa nombre entre comillas y cantidad por API nativa");
+$map->dispatch($a,'abilities giveall "Ability Target" 2');$sql->drain();$gift=$abilityTarget->getInventory()->getContents();
+commandCheck(count($gift)===23,"abilities giveall acepta count en el parser nativo");
+$b->permissionOverrides["hardcorefactions.abilities.admin"]=false;$visible=[];
+foreach($map->getCommand("abilities")->getNetworkOverloads($b) as $overload){$first=$overload->getParameters()[0]??null;if($first?->enum!==null){array_push($visible,...$first->enum->getValues());}}
+commandCheck(!in_array("giveall",$visible,true) && !in_array("npc",$visible,true),"catalogo publico oculta administracion en metadatos de jugador");
+commandCheck(in_array("stormbreaker",$registry->suggestions("ability",$a),true) && in_array("all",$registry->suggestions("online_all",$a),true),"autocompletado nativo incluye abilities, jugadores y all");
+$map->dispatch($a,"abilities npc teleport");commandCheck(str_contains(end($a->messages),"No existe"),"npc teleport se reconoce como accion de subcomando nativo");
+$map->dispatch($a,"hcf reload");$sql->drain();commandCheck(str_contains(end($a->messages),"10 archivos"),"hcf reload se ejecuta por subcomando nativo");
+$map=$server->getCommandMap();$registry=(new ReflectionProperty($core,"commandRegistry"))->getValue($core);
 // Grammar coverage for every subcommand: valid representative tokens parse without executing gameplay.
 $sample=static fn(array $arg) : string=>match($arg["type"]){"enum"=>$arg["values"][0],"duration"=>"1m","integer","amount","amount_all","balance","key_amount","key_value"=>"1","number"=>"1.5","player"=>"Bob","faction","faction_player"=>"Alpha","key_target"=>"Silver",default=>"Sample"};
 foreach($definitions as $name=>$definition){$command=$map->getCommand($name);$args=array_map($sample,$definition["args"]);commandCheck($command->parseArguments($args,$a)["errors"]===[],"gramatica principal /".$name);foreach($definition["subs"] as $sub=>$data){$args=array_map($sample,$data["args"]);commandCheck($command->getSubCommands()[$sub]->parseArguments($args,$a)["errors"]===[],"gramatica /".$name." ".$sub);}}

@@ -1,10 +1,19 @@
 # Pruebas finales en RyzeMP
 
-Matriz preparada; **no ejecutada todavía**. Beta.27 pasó 48 scripts y 1.144 comprobaciones locales sin SKIP. El arranque real automático quedó bloqueado por `SUBMODULE_TOKEN` ausente en HCF; configurar lectura al RyzeMP privado y repetir el job. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+Matriz preparada; **no ejecutada todavía**. Beta.28 pasó 52 scripts y 1.247 comprobaciones locales sin SKIP. El arranque real automático quedó bloqueado por `SUBMODULE_TOKEN` ausente en HCF; configurar lectura al RyzeMP privado y repetir el job. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+
+## Abilities, NPC y recarga de beta.28
+
+- Confirmar retirada de `/items`. Probar catálogo público `/abilities` en Bedrock con clientes antiguos y modernos; 54 huecos, título/borde, las 22 abilities, lores y cierre. Intentar retirar, arrastrar, apilar y mover objetos; no debe conceder ninguno. Reabrir, cerrar, cambiar de mundo y salir durante la apertura.
+- Probar `/abilities give`, `giveall <jugador> <cantidad>` y `giveall all <cantidad>` desde jugador y consola, nombres entre comillas, valores 0/negativos/decimales/fuera de límite y destino ausente. Comprobar cantidades, cargas, overflow y reconexión. Verificar sugerencias y subcomandos ocultos a jugadores sin permiso.
+- Crear NPC, intentar otro spawn y repetir antes del COMMIT. Debe existir uno global. Tocar y golpear abren catálogo; daño ambiental/PvP no lo mata. `/clearentitys` lo conserva. Reiniciar y visitar el chunk: restaura una única entidad y skin.
+- Editar holograma NPC con varias filas, espacios vacíos, altura y separación. Descargar/cargar chunk 50 veces, probar dos jugadores, viajar entre mundos y ejecutar tp/teleport/despawn. No deben quedar líneas antiguas; tp conserva el mismo NPC. Probar cancelación de EntityTeleportEvent.
+- Editar los diez YML y ejecutar `/hcf reload` durante cooldowns, combate, logger pendiente, un evento y una entrega. Verificar cambios de configuración y preservación del estado activo. Cambiar título, borde y lores con catálogo abierto: se cierra y la siguiente apertura usa la configuración nueva. No duplica tareas ni listeners.
+- Introducir un error YAML o una herencia circular en el último archivo: toda la configuración anterior debe mantenerse. Revisar error con archivo/campo, permisos y respuesta de consola. Las definiciones de rangos del YML se actualizan; asignaciones de jugadores y rangos adicionales SQL se conservan.
 
 ## Lore de partner items en beta.27
 
-- Personalizar `items.stormbreaker.lore` en `special-items.yml` con colores, líneas vacías y los cuatro campos. Reiniciar y ejecutar `/items`; revisar las 22 habilidades y su descripción en Bedrock.
+- Personalizar `items.stormbreaker.lore` en `special-items.yml` con colores, líneas vacías y los cuatro campos. Recargar con `/hcf reload` y ejecutar `/abilities giveall`; revisar las 22 habilidades y su descripción en Bedrock.
 - Gastar cargas de herramientas y comprobar que solo cambian los campos dinámicos. Repetir con una pila de herramientas: la unidad usada y las demás conservan sus cargas reales. La última carga consume el objeto; los consumibles de `uses: 0` siguen gastando una unidad.
 - Probar `lore: []`, YML sin ninguna clave lore y archivos parcialmente actualizados. Deben respetarse los textos personalizados, nombres, cooldowns e ítems retirados. La carga no reescribe el archivo. Un lore de tipo incorrecto debe señalar `items.<id>.lore`.
 - Guardar objetos en kits, crates y cofres; reiniciar y obtenerlos de nuevo. Conservan el lore guardado; al usar una herramienta se aplica la plantilla cargada sin perder identidad ni recargar usos. Revisar inventario lleno, overflow y desconexión durante entrega.
@@ -23,11 +32,11 @@ Matriz preparada; **no ejecutada todavía**. Beta.27 pasó 48 scripts y 1.144 co
 - En KOTH probar espectador, creativo, god, Spawn, SOTW, PvP Timer y confirmaciones pendientes. Ninguno inicia ni conserva captura. Cambiar de estado al vencer el contador no entrega llaves/puntos; volver a ser elegible inicia un contador nuevo.
 - En EOTW morir desde supervivencia/aventura; detener y expirar el evento; repetir desconectado y tras reinicio. Restaurar el modo original únicamente para los espectadores marcados por ese evento. Un espectador previo o un cambio administrativo posterior no debe ser sobrescrito. Los espectadores creados por beta.24 sin recibo no pueden identificarse automáticamente: corregir su modo de forma administrativa si corresponde.
 - Configurar temporalmente eventos/reclaim de uno y varios días: scoreboard y mensajes deben mostrar la duración sin volver a `00:00:00` a las 24 horas.
-- La integración automática nativa requiere `SUBMODULE_TOKEN`. Su arranque usa datos temporales y verifica 45 comandos, SQL listo y lectura de confirmación por el proveedor real. Esa prueba no sustituye esta matriz visual con clientes Bedrock.
+- La integración automática nativa requiere `SUBMODULE_TOKEN`. Su arranque usa datos temporales y verifica 46 comandos, SQL listo y lectura de confirmación por el proveedor real. Esa prueba no sustituye esta matriz visual con clientes Bedrock.
 
 | Bloque | Comprobaciones |
 | --- | --- |
-| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.27; comprobar los 45 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
+| Comandos nativos | Instalar RyzeMP con CommandMetadata API 1 y HCF beta.28; comprobar los 46 comandos, aliases, argumentos, errores y sugerencias de nombres; crear/eliminar facción, crate, kit, rango, KOTH y Conquest y comprobar actualización; nombres con espacios entre comillas; consola; subcomandos administrativos ocultos/denegados sin permiso; clientes antiguos y modernos sin afectar comandos tradicionales |
 | Arranque | Carga de SQL antes de aceptar sesiones; sin plugins externos; actualización desde beta.6 y segundo reinicio |
 | Ingreso | Primer login con chunks lentos: sin «Jugador no registrado» durante la carga; caminar al terminar; sidebar tras entrar; reconexión conserva saldo y facción |
 | Facciones | Crear/invitar/aceptar/rechazar, límites de ocho miembros, roles y permisos, kick/leave/disband, list/top/focus y persistencia; `/f who` con HQ, co-líderes, kills, conectados/desconectados y regen DTR |
@@ -50,7 +59,7 @@ Matriz preparada; **no ejecutada todavía**. Beta.27 pasó 48 scripts y 1.144 co
 | KOTH | Crear área, iniciar/detener, expulsión/muerte del capturador, otro jugador dentro sin pausa, llaves y puntos, reinicio sin captura offline |
 | Eventos | SOTW daño/visibilidad y fin; EOTW muerte a espectador; KeyAll requisitos, cancelación, entrega conjunta y reinicio |
 | Utilidades | Permisos y consola; `/craft` 3×3 y `/ec` con InvMenu: depositar/retirar, cambios visibles al abrir un Ender real, autosave, reconectar y reiniciar; separación entre jugadores; confirmar apertura de ambas ventanas, cerrar/repetir rápido/cambiar de mundo durante apertura y sin ventanas tardías; fix/rename/feed/autofeed, brewer sin sobrescribir bloques, rollback una vez y limpieza sin borrar loggers |
-| Ítems especiales | Los 22 de `/items`: consumos/cargas/cooldowns; efectos negativos solo en impactos aceptados; casco, hotbar, TP, guardián, portable bard e invisibilidad con armadura |
+| Ítems especiales | Los 22 de `/abilities giveall`: consumos/cargas/cooldowns; efectos negativos solo en impactos aceptados; casco, hotbar, TP, guardián, portable bard e invisibilidad con armadura |
 | Mundo | Borde y regreso desde fuera; portales con transporte nativo RyzeMP; pisar marcos no teletransporta incluso con configuración anterior; Crowbar en portal/marco propio y ajeno; spawners nombrados, drops a inventario y sobrantes al suelo, tiendas y elevadores por mundo |
 | Presentación/rangos | `Claim:` visible sin contadores; Warzone/Wilderness/Spawn/Nether_Spawn/facciones; avisos de entrada/salida sin spam ni DeathBan, también por teleport; chat y nametag con rangos, facción privada, sidebar sin parpadeos y límite de filas, focus, muertes ambientales/PvP con trueno, Join/Quit personalizables y avisos privados de miembros sin duplicados; overrides de messages.yml anterior; coordenadas a cargo de RyzeMP; permisos heredados/individuales tras reinicio |
 | Fallos | En una copia de pruebas, simular error SQL y confirmar bloqueos, conservación de listeners y mensaje de consola; reparar antes de continuar |
@@ -91,7 +100,7 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 
 # Portable Bard de beta.22
 
-- Obtener el item con `/items` y activarlo tocando un bloque y usando el aire, respetando su cooldown: debe aparecer el zombie con armadura dorada sin error de EntityFactory ni cierre del servidor.
+- Obtener el item con `/abilities giveall` y activarlo tocando un bloque y usando el aire, respetando su cooldown: debe aparecer el zombie con armadura dorada sin error de EntityFactory ni cierre del servidor.
 - Comprobar consumo del item, efectos y retirada al terminar los veinte segundos. Repetir tras autosave y reinicio; no deben quedar bards guardados ni duplicados en los chunks.
 
 # Conquest de beta.20

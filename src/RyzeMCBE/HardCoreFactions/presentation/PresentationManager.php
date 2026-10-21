@@ -25,6 +25,7 @@ final class PresentationManager implements Listener{
     private array $boards = [];
     private array $nametags = [];
     private array $territories = [];
+    public function applyConfiguration(array $settings) : void{$this->shutdown(); $this->settings=$settings;}
     public function __construct(private HardCoreFactions $core){
         $core->saveResource("presentation.yml");
         $this->settings = (new Config($core->getDataFolder() . "presentation.yml", Config::YAML))->getAll();

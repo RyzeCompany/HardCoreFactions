@@ -27,12 +27,13 @@ final class Messages{
     ];
     private array $messages;
 
-    public function __construct(PluginBase $plugin){
+    public function applyConfiguration(self $candidate) : void{$this->messages = $candidate->messages;}
+    public function __construct(PluginBase $plugin, ?array $configured = null){
         $plugin->saveResource("messages.yml");
         $stream = $plugin->getResource("messages.yml");
         if($stream === null){throw new \RuntimeException("Faltan los mensajes del nucleo.");}
         try{$defaults = yaml_parse(stream_get_contents($stream));}finally{fclose($stream);}
-        $configured = (new Config($plugin->getDataFolder() . "messages.yml", Config::YAML))->getAll();
+        $configured ??= (new Config($plugin->getDataFolder() . "messages.yml", Config::YAML))->getAll();
         if(($configured["faction_information"] ?? null) === self::LEGACY_FACTION_INFORMATION){
             unset($configured["faction_information"]);
         }

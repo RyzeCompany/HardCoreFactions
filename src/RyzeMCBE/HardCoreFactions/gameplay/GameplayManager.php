@@ -35,6 +35,7 @@ final class GameplayManager implements Listener{
     private array $hidden = [];
     private array $settings;
     private array $pendingEotwStops = [];
+    public function applyConfiguration(array $settings) : void{$this->settings=$settings;}
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $core->saveResource("gameplay.yml");
         $this->settings = (new Config($core->getDataFolder() . "gameplay.yml", Config::YAML))->getAll();

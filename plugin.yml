@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.27
+version: 0.1.0-beta.28
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
@@ -9,9 +9,12 @@ commands:
   holo:
     description: Mueve el holograma de bienvenida
     permission: hardcorefactions.items.admin
-  items:
-    description: Entrega los items especiales HCF
-    permission: hardcorefactions.items.admin
+  abilities:
+    description: Catalogo y administracion de abilities
+    permission: hardcorefactions.abilities.use
+  hcf:
+    description: Administracion del nucleo HCF
+    permission: hardcorefactions.reload
   spawn:
     description: spawn HCF
     permission: hardcorefactions.utility.use
@@ -159,6 +162,12 @@ commands:
     usage: "/unsetuperm <jugador> <permiso>"
     permission: hardcorefactions.rank.admin
 permissions:
+  hardcorefactions.abilities.use:
+    default: true
+  hardcorefactions.abilities.admin:
+    default: op
+  hardcorefactions.reload:
+    default: op
   hardcorefactions.items.admin:
     default: op
   use.egg.item:

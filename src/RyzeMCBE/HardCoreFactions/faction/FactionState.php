@@ -27,6 +27,11 @@ final class FactionState{
     /**
      * @param array<string, mixed> $state
      */
+    public function configure(array $settings) : void{
+        $this->recoverySeconds=$settings["dtr-recovery-seconds"]; $this->deathLoss=(float)$settings["dtr-loss-on-death"];
+        $this->minDtr=(float)$settings["minimum-dtr"]; $this->dtrPerMember=(float)$settings["dtr-per-member"];
+        $this->maxDtr=(float)$settings["maximum-faction-dtr"]; $this->maxPlayers=$settings["maximum-faction-members"];
+    }
     public function __construct(
         array $state = [],
         private int $recoverySeconds = 1800,

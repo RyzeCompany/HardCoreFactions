@@ -34,6 +34,36 @@ use RyzeMCBE\HardCoreFactions\libs\invmenu\transaction\InvMenuTransactionResult;
 final class MenuManager implements Listener{
     private array $sessions = [];
     private array $enderMenus = [];
+    private array $catalogues = [];
+    public function catalogue(Player $player, string $title, array $items) : void{
+        if(!$this->core->isReady()){return;}
+        $this->replace($player); $uuid = FactionManager::uuid($player);
+        $menu = InvMenu::create(InvMenu::TYPE_DOUBLE_CHEST); $menu->setName($title);
+        $menu->getInventory()->setContents($items); $this->catalogues[$uuid] = $menu;
+        $menu->setListener(function(InvMenuTransaction $transaction) use ($menu) : InvMenuTransactionResult{
+            $result = $transaction->discard();
+            if($transaction->getAction()->getSlot() === 49){$result->then(static function(Player $p) use ($menu) : void{if($p->getCurrentWindow() === $menu->getInventory()){$p->removeCurrentWindow();}});}
+            return $result;
+        });
+        $menu->setInventoryCloseListener(function(Player $p, Inventory $inventory) use ($menu) : void{
+            $id = FactionManager::uuid($p); if(($this->catalogues[$id] ?? null) === $menu){unset($this->catalogues[$id]);}
+            $menu->setInventory(null);
+        });
+        $menu->send($player, callback: function(bool $success) use ($player, $uuid, $menu) : void{
+            if(!$success && ($this->catalogues[$uuid] ?? null) === $menu){unset($this->catalogues[$uuid]); $menu->setInventory(null);}
+            elseif($success && !$this->core->isReady()){$this->closeCatalogue($player);}
+        });
+    }
+    private function closeCatalogue(Player $player) : void{
+        $uuid = FactionManager::uuid($player); $menu = $this->catalogues[$uuid] ?? null;
+        if($menu === null){return;} unset($this->catalogues[$uuid]);
+        if($player->getCurrentWindow() === $menu->getInventory()){$player->removeCurrentWindow();}
+        // Same dispatcher is owned by shaded HCF InvMenu; cancel pending sends too.
+        $session = InvMenuHandler::getPlayerManager()->getNullable($player);
+        if($session?->dispatcher !== null){$queued = $session->dispatcher->after_finalization; $session->dispatcher->after_finalization = null; if($queued !== null && $queued[2] !== null){$queued[2](false);}}
+        $session?->finalize(); $menu->setInventory(null);
+    }
+    public function closeCatalogues() : void{foreach($this->core->getServer()->getOnlinePlayers() as $p){$this->closeCatalogue($p);}}
     public function __construct(private HardCoreFactions $core){}
 
     public function show(Player $player, string $title, array $items, ?Closure $select = null, ?Closure $save = null) : void{
@@ -48,6 +78,7 @@ final class MenuManager implements Listener{
     }
 
     public function owns(Inventory $inventory) : bool{
+        foreach($this->catalogues as $menu){if($menu->getInventory() === $inventory){return true;}}
         foreach($this->sessions as $session){if($session["inventory"] === $inventory){return true;}}
         foreach($this->enderMenus as $menu){if($menu->getInventory() === $inventory){return true;}}
         return false;
@@ -104,6 +135,7 @@ final class MenuManager implements Listener{
         $menu->setInventory(null);
     }
     private function replace(Player $player) : void{
+        $this->closeCatalogue($player);
         $this->closeEnder($player);
         $player->removeCurrentWindow();
         $session = $this->sessions[FactionManager::uuid($player)] ?? null;
@@ -193,6 +225,7 @@ final class MenuManager implements Listener{
         if($this->owns($event->getInventory())){$this->close($event->getPlayer(), $event->getInventory(), true);}
     }
     public function onQuit(PlayerQuitEvent $event) : void{
+        $this->closeCatalogue($event->getPlayer());
         $this->closeEnder($event->getPlayer());
         $session = $this->sessions[FactionManager::uuid($event->getPlayer())] ?? null;
         if($session !== null){$this->close($event->getPlayer(), $session["inventory"], true);}
@@ -201,7 +234,7 @@ final class MenuManager implements Listener{
     public function onTeleport(EntityTeleportEvent $event) : void{
         $player = $event->getEntity();
         if($event->isCancelled() || !$player instanceof Player || $event->getFrom()->getWorld() === $event->getTo()->getWorld()){return;}
-        if(!isset($this->sessions[FactionManager::uuid($player)]) && !isset($this->enderMenus[FactionManager::uuid($player)])){return;}
+        if(!isset($this->sessions[FactionManager::uuid($player)]) && !isset($this->enderMenus[FactionManager::uuid($player)]) && !isset($this->catalogues[FactionManager::uuid($player)])){return;}
         $this->replace($player);
     }
     public function onChunk(PlayerPostChunkSendEvent $event) : void{
@@ -212,6 +245,7 @@ final class MenuManager implements Listener{
         }
     }
     public function shutdown() : void{
+        $this->closeCatalogues();
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
             $this->closeEnder($player);
             $session = $this->sessions[FactionManager::uuid($player)] ?? null;

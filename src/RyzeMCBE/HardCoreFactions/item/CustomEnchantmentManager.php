@@ -36,6 +36,7 @@ final class CustomEnchantmentManager implements Listener{
     /** @var \WeakMap<PlayerDeathEvent, bool> */
     private \WeakMap $resolvedDeaths;
 
+    public function applyConfiguration(array $settings) : void{$this->settings=$settings;}
     public function __construct(private HardCoreFactions $core){
         $core->saveResource("enchants.yml");
         $this->settings = (new Config($core->getDataFolder() . "enchants.yml", Config::YAML))->getAll();

@@ -23,6 +23,7 @@ final class CombatManager{
     private Closure $clock;
     private array $noticeAt = [];
 
+    public function applyConfiguration(array $settings) : void{$this->state->configure($settings["pvp-timer-seconds"],$settings["combat-tag-seconds"]);}
     public function __construct(private StateStore $storage, private FactionManager $factions,
         private ClaimManager $claims, private Server $server, private Messages $messages,
         int $pvpSeconds = 3600, int $tagSeconds = 25, ?Closure $clock = null){

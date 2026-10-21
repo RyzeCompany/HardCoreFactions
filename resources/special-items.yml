@@ -1,9 +1,31 @@
 # Lore por item: lista de lineas, admite colores &, lineas vacias y lore: [].
 # Campos: {name}, {uses} (cargas restantes), {cooldown}, {global_cooldown} (segundos).
 # uses: 0 indica consumible por unidad; no significa usos ilimitados.
-# Reiniciar para cargar cambios. Los items nuevos usan este lore; los existentes
+# /hcf reload carga los cambios. Los items nuevos usan este lore; los existentes
 # lo actualizan al usarse. Los almacenados conservan su texto hasta actualizarse.
 global-cooldown-seconds: 15
+# Catalogo de muestra, de 54 espacios. Los botones no conceden objetos.
+menu:
+  title: '&6&lAbilities'
+  border:
+    item: black_stained_glass_pane
+    name: ' '
+  info:
+    item: book
+    name: '&6&lPartner Items'
+    lore: ['&7Descubre las habilidades del servidor.', '&7Los objetos de este menu son de muestra.']
+  close:
+    item: barrier
+    name: '&cCerrar'
+npc:
+  hologram:
+    height: 2.3
+    line-spacing: 0.22
+    lines:
+      - '&6&lABILITIES'
+      - ''
+      - '&7Conoce nuestros partner items'
+      - '&eToca para abrir el catalogo'
 items:
   stormbreaker:
     item: stone_axe

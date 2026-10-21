@@ -23,6 +23,7 @@ final class ClaimManager{
     private array $maps = [];
     private ClientMarkers $markers;
 
+    public function applyConfiguration(array $settings) : void{$this->endWorld=$settings["end-world"]; $this->spreadWater=$settings["spread-water"];}
     public function __construct(private FactionManager $factions, private Server $server,
         private Messages $messages, private string $endWorld = "End", private bool $spreadWater = true){$this->markers = new ClientMarkers();}
 

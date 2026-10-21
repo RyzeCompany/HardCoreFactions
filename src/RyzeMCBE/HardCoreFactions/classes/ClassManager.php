@@ -32,9 +32,12 @@ final class ClassManager{
     private array $activationTick = [];
     private array $noticeAt = [];
 
-    public function __construct(private HardCoreFactions $core){
+    public function applyConfiguration(self $candidate) : void{
+        $this->settings=$candidate->settings; $this->rules=$candidate->rules; $this->itemNames=$candidate->itemNames;
+    }
+    public function __construct(private HardCoreFactions $core, ?array $settings = null){
         $core->saveResource("classes.yml");
-        $this->settings = (new Config($core->getDataFolder() . "classes.yml", Config::YAML))->getAll();
+        $this->settings = $settings ?? (new Config($core->getDataFolder() . "classes.yml", Config::YAML))->getAll();
         $this->rules = new ClassRules($this->settings["classes"] ?? []);
         foreach($this->rules->definitions() as $definition){
             foreach(array_merge($definition["armor"], array_keys($definition["abilities"] ?? []), array_keys($definition["held"] ?? [])) as $name){

@@ -24,6 +24,11 @@ final class HologramManager implements Listener{
     /** One particle per line AND per session: personalized text must never leak between players. */
     private array $views = [];
 
+    public function applyConfiguration(array $settings,array $hcf) : void{
+        $this->shutdown();$this->lines=[];
+        foreach($settings["welcome-hologram"] as $line){foreach(explode("\n",str_replace("\r\n","\n",$line)) as $text){$this->lines[]=$text;}}
+        $this->spacing=(float)$settings["welcome-hologram-line-spacing"]; $this->maxMembers=$hcf["maximum-faction-members"];
+    }
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $this->record = $storage->collection("holograms")["welcome"] ?? null;
         $core->saveResource("presentation.yml");

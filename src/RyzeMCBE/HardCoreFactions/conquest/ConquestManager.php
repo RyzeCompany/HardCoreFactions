@@ -21,6 +21,7 @@ final class ConquestManager{
     private array $rules;
     private ConquestState $state;
 
+    public function applyConfiguration(array $rules) : void{$this->rules=$rules;}
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $core->saveResource("conquest.yml");
         $this->rules = ConquestState::rules((new Config($core->getDataFolder() . "conquest.yml", Config::YAML))->getAll());

@@ -27,6 +27,7 @@ final class CrateManager{
     /** Particles keep their IDs for each crate and player session until quit. */
     private array $views = [];
     private array $settings;
+    public function applyConfiguration(array $settings) : void{$this->shutdown(); $this->settings=$settings;}
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $this->crates = $storage->collection("crates");
         $core->saveResource("crates.yml");

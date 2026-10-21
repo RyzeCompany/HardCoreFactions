@@ -1,10 +1,30 @@
-# HardCoreFactions — 0.1.0-beta.27
+# HardCoreFactions — 0.1.0-beta.28
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
 
+Beta.28 sustituye `/items` por `/abilities`: catálogo público de cofre doble con 54 espacios, borde configurable, las 22 abilities en el centro, información y cierre. El menú usa InvMenu incluido, es de muestra y descarta las transacciones. El nombre y lore de cada ability proceden de `special-items.yml`. La API nativa de RyzeMP registra los comandos, subcomandos, permisos y sugerencias; no hay un comando `/items` ni alias heredado.
+
+| Comando | Acceso y resultado |
+| --- | --- |
+| `/abilities` | Catálogo, permiso `hardcorefactions.abilities.use` predeterminado true. |
+| `/abilities giveall [jugador\|all] [cantidad]` | Administración; una cantidad de cada ability, al emisor si no se indica destino. `all` incluye a los conectados. |
+| `/abilities give <ability> <jugador> [cantidad]` | Administración; IDs del autocompletado, cantidad predeterminada 1. |
+| `/abilities npc spawn` | Crea un único NPC global en la posición/orientación del administrador, con su skin. |
+| `/abilities npc tp` o `/abilities npc teleport` | Mueve el mismo NPC y su holograma; no crea uno si falta. |
+| `/abilities npc despawn` | Elimina el NPC, sus líneas y su ubicación persistida. |
+| `/hcf reload` | Permiso `hardcorefactions.reload` predeterminado OP; valida y recarga los diez YML. |
+
+Las entregas y el NPC requieren `hardcorefactions.abilities.admin`, predeterminado OP. La cantidad es número de objetos (1–2304), sin cambiar sus cargas; se respetan tamaños de pila nativos y se entrega por el outbox SQL. Un destino con espacios se escribe entre comillas. Las entregas admiten consola; las acciones NPC requieren jugador.
+
+El NPC es un Human inmóvil y protegido, excluido del guardado de chunks. SQLite conserva una sola ubicación y skin. Se reconstruye al estar cargado su mundo y visible su chunk; no fuerza mundos sin visitantes. Tocar o golpear abre el catálogo, con comprobación de permiso, alcance y estado pendiente. El holograma usa líneas independientes con FloatingTextParticle, como `/holo` y crates: `npc.hologram.height`, `line-spacing` y `lines` en `special-items.yml`. La altura ancla la fila inferior respecto a los pies del NPC; las filas vacías conservan espacio. Cada sesión tiene sus propios actores, retirados directamente al perder el chunk, cambiar de mundo, mover/eliminar NPC, recargar o salir. No se reenvía texto sin cambios.
+
+`/hcf reload` lee y valida `hcf.yml`, `messages.yml`, `classes.yml`, `special-items.yml`, `presentation.yml`, `gameplay.yml`, `crates.yml`, `enchants.yml`, `conquest.yml` y `ranks.yml` antes de aplicar cambios. Un error de YAML, tipo, material, clase, DTR, reglas de Conquest o herencia de rangos rechaza toda la recarga. Conserva los managers, sesiones, facciones, saldos, inventarios, Combat Loggers, entregas, cooldowns y eventos activos. Las duraciones nuevas afectan a futuras activaciones; Conquest activo conserva las reglas con las que empezó. Se cierran catálogos abiertos o pendientes, se renuevan hologramas y metadatos de comandos. Las definiciones de `ranks.yml` actualizan esos rangos conservando asignaciones y permisos individuales; los rangos adicionales creados por comandos se mantienen. Las definiciones y datos de kits, crates, eventos y jugadores en SQLite siguen siendo autoridad: no se reabre ni sobrescribe la base desde archivos externos. No recarga código PHP ni reejecuta `onEnable`.
+
+Validación local de beta.28: 145 archivos PHP sin errores de sintaxis; 52 scripts y 1.247 comprobaciones sin fallos ni SKIP. Incluye el parser de comandos real, el contrato nativo de NPC no guardado en chunks, el InvMenu empaquetado y regresiones de entregas, visibilidad por sesión, movimiento/reinicio del NPC y recarga completa o rechazada. Los servidores, sesiones y red de los flujos se simulan; la revisión visual con Bedrock sigue pendiente.
+
 Beta.27 permite editar el lore de los 22 partner items en `special-items.yml`, dentro de `items.<id>.lore`. Cada entrada es una lista de textos: admite colores `&`, líneas vacías y `lore: []` para ocultar la descripción. Los campos `{name}`, `{uses}`, `{cooldown}` y `{global_cooldown}` muestran el nombre configurado, las cargas reales del objeto y los cooldowns configurados en segundos. Los temporizadores y las mecánicas conservan sus valores actuales.
 
-El lore se aplica antes de entregar `/items` y al gastar una unidad o carga. Una herramienta actualiza las cargas sin perder el resto de la descripción; separar una pila conserva las cargas y el texto de las unidades sin usar. Los YML anteriores heredan únicamente los lores predeterminados ausentes, sin reescribir el archivo ni restablecer ajustes de juego o ítems retirados. Para personalizar un archivo anterior, añadir `lore` al ítem deseado. Reiniciar para cargar los cambios; los objetos almacenados conservan su lore hasta regenerarse o actualizarse al usarse. `uses: 0` conserva el consumo por unidad, no significa uso ilimitado. Un lore inválido indica la ruta exacta de configuración al cargar.
+El lore se aplica antes de entregar `/abilities giveall` y al gastar una unidad o carga. Una herramienta actualiza las cargas sin perder el resto de la descripción; separar una pila conserva las cargas y el texto de las unidades sin usar. Los YML anteriores heredan únicamente los lores predeterminados ausentes, sin reescribir el archivo ni restablecer ajustes de juego o ítems retirados. Para personalizar un archivo anterior, añadir `lore` al ítem deseado. Usar `/hcf reload` para cargar los cambios; los objetos almacenados conservan su lore hasta regenerarse o actualizarse al usarse. `uses: 0` conserva el consumo por unidad, no significa uso ilimitado. Un lore inválido indica la ruta exacta de configuración al cargar.
 
 Validación local de beta.27: 136 archivos PHP sin errores de sintaxis; 48 scripts y 1.144 comprobaciones sin fallos ni SKIP. Las 68 comprobaciones nuevas cubren el flujo de entrega/uso y los lores sobre Item/NBT reales de RyzeMP. El arranque con clientes Bedrock sigue en la matriz final.
 
@@ -74,7 +94,7 @@ Esta versión integra los bloques de juego que faltaban en beta.6. **DeathBan es
 | Kits y recompensas | `/kit create|delete|edit`, `/gkit`, `/crate create|list|place|delete|edit|info|items`, `/key give`, `/reclaim [create|delete|list|get|info]`, `/holo tphere` |
 | Eventos | `/koth create|delete|start|stop|list`, `/sotw on <duracion>|off`, `/eotw on <duracion>|off`, `/keyall on <duracion>|off` |
 | Conquest | `/conquest create <arena>`, `setzone <arena> <red|blue|green|yellow>`, `start <arena>`, `stop`, `delete <arena>`, `list`, `status` |
-| Utilidades | `/spawn [jugador]`, `/tpa all`, `/players`, `/endplayers`, `/netherplayers`, `/near`, `/tl`, `/feed`, `/autofeed`, `/fix [all [jugador]]`, `/rename`, `/craft`, `/enderchest`/`ec`, `/brewer`, `/geffects`, `/clearentitys`, `/rb <jugador>`, `/items` |
+| Utilidades | `/spawn [jugador]`, `/tpa all`, `/players`, `/endplayers`, `/netherplayers`, `/near`, `/tl`, `/feed`, `/autofeed`, `/fix [all [jugador]]`, `/rename`, `/craft`, `/enderchest`/`ec`, `/brewer`, `/geffects`, `/clearentitys`, `/rb <jugador>`, `/abilities giveall` |
 | Rangos | `/rank`, `/listranks`, `/setrank`, `/addrank`, `/delrank`, `/setgperm`, `/unsetgperm`, `/setuperm`, `/unsetuperm` |
 
 Los permisos están declarados en `plugin.yml` y se revalidan al ejecutar las acciones y responder formularios. La administración de kits, crates, eventos e ítems exige OP. Roles de facción y rangos globales son sistemas distintos; no existen `/f officer` ni `/f leader`.
@@ -129,7 +149,7 @@ Archer marca diez segundos con **+2 de daño base**. Su mensaje es configurable;
 
 Perla: **15 s**. Manzana normal: **30 s**. Encantada: **3600 s**. Los efectos y la comida se aplican mediante el consumo nativo; el evento, animación y descuento de inventario siguen a cargo de RyzeMP.
 
-`/items` entrega las habilidades marcadas por NBT: StormBreaker, AntiTrapper, NinjaShear, EggPorts, Strength, SecondChance, RageMode, PocketBard, Melonite, Resistance, Cocaina, PotionCounter, Firework, PrePearl, TimeWarp, CrowBar, invisibilidad con armadura, Portable Bard, Guardian Angel, Hotbar Scrambler, Hunger Stealer y Debuff. Se aplican cooldown global/individual, cargas y protecciones. Consulta [PARITY.md](PARITY.md) para las correcciones sobre el ZIP.
+`/abilities giveall` entrega las habilidades marcadas por NBT: StormBreaker, AntiTrapper, NinjaShear, EggPorts, Strength, SecondChance, RageMode, PocketBard, Melonite, Resistance, Cocaina, PotionCounter, Firework, PrePearl, TimeWarp, CrowBar, invisibilidad con armadura, Portable Bard, Guardian Angel, Hotbar Scrambler, Hunger Stealer y Debuff. Se aplican cooldown global/individual, cargas y protecciones. Consulta [PARITY.md](PARITY.md) para las correcciones sobre el ZIP.
 
 Los encantamientos `speed`, `fire_resistance`, `invisibility`, `jump_boost` y `night_vision` se registran para `/enchant` nativo. Usan IDs 10001–10005 para evitar colisiones con encantamientos modernos de RyzeMP; requieren armadura equipada. No se importan IDs antiguos 37–41.
 

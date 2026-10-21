@@ -30,6 +30,7 @@ final class CommandRegistry{
     }
     public function suggestions(string $type, CommandSender $sender) : array{
         $values = match($type){
+            "online_all" => ["all", ...$this->core->getCommandNames("online")],
             "amount_all" => ["all"], "zone" => ["Spawn", "Nether_Spawn", ...$this->core->getCommandNames("faction"), ...$this->core->getCommandNames("zone")],
             "faction_player" => [...$this->core->getCommandNames("faction"), ...$this->core->getCommandNames("player")],
             "key_target" => ["all", ...$this->core->getCommandNames("player"), ...$this->core->getCommandNames("crate")],
@@ -41,7 +42,7 @@ final class CommandRegistry{
     public function tick() : void{
         if(!$this->core->isReady()){return;}
         $names = [];
-        foreach(["player", "faction", "zone", "kit", "crate", "rank", "koth", "conquest", "reclaim"] as $kind){$names[$kind] = $this->core->getCommandNames($kind);}
+        foreach(["player", "online", "ability", "faction", "zone", "kit", "crate", "rank", "koth", "conquest", "reclaim"] as $kind){$names[$kind] = $this->core->getCommandNames($kind);}
         $fingerprint = hash("sha256", json_encode($names, JSON_THROW_ON_ERROR));
         if($fingerprint !== $this->fingerprint){$this->fingerprint = $fingerprint; CommandMetadata::refresh($this->core->getServer());}
     }

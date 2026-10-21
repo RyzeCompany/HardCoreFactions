@@ -17,7 +17,13 @@ final class CommandCatalog{
         $player = $a("player", "player"); $faction = $a("faction", "faction"); $crate = $a("crate", "crate"); $kit = $a("kit", "kit"); $rank = $a("rank", "rank");
         $root = static fn(array $args = [], array $subs = [], bool $ingame = true, bool $op = false) : array => ["args" => $args, "subs" => $subs, "player" => $ingame, "op" => $op];
         $definitions = [];
-        foreach(["items", "money", "god", "logout", "gkit", "endplayers", "netherplayers", "near", "tl", "feed", "autofeed", "craft", "enderchest", "brewer", "geffects", "clearentitys"] as $name){$definitions[$name] = $root(op: in_array($name, ["items", "god", "geffects", "clearentitys"], true));}
+        foreach(["money", "god", "logout", "gkit", "endplayers", "netherplayers", "near", "tl", "feed", "autofeed", "craft", "enderchest", "brewer", "geffects", "clearentitys"] as $name){$definitions[$name] = $root(op: in_array($name, ["god", "geffects", "clearentitys"], true));}
+        $definitions["abilities"] = $root(subs: [
+            "giveall" => $s([$a("player", "online_all", true), $a("count", "key_amount", true)], permission: "hardcorefactions.abilities.admin", player: false),
+            "give" => $s([$a("ability", "ability"), $player, $a("count", "key_amount", true)], permission: "hardcorefactions.abilities.admin", player: false),
+            "npc" => $s([$a("action", "enum", false, ["spawn", "despawn", "tp", "teleport"])], permission: "hardcorefactions.abilities.admin")
+        ], ingame: false);
+        $definitions["hcf"] = $root(subs: ["reload" => $s(permission: "hardcorefactions.reload", player: false)], ingame: false);
         $definitions["players"] = $root(ingame: false);
         $definitions["listranks"] = $root(ingame: false);
         $definitions["spawn"] = $root([$a("player", "player", true)]);

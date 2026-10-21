@@ -12,6 +12,7 @@ final class CombatState{
     private array $sessions = [];
     private bool $dirty = false;
 
+    public function configure(int $pvpSeconds,int $tagSeconds) : void{$this->pvpSeconds=$pvpSeconds; $this->tagSeconds=$tagSeconds;}
     public function __construct(private array $records = [], private int $pvpSeconds = 3600, private int $tagSeconds = 25){
         if($pvpSeconds < 1 || $tagSeconds < 1){throw new InvalidArgumentException("Duraciones de combate invalidas.");}
         foreach($records as $record){

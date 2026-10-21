@@ -31,6 +31,7 @@ final class LoggerManager{
     private array $joined = [];
     private bool $stopping = false;
 
+    public function applyConfiguration(array $settings) : void{$this->logoutSeconds=$settings["logout-seconds"];}
     public function __construct(private StateStore $storage, private FactionManager $factions,
         private CombatManager $combat, private ClaimManager $claims, private Server $server,
         private Messages $messages, private int $logoutSeconds = 30, private ?StatsManager $stats = null){

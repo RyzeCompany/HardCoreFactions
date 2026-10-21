@@ -114,6 +114,7 @@ namespace pocketmine\item{
         public function __clone(){$this->tag=clone $this->tag;}
         public int $count = 1;
         public function getCount() : int{return $this->count;}
+        public function getMaxStackSize() : int{return 64;}
         public function setCount(int $count) : self{$this->count=$count; return $this;}
         public function pop() : self{$copy=clone $this; $copy->count=1; --$this->count; return $copy;}
         public function isNull() : bool{return $this->kind === "air" || $this->count <= 0;}
@@ -139,6 +140,12 @@ namespace pocketmine\item{
         public function getLore() : array{return $this->lore;}
         public function getNamedTag() : TestTag{return $this->tag;}
         public function setNamedTag(TestTag $tag) : self{$this->tag = $tag; return $this;}
+    }
+    if(!class_exists(StringToItemParser::class, false)){
+        class StringToItemParser{
+            public static function getInstance() : self{return new self();}
+            public function parse(string $name) : ?Item{return $name === 'invalid_item' ? null : new Item($name);}
+        }
     }
     class VanillaItems{
         public static function __callStatic(string $method, array $args) : Item{

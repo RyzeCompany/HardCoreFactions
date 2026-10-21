@@ -55,8 +55,8 @@ final class SpecialItemManager implements Listener{
     private array $invisible = [];
     private array $bards = [];
     private \WeakMap $eggs;
-    public function __construct(private HardCoreFactions $core){
-        $core->saveResource("special-items.yml"); $this->settings = (new Config($core->getDataFolder() . "special-items.yml", Config::YAML))->getAll();
+    public function __construct(private HardCoreFactions $core, ?array $settings = null){
+        $core->saveResource("special-items.yml"); $this->settings = $settings ?? (new Config($core->getDataFolder() . "special-items.yml", Config::YAML))->getAll();
         $stream = $core->getResource("special-items.yml");
         if($stream === null){throw new \RuntimeException("Falta special-items.yml en el nucleo.");}
         try{$defaults = yaml_parse(stream_get_contents($stream));}finally{fclose($stream);}
@@ -70,6 +70,21 @@ final class SpecialItemManager implements Listener{
         }unset($data);
         $this->eggs = new \WeakMap();
     }
+    public function names() : array{return array_keys($this->settings["items"]);}
+    public function settings() : array{return $this->settings;}
+    public function applyConfiguration(self $candidate) : void{$this->settings = $candidate->settings;}
+    public function create(string $id, int $count = 1) : array{
+        $id = strtolower($id); $data = $this->settings["items"][$id] ?? null;
+        if($data === null){throw new DomainException("abilities_unknown");}
+        if($count < 1 || $count > 2304){throw new DomainException("abilities_count");}
+        $item = StringToItemParser::getInstance()->parse($data["item"]);
+        if($item === null || $item->isNull()){throw new DomainException("Item especial invalido: " . $id);}
+        $item->setCustomName(str_replace("&", "§", $data["name"]));
+        $item->getNamedTag()->setString("HCF_Special", $id)->setInt("HCF_Uses", (int) $data["uses"]);
+        $this->applyLore($item, $id); $result = [];
+        while($count > 0){$take = min($count, $item->getMaxStackSize()); $result[] = (clone $item)->setCount($take); $count -= $take;}
+        return $result;
+    }
     private function id(Item $item) : string{return $item->getNamedTag()->getString("HCF_Special", "");}
     private function applyLore(Item $item, string $id) : void{
         $data = $this->settings["items"][$id];
@@ -81,14 +96,7 @@ final class SpecialItemManager implements Listener{
     public function execute(CommandSender $sender) : bool{
         if(!$sender instanceof Player || !$this->core->getServer()->isOp($sender->getName())){$sender->sendMessage("§cYou have not permissions to use this command"); return true;}
         $items = [];
-        foreach($this->settings["items"] as $id => $data){
-            $item = StringToItemParser::getInstance()->parse($data["item"]);
-            if($item === null || $item->isNull()){throw new \RuntimeException("Item especial invalido: " . $id);}
-            $item->setCustomName(str_replace("&", "§", $data["name"]));
-            $item->getNamedTag()->setString("HCF_Special", (string) $id)->setInt("HCF_Uses", (int) $data["uses"]);
-            $this->applyLore($item, (string) $id);
-            $items[] = $item;
-        }
+        foreach($this->names() as $id){array_push($items, ...$this->create($id));}
         $this->core->getDeliveryManager()->queue(FactionManager::uuid($sender), $items); return true;
     }
     private function ready(Player $player, string $id, bool $global = true) : bool{
