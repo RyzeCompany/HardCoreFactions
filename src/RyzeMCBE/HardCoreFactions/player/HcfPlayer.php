@@ -54,7 +54,7 @@ class HcfPlayer extends Player{
         $saved = $this->getServer()->getOfflinePlayerData($this->getName());
         if($saved === null){throw new \RuntimeException("No se pudo confirmar el guardado nativo de " . $this->getName());}
         foreach(["HardCoreFactionsSaveReceipt", "HardCoreFactionsLoggerDeath", "HardCoreFactionsDeliveries", "HardCoreFactionsDeliveryEvidence", "HardCoreFactionsEotw", "HardCoreFactionsStaff",
-            "Inventory", "OffHandItem", "EnderChestInventory", "XpLevel", "XpP", "XpTotal", "Health", "playerGameType"] as $name){
+            "Inventory", "OffHandItem", "EnderChestInventory", "ActiveEffects", "Pos", "Rotation", "Level", "XpLevel", "XpP", "XpTotal", "Health", "playerGameType"] as $name){
             $wanted = $expected->getTag($name); $actual = $saved->getTag($name);
             if($wanted === null ? $actual !== null : ($actual === null || !$wanted->equals($actual))){
                 throw new \RuntimeException("Guardado nativo no confirmado para " . $this->getName() . " (" . $name . ")");

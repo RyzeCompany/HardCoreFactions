@@ -112,7 +112,7 @@ commandCheck(count($branches)===4&&count($branches['spawn'])===2,"metadatos nati
 commandCheck(in_array('wave',$branches['setemote'][2]->enum->getValues(),true)&&!in_array('flame',$branches['setemote'][2]->enum->getValues(),true)&&$branches['setemote'][2]->isOptional,"setemote sugiere solamente emotes y permite consultar sin valor");
 commandCheck(in_array('flame',$branches['setparticle'][2]->enum->getValues(),true)&&!in_array('wave',$branches['setparticle'][2]->enum->getValues(),true)&&$branches['list'][2]->enum->getValues()===['emotes','particles'],"setparticle y list tienen sugerencias propias en Bedrock");
 $b->messages=[];$map->dispatch($b,"abilities npc list");commandCheck(!str_contains(implode('\n',$b->messages),'wave'),"ruta nativa bloquea list a jugadores sin permiso administrativo");
-$map->dispatch($a,"hcf reload");$sql->drain();commandCheck(str_contains(end($a->messages),"11 archivos"),"hcf reload se ejecuta por subcomando nativo");
+$map->dispatch($a,"hcf reload");$sql->drain();commandCheck(str_contains(end($a->messages),"12 archivos"),"hcf reload se ejecuta por subcomando nativo");
 $map=$server->getCommandMap();$registry=(new ReflectionProperty($core,"commandRegistry"))->getValue($core);
 // Grammar coverage for every subcommand: valid representative tokens parse without executing gameplay.
 $sample=static fn(array $arg) : string=>match($arg["type"]){"enum"=>$arg["values"][0],"duration"=>"1m","integer","amount","amount_all","balance","key_amount","key_value"=>"1","number"=>"1.5","player"=>"Bob","faction","faction_player"=>"Alpha","key_target"=>"Silver",default=>"Sample"};

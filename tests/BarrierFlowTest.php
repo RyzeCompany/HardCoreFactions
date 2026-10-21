@@ -26,6 +26,7 @@ $s=$core->getFactionManager()->state();$s->observe('bob','Bob');$s->create('bob'
 $manager=(new ReflectionProperty($core,'barrierManager'))->getValue($core);$markers=$core->getClaimManager()->markers();$layers=fn()=>(new ReflectionProperty($markers,'layers'))->getValue($markers)['alice']??[];
 $manager->tick();barrierCheck(isset($layers()['barrier:pvp'])&&count($layers()['barrier:pvp']['positions'])>0,'PvP timer muestra barrera en entrada actualmente restringida');
 barrierCheck($world->blocks===[],'barreras visuales nunca cambian bloques del mundo');
+$p->z=506;$beforeRestore=count($world->restored);$manager->tick();barrierCheck(count($world->restored)-$beforeRestore===5,'desplazar barrera solo restaura las cinco celdas que salen de la vista');
 $count=count($p->getNetworkSession()->sent);$manager->tick();barrierCheck(count($p->getNetworkSession()->sent)===$count,'refresco sin cambios no reenvia la misma barrera');
 $markers->resendChunk($p,31,31);barrierCheck(count($p->getNetworkSession()->sent)>$count,'reenvio de chunk restaura tambien la barrera virtual');
 $core->getCombatManager()->state()->enablePvp('alice',time());$manager->tick();barrierCheck(!isset($layers()['barrier:pvp'])&&count($world->restored)>0,'terminar PvP timer restaura los bloques reales');
