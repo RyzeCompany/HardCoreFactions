@@ -48,6 +48,8 @@ final class AbilityManager implements Listener{
             if(!is_int($interval) || $interval<$min || $interval>$max){throw new DomainException('special-items.yml: npc.effects.'.$kind.'.interval-ticks debe estar entre '.$min.' y '.$max.'.');}
             $effects[$kind]=['interval-ticks'=>$interval];
         }
+        $effects['particle'] = \RyzeMCBE\HardCoreFactions\npc\NpcParticleDesign::prepareSettings(
+            array_replace($config['npc']['effects']['particle'] ?? [], $effects['particle']));
         return ['menu'=>$menu,'hologram'=>$npc,'effects'=>$effects];
     }
     public function configure(array $settings) : void{

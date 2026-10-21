@@ -79,6 +79,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 if($abilityNpc->canSaveWithChunk()){throw new \RuntimeException('Ability NPC can be saved with chunks');}
                 $abilityNpc->emote(\RyzeMCBE\HardCoreFactions\ability\NpcEffectRegistry::emoteId('wave'));
                 foreach(array_slice(\RyzeMCBE\HardCoreFactions\ability\NpcEffectRegistry::particles(),1) as $design){
+                    \RyzeMCBE\HardCoreFactions\ability\NpcParticleDesign::particle($design,$server->getTick());
                     \RyzeMCBE\HardCoreFactions\ability\NpcParticleDesign::render($abilityNpc,$design,$server->getTick(),[]);
                 }
                 $abilityHologram=$holograms->attachTo('smoke:abilities',$abilityNpc,['Abilities']);
@@ -86,7 +87,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 if($abilityHologram->getPosition()?->x!==$abilityNpc->getPosition()->x){throw new \RuntimeException('Ability NPC hologram did not follow teleport');}
                 $abilityNpc->close();$holograms->syncVisibility();
                 if(!$abilityHologram->isRemoved()){throw new \RuntimeException('Ability NPC hologram was not removed');}
-                $this->getLogger()->info('HCF_NPC_EFFECTS_OK emotes=18 particles=6');
+                $this->getLogger()->info('HCF_NPC_EFFECTS_OK emotes=18 particles=26');
                 $topSkin=new \pocketmine\entity\Skin('hcf-top-smoke',str_repeat("\x80",8192));
                 $topNpc=new \RyzeMCBE\HardCoreFactions\leaderboard\TopNpc(
                     \pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world),$topSkin,

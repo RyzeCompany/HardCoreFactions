@@ -62,7 +62,7 @@ topEffectCheck(count($world->effects)===11&&count($npc->emotes)===1&&count($bala
 $server->tick=259;$api->tickEffects();topEffectCheck(count($npc->emotes)===1&&count($balance->emotes)===1,'ningun top repite emote antes de su intervalo');
 $server->tick=260;$api->tickEffects();topEffectCheck(count($npc->emotes)===2&&count($balance->emotes)===2,'ambos tops repiten su propio emote al vencer 160 ticks');
 $before=$store->collection('top-npcs');$writes=$sql->writes;
-foreach([['setemote','kills','invalid'],['setparticle','balance','smoke'],['setemote','invalid','wave'],['setparticle','kills','heart','extra'],['list','invalid']] as $args){$m->execute($admin,'tops',$args);}
+foreach([['setemote','kills','invalid'],['setparticle','balance','invalid_particle'],['setemote','invalid','wave'],['setparticle','kills','heart','extra'],['list','invalid']] as $args){$m->execute($admin,'tops',$args);}
 topEffectCheck($store->collection('top-npcs')===$before&&$sql->writes===$writes,'categorias, efectos y argumentos invalidos no escriben SQL');
 $admin->messages=[];$m->execute($admin,'tops',['setemote','kills']);$listed=implode('\n',$admin->messages);
 topEffectCheck(str_contains($listed,'kills: §awave')&&str_contains($listed,'balance: §abreakdance')&&$sql->writes===$writes,'consulta sin valor muestra cada seleccion confirmada');

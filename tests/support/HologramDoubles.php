@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 // Models RyzeMP's chunk recipient filter and stable particle actor IDs.
 // Tracks delivered actors, not Bedrock's visual rendering or protocol translation.
+namespace pocketmine\color{
+    if(!class_exists(Color::class, false)){
+        class Color{
+            private function __construct(private int $code){}
+            public static function fromARGB(int $code) : self{return new self($code);}
+            public function toARGB() : int{return $this->code;}
+        }
+    }
+}
 namespace pocketmine\world\particle{
     interface Particle{public function encode(\pocketmine\math\Vector3 $position) : array;}
     class EffectParticle implements Particle{public function encode(\pocketmine\math\Vector3 $position) : array{return [];}}
@@ -13,6 +22,22 @@ namespace pocketmine\world\particle{
     class EnchantmentTableParticle extends EffectParticle{}
     class CriticalParticle extends EffectParticle{}
     class HappyVillagerParticle extends EffectParticle{}
+    class SmokeParticle extends EffectParticle{}
+    class RedstoneParticle extends EffectParticle{}
+    class DustParticle extends EffectParticle{public function __construct(public \pocketmine\color\Color $color){}}
+    class EnchantParticle extends DustParticle{}
+    class InstantEnchantParticle extends DustParticle{}
+    class SnowballPoofParticle extends EffectParticle{}
+    class WaterDripParticle extends EffectParticle{}
+    class LavaDripParticle extends EffectParticle{}
+    class LavaParticle extends EffectParticle{}
+    class AngryVillagerParticle extends EffectParticle{}
+    class SporeParticle extends EffectParticle{}
+    class InkParticle extends EffectParticle{}
+    class EntityFlameParticle extends EffectParticle{}
+    class PortalParticle extends EffectParticle{}
+    class BlockBreakParticle extends EffectParticle{public function __construct(public object $block){}}
+    class ItemBreakParticle extends EffectParticle{public function __construct(public \pocketmine\item\Item $item){}}
     class FloatingTextParticle implements Particle{
         private bool $invisible = false;
         private static int $nextId = 1;

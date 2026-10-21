@@ -26,6 +26,14 @@ npc:
       interval-ticks: 160 # 8 segundos; entero entre 20 y 72000.
     particle:
       interval-ticks: 4 # 0.2 segundos; entero entre 2 y 1200.
+      # RGB: tres enteros entre 0 y 255. /hcf reload aplica los cambios.
+      colors:
+        dust: [170, 0, 255]
+        spell: [85, 170, 255]
+        instant_spell: [255, 85, 170]
+      # Solo efectos visuales: no rompen bloques ni consumen objetos.
+      block-break: gold_block
+      item-break: diamond
   hologram:
     height: 2.3
     line-spacing: 0.22

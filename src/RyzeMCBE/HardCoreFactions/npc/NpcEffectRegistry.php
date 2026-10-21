@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\npc;
 
-/** Named Bedrock emotes and the six particle designs used by LobbyCore. */
+/** Shared names used by NPC commands, persistence and completion. */
 final class NpcEffectRegistry{
     public const NONE = 'none';
     private const EMOTES = [
@@ -25,7 +25,13 @@ final class NpcEffectRegistry{
         'giddy' => '738497ce-539f-4e06-9a03-dc528506a468',
         'hooray' => 'c4b5b251-24d3-43eb-9c05-46be246aeefb'
     ];
-    private const PARTICLES = ['flame', 'heart', 'portal', 'enchant', 'critical', 'villager'];
+    private const PARTICLES = [
+        'flame', 'heart', 'portal', 'enchant', 'critical', 'villager',
+        'smoke', 'redstone', 'dust', 'spell', 'instant_spell', 'snowball',
+        'water_drip', 'lava_drip', 'lava', 'angry_villager', 'spore', 'ink',
+        'entity_flame', 'block_break', 'item_break', 'portal_native',
+        'dust_purple', 'dust_blue', 'dust_red', 'rainbow'
+    ];
 
     private function __construct(){}
     public static function normalize(string $name) : string{return strtolower(trim($name));}

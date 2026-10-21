@@ -48,6 +48,7 @@ $effectOptions=[];
 foreach($topOverloads as $overload){$p=$overload->getParameters();$action=($p[0]??null)?->enum?->getValues()??[];if(count($action)===1&&in_array($action[0],['setemote','setparticle','list'],true)){$effectOptions[$action[0]]=$p;}}
 commandCheck(($effectOptions['setemote'][1]->enum?->getValues()??[])===['kills','kdr','ftop','balance']&&in_array('wave',$effectOptions['setemote'][2]->enum?->getValues()??[],true),'tops setemote sugiere categoria y catalogo comun de emotes');
 commandCheck(in_array('heart',$effectOptions['setparticle'][2]->enum?->getValues()??[],true)&&!in_array('wave',$effectOptions['setparticle'][2]->enum?->getValues()??[],true),'tops setparticle utiliza solo el catalogo de particulas');
+commandCheck(($effectOptions['setparticle'][2]->enum?->getValues()??[])===\RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::particles()&&count($effectOptions['setparticle'][2]->enum->getValues())===27,'tops autocompleta los 26 efectos nuevos y anteriores junto con none');
 commandCheck(($effectOptions['list'][1]->enum?->getValues()??[])===['emotes','particles'],'tops list autocompleta ambas categorias de efectos');
 $a->messages=[];$map->dispatch($a,'tops list emotes');
 commandCheck(str_contains(implode('\n',$a->messages),'wave')&&!str_contains(implode('\n',$a->messages),'flame'),'ruta nativa de tops list conserva filtro de categoria');
@@ -122,6 +123,7 @@ foreach($map->getCommand('abilities')->getNetworkOverloads($a) as $overload){
 commandCheck(count($branches)===4&&count($branches['spawn'])===2,"metadatos nativos separan acciones de ubicacion y acciones con valor");
 commandCheck(in_array('wave',$branches['setemote'][2]->enum->getValues(),true)&&!in_array('flame',$branches['setemote'][2]->enum->getValues(),true)&&$branches['setemote'][2]->isOptional,"setemote sugiere solamente emotes y permite consultar sin valor");
 commandCheck(in_array('flame',$branches['setparticle'][2]->enum->getValues(),true)&&!in_array('wave',$branches['setparticle'][2]->enum->getValues(),true)&&$branches['list'][2]->enum->getValues()===['emotes','particles'],"setparticle y list tienen sugerencias propias en Bedrock");
+commandCheck($branches['setparticle'][2]->enum->getValues()===\RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::particles(),'abilities y tops comparten las 27 sugerencias de particulas, incluido none');
 $b->messages=[];$map->dispatch($b,"abilities npc list");commandCheck(!str_contains(implode('\n',$b->messages),'wave'),"ruta nativa bloquea list a jugadores sin permiso administrativo");
 $map->dispatch($a,"hcf reload");$sql->drain();commandCheck(str_contains(end($a->messages),"12 archivos"),"hcf reload se ejecuta por subcomando nativo");
 $map=$server->getCommandMap();$registry=(new ReflectionProperty($core,"commandRegistry"))->getValue($core);

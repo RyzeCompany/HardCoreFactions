@@ -21,6 +21,9 @@ final class NpcService{
     /** @var array<string, Hologram> */
     private array $attached = [];
     private array $intervals = ['emote' => 160, 'particle' => 4];
+    private array $particleSettings = [];
+    /** @var array<string, \pocketmine\world\particle\Particle> */
+    private array $particles = [];
     private bool $closed = false;
 
     public function __construct(private Server $server, private HologramService $holograms, private Closure $active){}
@@ -73,7 +76,10 @@ final class NpcService{
             $value = $settings[$kind]['interval-ticks'] ?? null;
             if(!is_int($value) || $value < $min || $value > $max){throw new InvalidArgumentException('Invalid NPC '.$kind.' interval.');}
         }
+        $particleSettings = NpcParticleDesign::prepareSettings($settings['particle']);
         $this->intervals = ['emote' => $settings['emote']['interval-ticks'], 'particle' => $settings['particle']['interval-ticks']];
+        $this->particleSettings = $particleSettings;
+        $this->particles = [];
         $now = $this->server->getTick();
         foreach($this->effects as &$state){$state['nextEmote'] = $now + $this->intervals['emote']; $state['nextParticle'] = $now;}
         unset($state);
@@ -95,7 +101,11 @@ final class NpcService{
             $emote = NpcEffectRegistry::emoteId($state['emote']);
             if($emote !== null && $now >= $state['nextEmote']){$npc->emote($emote); $state['nextEmote'] = $now + $this->intervals['emote'];}
             if($state['particle'] !== NpcEffectRegistry::NONE && $now >= $state['nextParticle']){
-                NpcParticleDesign::render($npc, $state['particle'], $now, $viewers);
+                $name = $state['particle'];
+                // Native particles are reusable. Only rainbow changes color per frame.
+                $particle = $name === 'rainbow' ? NpcParticleDesign::particle($name, $now) :
+                    ($this->particles[$name] ??= NpcParticleDesign::particle($name, $now, $this->particleSettings));
+                NpcParticleDesign::render($npc, $name, $now, $viewers, $particle);
                 $state['nextParticle'] = $now + $this->intervals['particle'];
             }
             unset($state);

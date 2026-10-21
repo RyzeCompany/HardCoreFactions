@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace pocketmine\item{
     final class StringToItemParser{
         public static function getInstance() : self{return new self();}
-        public function parse(string $name) : ?Item{return new Item($name);}
+        public function parse(string $name) : ?Item{return $name === 'gold_block' ? new ItemBlock($name) : new Item($name);}
     }
 }
 namespace{

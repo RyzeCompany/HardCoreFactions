@@ -22,7 +22,7 @@ function effectCleanup(array $env):void{
     foreach(glob($folder.'/*') as $file){unlink($file);}rmdir($folder);
 }
 $env=effectSetup();[$core,$sql,$store,$server,$world,$admin,$other]=$env;$m=$core->getAbilityManager();
-effectCheck(count(Effects::emotes())===19&&count(Effects::particles())===7,'catalogo incluye 18 emotes, seis disenos y none');
+effectCheck(count(Effects::emotes())===19&&count(Effects::particles())===27,'catalogo incluye 18 emotes, 26 disenos y none');
 $m->execute($other,['npc','list']);effectCheck(!str_contains(implode('\n',$other->messages),'wave'),'list requiere permiso administrativo');
 $m->execute($admin,['npc','list']);$listed=implode('\n',$admin->messages);
 effectCheck(str_contains($listed,'wave')&&str_contains($listed,'hooray')&&str_contains($listed,'villager')&&str_contains($listed,'Sin crear'),'list funciona sin NPC y muestra ambas categorias');
@@ -45,11 +45,15 @@ effectCheck(count($world->effects)===6,'flame genera seis puntos y coexiste con 
 $server->tick=263;$m->tickEffects();effectCheck(count($world->effects)===6,'particula respeta intervalo de cuatro ticks');
 $server->tick=264;$m->tickEffects();effectCheck(count($world->effects)===12,'particula vuelve a emitirse al vencer el intervalo');
 $before=effectField($m,'record');$writes=$sql->writes;
-$m->execute($admin,['npc','setemote','invalid']);$m->execute($admin,['npc','setparticle','smoke']);$m->execute($admin,['npc','tp','flame']);$m->execute($admin,['npc','list','invalid']);
+$m->execute($admin,['npc','setemote','invalid']);$m->execute($admin,['npc','setparticle','invalid_particle']);$m->execute($admin,['npc','tp','flame']);$m->execute($admin,['npc','list','invalid']);
 effectCheck(effectField($m,'record')===$before&&$sql->writes===$writes,'valores y combinaciones invalidos no modifican datos ni posicion');
 $admin->messages=[];$m->execute($admin,['npc','setemote']);
 effectCheck(str_contains(implode('\n',$admin->messages),'Seleccionado: §awave')&&$sql->writes===$writes,'setemote sin valor muestra catalogo y seleccion sin escribir');
-foreach(['flame'=>6,'heart'=>5,'portal'=>8,'enchant'=>6,'critical'=>8,'villager'=>6] as $name=>$count){
+foreach(['smoke'=>6,'redstone'=>8,'dust'=>6,'spell'=>6,'instant_spell'=>6,'snowball'=>8,
+    'water_drip'=>6,'lava_drip'=>6,'lava'=>8,'angry_villager'=>6,'spore'=>6,'ink'=>8,
+    'entity_flame'=>6,'block_break'=>4,'item_break'=>4,'portal_native'=>8,
+    'dust_purple'=>6,'dust_blue'=>6,'dust_red'=>6,'rainbow'=>6,
+    'flame'=>6,'heart'=>5,'portal'=>8,'enchant'=>6,'critical'=>8,'villager'=>6] as $name=>$count){
     $world->effects=[];$m->execute($admin,['npc','setparticle',$name]);$sql->drain();
     effectCheck(count($world->effects)===$count&&count(array_filter($world->effects,static fn($e)=>count($e['players'])===2))===$count,'diseno '.$name.' usa sus puntos y solo espectadores del NPC');
 }

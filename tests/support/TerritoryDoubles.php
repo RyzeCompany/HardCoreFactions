@@ -160,10 +160,16 @@ namespace pocketmine\item{
         public function getNamedTag() : TestTag{return $this->tag;}
         public function setNamedTag(TestTag $tag) : self{$this->tag = $tag; return $this;}
     }
+    class ItemBlock extends Item{
+        public function getBlock() : object{return (object)['kind' => $this->kind];}
+    }
     if(!class_exists(StringToItemParser::class, false)){
         class StringToItemParser{
             public static function getInstance() : self{return new self();}
-            public function parse(string $name) : ?Item{return $name === 'invalid_item' ? null : new Item($name);}
+            public function parse(string $name) : ?Item{
+                if($name === 'invalid_item'){return null;}
+                return in_array($name, ['gold_block', 'diamond_block', 'emerald_block', 'stone'], true) ? new ItemBlock($name) : new Item($name);
+            }
         }
     }
     class VanillaItems{

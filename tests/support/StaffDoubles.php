@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace pocketmine\color{class Color{public function __construct(private int $code){}public static function fromARGB(int $code):self{return new self($code);}public function toARGB():int{return $this->code;}}}
+namespace pocketmine\color{if(!class_exists(Color::class,false)){class Color{public function __construct(private int $code){}public static function fromARGB(int $code):self{return new self($code);}public function toARGB():int{return $this->code;}}}}
 namespace pocketmine\data\bedrock{
     class EffectIdMap{
         private static array $effects=[];
