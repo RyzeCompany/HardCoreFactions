@@ -44,4 +44,8 @@ $c2->getStaffManager()->leave($p2);$restored=$p2->saveNBT();staffCheck($p2->staf
 $p2->getInventory()->setItem(12,new Item('after_restore'));$restored=$p2->saveNBT();$sv2->players=[];$st2->close();
 [$c3,$q3,$st3,$sv3,$w3]=flowCore($db,$folder);$st3->replace('staff-sessions',$durable);$st3->flush();$q3->drain();$m3=new \RyzeMCBE\HardCoreFactions\staff\StaffManager($c3,$st3);$p3=reloadStaffPlayer($w3,$restored);$sv3->players=['Alice'=>$p3];$m3->join($p3);$q3->drain();
 staffCheck($p3->getInventory()->getItem(12)->kind==='after_restore'&&$p3->staffReceipt()===null&&$st3->collection('staff-sessions')===[],'recibo restored evita una segunda restauracion tras caer entre los dos guardados');
+$orphan=new StaffPlayer('Orphan',$w3);$orphan->setStaffReceipt(['token'=>'missing-snapshot','phase'=>'active']);$c3->getLoggerManager()->joined($orphan);$m3->join($orphan);
+// Use the same manager in the core guard, as in production.
+(new ReflectionProperty($c3,'staffManager'))->setValue($c3,$m3);$c3->getLoggerManager()->quit($orphan);
+staffCheck(!$orphan->isConnected()&&$st3->collection('loggers')===[],'recibo sin copia SQL rechaza ingreso sin crear loot de herramientas staff');
 staffCheck($q3->waitCalls===0,'staff mode no bloquea esperando SQLite durante el juego');$sv3->players=[];$st3->close();unlink($db);foreach(glob($folder.'/*') as $f){unlink($f);}rmdir($folder);

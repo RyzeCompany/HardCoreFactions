@@ -37,10 +37,10 @@ final class StaffManager{
         if($this->active($p)){$this->leave($p,auto:true);return;}
         $receipt=$p->staffReceipt();
         if($receipt!==null){
+            $this->busy[$this->id($p)]=$receipt['token'];
             if(($receipt['phase']??'')!=='restored'){ $p->kick('§cFalta la copia de recuperacion staff. Contacta con administracion.');return;}
             // A previous connection may have staged deletion without COMMIT yet.
             // Keep the restored receipt until that revision is durable.
-            $this->busy[$this->id($p)]=$receipt['token'];
             $this->store->afterCommit(fn()=>$this->finishRestore($p,$receipt['token'],true));return;
         }
         if(($this->settings['auto-staff-on-join']??false)&&$p->hasPermission('hardcorefactions.staff')){$this->enter($p);}
