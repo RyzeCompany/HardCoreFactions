@@ -44,6 +44,17 @@ commandCheck($store->collection('top-npcs')===[]&&str_contains(implode('\n',$b->
 $topOverloads=$map->getCommand('tops')->getNetworkOverloads($a);$spawnTypes=[];
 foreach($topOverloads as $overload){$parameters=$overload->getParameters();if((($parameters[0]??null)?->enum?->getValues()??[])===['spawn']){$spawnTypes=$parameters[1]->enum->getValues();}}
 commandCheck($spawnTypes===['kills','kdr','ftop','balance'],'tops spawn autocompleta exactamente las cuatro categorias acordadas');
+$effectOptions=[];
+foreach($topOverloads as $overload){$p=$overload->getParameters();$action=($p[0]??null)?->enum?->getValues()??[];if(count($action)===1&&in_array($action[0],['setemote','setparticle','list'],true)){$effectOptions[$action[0]]=$p;}}
+commandCheck(($effectOptions['setemote'][1]->enum?->getValues()??[])===['kills','kdr','ftop','balance']&&in_array('wave',$effectOptions['setemote'][2]->enum?->getValues()??[],true),'tops setemote sugiere categoria y catalogo comun de emotes');
+commandCheck(in_array('heart',$effectOptions['setparticle'][2]->enum?->getValues()??[],true)&&!in_array('wave',$effectOptions['setparticle'][2]->enum?->getValues()??[],true),'tops setparticle utiliza solo el catalogo de particulas');
+commandCheck(($effectOptions['list'][1]->enum?->getValues()??[])===['emotes','particles'],'tops list autocompleta ambas categorias de efectos');
+$a->messages=[];$map->dispatch($a,'tops list emotes');
+commandCheck(str_contains(implode('\n',$a->messages),'wave')&&!str_contains(implode('\n',$a->messages),'flame'),'ruta nativa de tops list conserva filtro de categoria');
+$a->messages=[];$map->dispatch($a,'tops setemote kills wave');
+commandCheck(str_contains(implode('\n',$a->messages),'No existe')&&$store->collection('top-npcs')===[],'ruta nativa selecciona top por tipo sin crear uno ausente');
+$b->messages=[];$map->dispatch($b,'tops setparticle balance heart');
+commandCheck($store->collection('top-npcs')===[]&&str_contains(implode('\n',$b->messages),'permissions'),'edicion de efectos mantiene restriccion OP en parser nativo');
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
 commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===57,"los 57 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
@@ -122,3 +133,4 @@ $registry->shutdown();commandCheck($map->getCommand("f")===null&&$map->getComman
 commandCheck($sql->waitCalls===0,"registro, sugerencias y comandos no esperan SQL");
 $server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
 echo "Comandos HCF verificados con el framework nativo de RyzeMP y SQLite real; servidor/protocolo simulados.".PHP_EOL;
+

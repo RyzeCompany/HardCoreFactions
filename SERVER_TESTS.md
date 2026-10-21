@@ -201,3 +201,15 @@ La bateria automatizada cubre SQLite real con confirmaciones diferidas, reinicio
 9. `/shop edit` y `/sell edit`: añadir con item en mano, ajustar precio/cantidad, guardar, eliminar y paginar. Dos administradores con el mismo catalogo: la segunda version antigua debe rechazarse. Revocar permiso con editor abierto impide guardar. No se pueden extraer iconos.
 10. Compras/ventas: spam de clics, inventario lleno, saldo insuficiente, NBT distinto, reconexion y fallo de guardado. Sin duplicados ni cobros dobles; exito solo tras confirmacion. Un item con nombre especial no se consume como material ordinario.
 11. Barreras: CombatTag en spawn, PvP timer en claim no raidable, expiracion/desactivacion, claim creado alrededor, limite del mundo, mapa/seleccion activos, cambio de mundo y chunks reenviados. Comparar cliente y mapa con otro jugador; los bloques del servidor no cambian. Probar protocolos Bedrock soportados por RyzeMP y limpieza al descargar mundos/salir/apagar.
+
+
+
+# Comprobaciones de beta.39: NPC compartidos y tops unicos
+
+1. Conservar SQLite y configuracion. Crear los cuatro tipos con `/tops spawn <tipo>`. Repetir cada spawn despues del COMMIT, durante la escritura y desde otro mundo: debe rechazar duplicados globales. Abilities mantiene un unico NPC.
+2. Consultar `/tops list`, `/tops list emotes` y `/tops list particles`; sin NPC deben funcionar e indicar Sin crear. Sin OP, los nuevos subcomandos no deben ejecutarse ni ofrecer sugerencias administrativas. Verificar sugerencias de tipo y los efectos en sus posiciones correctas.
+3. Elegir emotes y particulas diferentes en kills y balance, con `/tops setemote kills wave` y `/tops setparticle balance flame`. Verificar los 18 emotes y seis disenos en las versiones Bedrock usadas. El efecto cambia tras COMMIT; valores invalidos y argumentos de mas no escriben datos. Consultar un setter sin valor y desactivar con `none`.
+4. Cambiar el lider de un ranking, su skin y geometria: conservar ubicacion y efectos. Reiniciar conservando SQLite; visitar los NPC y comprobar una entidad por categoria, seleccion y patrones correctos. Descargar/recibir chunks, reconectar y entrar en otro mundo desde dos cuentas: sin emisiones a espectadores anteriores ni hologramas duplicados.
+5. Editar `special-items.yml:npc.effects`, ejecutar `/hcf reload` y comprobar la nueva cadencia tanto en abilities como en tops, conservando selecciones. A 20 TPS, los valores originales siguen siendo 160 ticks para emotes y 4 para particulas.
+6. Probar `/tops kill` y sus aliases por mundo; solo deben cerrar las entidades/hologramas eliminados y detener sus efectos. Apagar con una edicion pendiente no debe recrear entidades. Un fallo SQL conserva el ultimo estado confirmado.
+7. La CI debe incluir `HCF_SHARED_NPC_API_OK duplicate=1 effects=1 cleanup=1` durante el arranque real de RyzeMP. Las pruebas automaticas no sustituyen la revision visual de las animaciones en los clientes.

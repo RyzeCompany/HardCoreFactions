@@ -50,6 +50,7 @@ final class HardCoreFactions extends PluginBase{
     private RankCommandHandler $rankCommands;
     private StateStore $storage;
     private \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager $airDropManager;
+    private \RyzeMCBE\HardCoreFactions\npc\NpcService $npcService;
     private bool $ready = false;
     private \RyzeMCBE\HardCoreFactions\ability\AbilityManager $abilityManager;
     private \RyzeMCBE\HardCoreFactions\hologram\HologramService $hologramService;
@@ -187,7 +188,7 @@ final class HardCoreFactions extends PluginBase{
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             try{
                 $this->hologramService->syncVisibility();
-                $this->abilityManager->tickEffects();
+                $this->getNpcService()->tickEffects();
                 $this->airDropManager->tickEffects();
                 if($this->getServer()->getTick()%5===0){$this->barrierManager->tick();}
             }catch(Throwable $e){$this->storageError($e);}
@@ -225,6 +226,7 @@ final class HardCoreFactions extends PluginBase{
         if(isset($this->crateManager)){$this->crateManager->shutdown();}
         if(isset($this->specialItemManager)){$this->specialItemManager->shutdown();}
         if(isset($this->hologramManager)){$this->hologramManager->shutdown();}
+        if(isset($this->npcService)){$this->npcService->shutdown();}
         if(isset($this->hologramService)){$this->hologramService->shutdown();}
         if(isset($this->presentationManager)){$this->presentationManager->shutdown();}
         if(isset($this->gameplayManager)){$this->gameplayManager->shutdown();}
@@ -385,6 +387,10 @@ final class HardCoreFactions extends PluginBase{
     public function getConquestManager() : \RyzeMCBE\HardCoreFactions\conquest\ConquestManager{return $this->conquestManager;}
     public function getStatsManager() : StatsManager{return $this->statsManager;}
     public function getLeaderboardManager() : \RyzeMCBE\HardCoreFactions\leaderboard\LeaderboardManager{return $this->leaderboardManager;}
+    public function getNpcService() : \RyzeMCBE\HardCoreFactions\npc\NpcService{
+        return $this->npcService ??= new \RyzeMCBE\HardCoreFactions\npc\NpcService(
+            $this->getServer(), $this->getHologramService(), fn() : bool => $this->isReady());
+    }
     public function getHologramService() : \RyzeMCBE\HardCoreFactions\hologram\HologramService{
         return $this->hologramService ??= new \RyzeMCBE\HardCoreFactions\hologram\HologramService($this->getServer(), $this->isReady(...));
     }

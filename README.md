@@ -1,4 +1,7 @@
-# HardCoreFactions — 0.1.0-beta.38
+# HardCoreFactions — 0.1.0-beta.39
+
+Beta.39 comparte una API interna de NPC entre abilities y tops. Cada categoria (`kills`, `kdr`, `ftop`, `balance`) permite una unica colocacion global, incluso entre mundos. Abilities conserva su unico NPC y todos sus comandos actuales. `/tops setemote <tipo> [emote]`, `/tops setparticle <tipo> [particula]` y `/tops list [emotes|particles]` utilizan el catalogo comun de 18 emotes y seis disenos, con autocompletado, `none`, permisos OP y guardado previo en SQLite. Cambiar de ganador conserva efectos, entidad y posicion; reiniciar o recargar chunks restaura la seleccion de cada top. Los intervalos existentes de `special-items.yml` se comparten entre ambos sistemas. `/tops kill` y sus aliases conservan el borrado por mundo. Los registros anteriores sin efectos heredan `none`; si una beta anterior dejo duplicados, solo se representa una colocacion estable por categoria, sin borrar sus datos. API y ciclo de vida: [NPC_API.md](NPC_API.md).
+
 
 Beta.38 integra staff mode, preferencias por UUID, color personal del scoreboard, rally de faccion, orden personal de `/f list`, progresion Miner, tiendas en cofre y barreras visuales. Comparte SQLite, entregas confirmadas, menus y efectos de clase con el nucleo existente.
 
@@ -306,3 +309,4 @@ for test in tests/*Test.php; do php "$test" || exit 1; done
 Requiere PHP 8.1+, `yaml`, `sqlite3`, `mbstring`, `Phar` y las dependencias de prueba preparadas como en `.github/workflows/ci.yml`. CI valida sintaxis, manifiestos, reglas y flujos, NBT, SQLite, fallos de escritura y empaquetado.
 
 Para la fase en servidor instala **un solo** `HardCoreFactions.phar` en RyzeMP de pruebas. La matriz final está en [SERVER_TESTS.md](SERVER_TESTS.md). No se ha afirmado que esas pruebas ya se hayan ejecutado.
+

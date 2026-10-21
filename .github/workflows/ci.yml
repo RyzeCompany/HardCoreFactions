@@ -56,7 +56,7 @@ jobs:
       - name: Publicar PHAR para la integracion nativa
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta38
+          name: HardCoreFactions-beta39
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 14
@@ -97,7 +97,7 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.SUBMODULE_TOKEN }}"}}'
       - uses: actions/download-artifact@v4
         with:
-          name: HardCoreFactions-beta38
+          name: HardCoreFactions-beta39
           path: build
       - name: Preparar dependencias y PHAR nativo
         shell: bash
@@ -130,11 +130,13 @@ jobs:
           grep -q 'HCF_HOLOGRAM_API_OK fixed=1 attached=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_NPC_EFFECTS_OK emotes=18 particles=6' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_TOPS_OK categories=4 native-skin=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_SHARED_NPC_API_OK duplicate=1 effects=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_AIRDROP_OK slots=9 sql-loot=1 cosmetic=1' "$RUNNER_TEMP/hcf-boot.log"
       - name: Guardar log de arranque
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: HCF-beta38-native-log
+          name: HCF-beta39-native-log
           path: ${{ runner.temp }}/hcf-boot.log
           if-no-files-found: ignore
+

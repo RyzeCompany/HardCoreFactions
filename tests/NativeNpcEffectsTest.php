@@ -17,9 +17,10 @@ use pocketmine\network\mcpe\protocol\LevelEventPacket;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\player\Player;
 use pocketmine\world\particle\ProtocolParticle;
-use RyzeMCBE\HardCoreFactions\ability\AbilityNpc;
-use RyzeMCBE\HardCoreFactions\ability\NpcEffectRegistry as Effects;
-use RyzeMCBE\HardCoreFactions\ability\NpcParticleDesign as Design;
+use RyzeMCBE\HardCoreFactions\npc\NpcEntity;
+use RyzeMCBE\HardCoreFactions\leaderboard\TopNpc;
+use RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry as Effects;
+use RyzeMCBE\HardCoreFactions\npc\NpcParticleDesign as Design;
 function nativeEffectCheck(bool $ok,string $label):void{if(!$ok){throw new RuntimeException($label);}echo 'OK: '.$label.PHP_EOL;}
 final class NativeEffectPlayer extends Player{public function __destruct(){}}
 
@@ -52,7 +53,7 @@ for($i=0;$i<2;++$i){
     (new ReflectionProperty(Entity::class,'closed'))->setValue($player,true);
     $viewers[spl_object_id($player)]=$player;$sessions[spl_object_id($session)]=$session;
 }
-$npc=(new ReflectionClass(AbilityNpc::class))->newInstanceWithoutConstructor();
+$npc=(new ReflectionClass(NpcEntity::class))->newInstanceWithoutConstructor();
 (new ReflectionProperty(Entity::class,'closed'))->setValue($npc,true);
 (new ReflectionProperty(Entity::class,'id'))->setValue($npc,47);
 (new ReflectionProperty(Entity::class,'hasSpawned'))->setValue($npc,$viewers);
@@ -62,3 +63,13 @@ foreach(array_slice(Effects::emotes(),1) as $name){
 }
 (new ReflectionProperty(Entity::class,'hasSpawned'))->setValue($npc,[]);$npc->emote(Effects::emoteId('wave'));
 nativeEffectCheck($transport->sent===[],'API nativa no transmite emotes sin espectadores');
+
+
+$top=(new ReflectionClass(TopNpc::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty(Entity::class,'closed'))->setValue($top,true);
+(new ReflectionProperty(Entity::class,'id'))->setValue($top,48);
+(new ReflectionProperty(Entity::class,'hasSpawned'))->setValue($top,$viewers);
+$top->emote(Effects::emoteId('wave'));[$recipients,$packets]=array_pop($transport->sent);
+nativeEffectCheck($top instanceof NpcEntity&&$packets[0]->getActorRuntimeId()===48&&$recipients===$sessions,'NPC de tops hereda entidad comun y transmite emote con API real de RyzeMP');
+$render=new ReflectionMethod(Design::class,'render');
+nativeEffectCheck($render->getParameters()[0]->getType()->getName()===NpcEntity::class,'renderizador de particulas acepta la entidad comun de abilities y tops');

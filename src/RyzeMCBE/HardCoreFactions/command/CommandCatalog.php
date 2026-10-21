@@ -23,7 +23,10 @@ final class CommandCatalog{
         $definitions['leaderboard'] = $root([$a('type', 'enum', true, ['kills', 'kdr', 'kd', 'balance'])], ingame: false);
         $definitions['tops'] = $root(subs: [
             'spawn' => $s([$a('type', 'enum', false, ['kills', 'kdr', 'ftop', 'balance'])]),
-            'kill' => $s(aliases: ['delete', 'remove'])
+            'kill' => $s(aliases: ['delete', 'remove']),
+            'setemote' => $s([$a('type', 'enum', false, ['kills', 'kdr', 'ftop', 'balance']), $a('emote', 'npc_emote', true)]),
+            'setparticle' => $s([$a('type', 'enum', false, ['kills', 'kdr', 'ftop', 'balance']), $a('particle', 'npc_particle', true)]),
+            'list' => $s([$a('category', 'enum', true, ['emotes', 'particles'])])
         ], op: true);
         foreach(["money", "god", "logout", "gkit", "endplayers", "netherplayers", "near", "tl", "feed", "autofeed", "craft", "enderchest", "brewer", "geffects", "clearentitys"] as $name){$definitions[$name] = $root(op: in_array($name, ["god", "geffects", "clearentitys"], true));}
         $definitions["abilities"] = $root(subs: [

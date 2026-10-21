@@ -19,6 +19,7 @@ menu:
     name: '&cCerrar'
 npc:
   # Las selecciones de /abilities npc setemote y setparticle se guardan en SQLite.
+  # Los intervalos se comparten con los NPC de tops; las selecciones son independientes.
   # Intervalos en ticks: 20 ticks = 1 segundo a 20 TPS. Los cambios usan /hcf reload.
   effects:
     emote:

@@ -99,6 +99,18 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 if(!$topHologram->isRemoved()){throw new \RuntimeException('Top NPC hologram was not removed');}
                 $server->dispatchCommand(new \pocketmine\console\ConsoleCommandSender($server,$server->getLanguage()),'hardcorefactions:leaderboard balance');
                 $this->getLogger()->info('HCF_TOPS_OK categories=4 native-skin=1 cleanup=1');
+                $npcs=$core->getNpcService();
+                $shared=$npcs->create('smoke:shared',\pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world),$topSkin,
+                    static function(\pocketmine\player\Player $player):void{});
+                $npcs->setEffects('smoke:shared',['emote'=>'wave','particle'=>'flame']);
+                $sharedHologram=$npcs->setHologram('smoke:shared',['Shared NPC']);
+                $duplicate=false;
+                try{$npcs->create('smoke:shared',$shared->getLocation(),$topSkin,static function(\pocketmine\player\Player $player):void{});}
+                catch(\InvalidArgumentException){$duplicate=true;}
+                if(!$duplicate||$npcs->get('smoke:shared')!==$shared){throw new \RuntimeException('NPC API duplicate ID was not rejected');}
+                $npcs->tickEffects();$npcs->remove('smoke:shared');
+                if(!$shared->isClosed()||!$sharedHologram->isRemoved()||$npcs->get('smoke:shared')!==null){throw new \RuntimeException('Shared NPC cleanup failed');}
+                $this->getLogger()->info('HCF_SHARED_NPC_API_OK duplicate=1 effects=1 cleanup=1');
                 $dropPosition=\pocketmine\world\Position::fromObject($world->getSpawnLocation()->add(6,2,6),$world);
                 $world->setBlock($dropPosition,\pocketmine\block\VanillaBlocks::DISPENSER());
                 $world->getTile($dropPosition)?->close();
@@ -135,3 +147,4 @@ final class HcfBootSmoke extends PluginBase implements Listener{
 }
 PLUGIN);
 $phar->stopBuffering();echo $out.PHP_EOL;
+
