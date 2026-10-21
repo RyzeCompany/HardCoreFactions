@@ -30,6 +30,12 @@ final class CommandCatalog{
                 ]
             ]
         ], ingame: false);
+        $definitions["airdrops"] = $root(subs: [
+            "give" => $s([$player, $a("count", "key_amount")], player: false),
+            "giveall" => $s([$a("count", "key_amount")], player: false),
+            "loot" => $s(),
+            "item" => $s([$a("action", "enum", false, ["chance", "command"]), $a("value", "text")])
+        ], ingame: false);
         $definitions["hcf"] = $root(subs: ["reload" => $s(permission: "hardcorefactions.reload", player: false)], ingame: false);
         $definitions["players"] = $root(ingame: false);
         $definitions["listranks"] = $root(ingame: false);

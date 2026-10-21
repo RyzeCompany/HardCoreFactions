@@ -15,9 +15,9 @@ spl_autoload_register(static function(string $class) : void{
 });
 require_once __DIR__ . "/DeferredSql.php";
 
-function flowCore(string $db,string $folder, ?callable $onError = null) : array{
+function flowCore(string $db,string $folder, ?callable $onError = null, ?\pocketmine\world\World $world = null) : array{
     $sql=new \DeferredSql($db); $store=new \RyzeMCBE\HardCoreFactions\storage\StateStore($sql,$onError ?? static function(Throwable $e) : void{throw $e;}); $store->open(static function() : void{}); $sql->drain();
-    $core=new \RyzeMCBE\HardCoreFactions\HardCoreFactions($folder); $world=new \pocketmine\world\World("world"); $server=new \pocketmine\Server($world); $core->setTestServer($server);
+    $core=new \RyzeMCBE\HardCoreFactions\HardCoreFactions($folder); $world??=new \pocketmine\world\World("world"); $server=new \pocketmine\Server($world); $core->setTestServer($server);
     (new ReflectionProperty($core,"storage"))->setValue($core,$store); (new ReflectionProperty($core,"messages"))->setValue($core,new \RyzeMCBE\HardCoreFactions\Messages($core)); (new ReflectionMethod($core,"activate"))->invoke($core); $sql->drain();
     return [$core,$sql,$store,$server,$world];
 }

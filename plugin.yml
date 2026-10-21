@@ -1,11 +1,15 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.32
+version: 0.1.0-beta.33
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
 website: https://github.com/RyzeMCBE/HardCoreFactions
 commands:
+  airdrops:
+    description: Administracion de AirDrops
+    permission: airdrops.command
+    aliases: [airdrop]
   holo:
     description: Mueve el holograma de bienvenida
     permission: hardcorefactions.items.admin
@@ -162,6 +166,8 @@ commands:
     usage: "/unsetuperm <jugador> <permiso>"
     permission: hardcorefactions.rank.admin
 permissions:
+  airdrops.command:
+    default: op
   hardcorefactions.abilities.use:
     default: true
   hardcorefactions.abilities.admin:

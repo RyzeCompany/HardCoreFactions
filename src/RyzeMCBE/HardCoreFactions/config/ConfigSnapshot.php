@@ -9,7 +9,7 @@ use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
 /** Read and validate all YAML before touching any running manager. */
 final class ConfigSnapshot{
-    public const FILES=['hcf.yml','messages.yml','classes.yml','special-items.yml','presentation.yml','gameplay.yml','crates.yml','enchants.yml','conquest.yml','ranks.yml'];
+    public const FILES=['hcf.yml','messages.yml','classes.yml','special-items.yml','presentation.yml','gameplay.yml','crates.yml','enchants.yml','conquest.yml','ranks.yml','airdrops.yml'];
     public static function load(HardCoreFactions $core) : array{
         $all=[];$raw=[];
         foreach(self::FILES as $file){

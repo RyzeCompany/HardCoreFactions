@@ -106,6 +106,7 @@ namespace pocketmine\world{
 namespace pocketmine\item{
     class TestTag{
         public array $values = [];
+        public function removeTag(string $name) : void{unset($this->values[$name]);}
         public function getString(string $key, string $default = "") : string{return (string)($this->values[$key] ?? $default);}
         public function setString(string $key, string $value) : self{$this->values[$key]=$value; return $this;}
         public function getInt(string $key, int $default = 0) : int{return (int)($this->values[$key] ?? $default);}
@@ -172,6 +173,7 @@ namespace pocketmine\item{
 }
 namespace pocketmine\block{
     class VanillaBlocks{
+        public static function DISPENSER() : object{return new class{public function asItem() : \pocketmine\item\Item{return new \pocketmine\item\Item("dispenser");}public function getStateId() : int{return 23;}public function getTypeId() : int{return 23;}};}
         public static function CHEST() : object{return new class{public function getStateId() : int{return 2;}};}
         public static function CRAFTING_TABLE() : object{return new class{public function getStateId() : int{return 3;}};}
         public static function AIR() : object{return new class{public function getTypeId() : int{return 10000;}public function getStateId() : int{return 10000;}};}
@@ -330,6 +332,9 @@ namespace pocketmine\player{
 }
 namespace pocketmine{
     class Server{
+        public array $dispatched=[];
+        public function getLanguage():object{return new \stdClass();}
+        public function dispatchCommand(\pocketmine\command\CommandSender $sender,string $command):bool{$this->dispatched[]=$command;return true;}
         private static self $instance;
         public static function getInstance() : self{return self::$instance;}
         public array $savedPlayers = [];

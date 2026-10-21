@@ -8,6 +8,7 @@ if(!is_file($nativeRoot."/lib/commando/src/CortexPE/Commando/BaseCommand.php")){
 }
 require_once __DIR__."/support/FlowBootstrap.php";
 require_once __DIR__."/support/ClassDoubles.php";
+require_once __DIR__."/support/AirDropDoubles.php";
 // Load the native interface before defining the test command map.
 require_once $nativeRoot."/src/command/CommandMap.php";
 require_once __DIR__."/support/NativeCommandDoubles.php";
@@ -35,7 +36,7 @@ $foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsole
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
 commandCheck($map->getCommand("foreign")===$foreign && $map->getCommand("obsolete")===null,"registro reemplaza solo rutas del propio nucleo y conserva otros plugins");
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
-commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===46,"los 46 comandos principales tienen esquema y registro nativo");
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===47,"los 47 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
 $map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");
@@ -72,6 +73,14 @@ $map->dispatch($a,'abilities give stormbreaker "Ability Target" 3');$sql->drain(
 commandCheck(count($gift)===1 && array_values($gift)[0]->getCount()===3,"abilities give procesa nombre entre comillas y cantidad por API nativa");
 $map->dispatch($a,'abilities giveall "Ability Target" 2');$sql->drain();$gift=$abilityTarget->getInventory()->getContents();
 commandCheck(count($gift)===23,"abilities giveall acepta count en el parser nativo");
+$map->dispatch($a,'airdrop give "Ability Target" 65');$sql->drain();$tokens=array_filter($abilityTarget->getInventory()->getContents(),static fn($i)=>\RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::isToken($i));
+commandCheck(count($tokens)===2&&array_sum(array_map(static fn($i)=>$i->getCount(),$tokens))===65,'alias AirDrop nativo procesa nombre entre comillas y entrega pilas validas');
+$a->getInventory()->setItemInHand(new \pocketmine\item\Item('diamond'));
+$map->dispatch($a,'airdrops item chance 100');$map->dispatch($a,'airdrops item command say native command');
+$configured=$a->getInventory()->getItemInHand();
+commandCheck($configured->getNamedTag()->getInt(\RyzeMCBE\HardCoreFactions\airdrop\AirDropLoot::CHANCE)===100&&\RyzeMCBE\HardCoreFactions\airdrop\AirDropLoot::commands($configured)===['say native command'],'parser AirDrop conserva chance y texto completo de comando');
+$b->permissionOverrides['airdrops.command']=false;$map->dispatch($b,'airdrops item chance 100');
+commandCheck($b->getInventory()->getItemInHand()->isNull(),'ruta AirDrop niega administracion sin permiso');
 $b->permissionOverrides["hardcorefactions.abilities.admin"]=false;$visible=[];
 foreach($map->getCommand("abilities")->getNetworkOverloads($b) as $overload){$first=$overload->getParameters()[0]??null;if($first?->enum!==null){array_push($visible,...$first->enum->getValues());}}
 commandCheck(!in_array("giveall",$visible,true) && !in_array("npc",$visible,true),"catalogo publico oculta administracion en metadatos de jugador");
@@ -94,7 +103,7 @@ commandCheck(count($branches)===4&&count($branches['spawn'])===2,"metadatos nati
 commandCheck(in_array('wave',$branches['setemote'][2]->enum->getValues(),true)&&!in_array('flame',$branches['setemote'][2]->enum->getValues(),true)&&$branches['setemote'][2]->isOptional,"setemote sugiere solamente emotes y permite consultar sin valor");
 commandCheck(in_array('flame',$branches['setparticle'][2]->enum->getValues(),true)&&!in_array('wave',$branches['setparticle'][2]->enum->getValues(),true)&&$branches['list'][2]->enum->getValues()===['emotes','particles'],"setparticle y list tienen sugerencias propias en Bedrock");
 $b->messages=[];$map->dispatch($b,"abilities npc list");commandCheck(!str_contains(implode('\n',$b->messages),'wave'),"ruta nativa bloquea list a jugadores sin permiso administrativo");
-$map->dispatch($a,"hcf reload");$sql->drain();commandCheck(str_contains(end($a->messages),"10 archivos"),"hcf reload se ejecuta por subcomando nativo");
+$map->dispatch($a,"hcf reload");$sql->drain();commandCheck(str_contains(end($a->messages),"11 archivos"),"hcf reload se ejecuta por subcomando nativo");
 $map=$server->getCommandMap();$registry=(new ReflectionProperty($core,"commandRegistry"))->getValue($core);
 // Grammar coverage for every subcommand: valid representative tokens parse without executing gameplay.
 $sample=static fn(array $arg) : string=>match($arg["type"]){"enum"=>$arg["values"][0],"duration"=>"1m","integer","amount","amount_all","balance","key_amount","key_value"=>"1","number"=>"1.5","player"=>"Bob","faction","faction_player"=>"Alpha","key_target"=>"Silver",default=>"Sample"};

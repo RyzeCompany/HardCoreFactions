@@ -55,7 +55,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
-                if($count!==46){throw new \RuntimeException('Unexpected roots '.$count);}
+                if($count!==47){throw new \RuntimeException('Unexpected roots '.$count);}
                 $holograms=$core->getHologramService();$world=$server->getWorldManager()->getDefaultWorld();
                 if($holograms!==$earlyService || $holograms->get('smoke:early')!==$earlyHologram){throw new \RuntimeException('Early hologram registration was lost');}
                 $earlyHologram->remove();
@@ -87,6 +87,26 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $abilityNpc->close();$holograms->syncVisibility();
                 if(!$abilityHologram->isRemoved()){throw new \RuntimeException('Ability NPC hologram was not removed');}
                 $this->getLogger()->info('HCF_NPC_EFFECTS_OK emotes=18 particles=6');
+                $dropPosition=\pocketmine\world\Position::fromObject($world->getSpawnLocation()->add(6,2,6),$world);
+                $world->setBlock($dropPosition,\pocketmine\block\VanillaBlocks::DISPENSER());
+                $world->getTile($dropPosition)?->close();
+                $dropTile=new \RyzeMCBE\HardCoreFactions\airdrop\AirDropTile($world,$dropPosition);
+                $dropTile->bind('smoke');$world->addTile($dropTile);
+                $dropTile->getInventory()->setItem(0,\pocketmine\item\VanillaItems::DIAMOND());
+                $dropNbt=$dropTile->saveNBT();
+                if($dropTile->getInventory()->getSize()!==9||count($dropNbt->getListTag('Items'))!==0||$dropNbt->getString('HCFAirDrop')!=='smoke'){
+                    throw new \RuntimeException('AirDrop SQL mirror invariant failed');
+                }
+                $dropVisual=new \RyzeMCBE\HardCoreFactions\airdrop\AirDropVisual(
+                    \pocketmine\entity\Location::fromObject($dropPosition->add(0.5,12,0.5),$world),\pocketmine\block\VanillaBlocks::DISPENSER());
+                $dropVisual->spawnToAll();$dropVisual->teleport($dropPosition->add(0.5,11,0.5));
+                if($dropVisual->canSaveWithChunk()){throw new \RuntimeException('AirDrop visual persists in chunk');}$dropVisual->close();
+                $rocket=new \RyzeMCBE\HardCoreFactions\airdrop\AirDropFirework(
+                    \pocketmine\entity\Location::fromObject($dropPosition,$world),25,
+                    [new \pocketmine\item\FireworkRocketExplosion(\pocketmine\item\FireworkRocketType::STAR,[\pocketmine\block\utils\DyeColor::ORANGE])]);
+                $rocket->spawnToAll();$rocket->explode();$rocket->close();
+                $world->setBlock($dropPosition,\pocketmine\block\VanillaBlocks::AIR());
+                $this->getLogger()->info('HCF_AIRDROP_OK slots=9 sql-loot=1 cosmetic=1');
                 $probe=new SaveProbe($server);$probe->saveConfirmed();
                 foreach(['cancel','alter'] as $mode){
                     $this->saveMode=$mode;$caught=false;

@@ -33,10 +33,10 @@ final class DeliveryManager{
     }
 
     /** Stage related cooldown/balance changes BEFORE calling queue(). */
-    public function queue(string $uuid, array $items, array $armor = [], ?string $debitCrate = null, array $debitItems = [], int $credit = 0, bool $enqueue = true, array $messages = []) : string{
+    public function queue(string $uuid, array $items, array $armor = [], ?string $debitCrate = null, array $debitItems = [], int $credit = 0, bool $enqueue = true, array $messages = [], array $action = []) : string{
         $id = bin2hex(random_bytes(16));
         $this->records[$id] = ["owner" => $uuid, "items" => ItemCodec::encodeAll($items), "armor" => ItemCodec::encodeAll($armor),
-            "debitCrate" => $debitCrate, "debitItems" => ItemCodec::encodeAll($debitItems), "credit" => $credit, "status" => "pending", "overflow" => [], "messages" => $messages, "receiptVersion" => 1];
+            "debitCrate" => $debitCrate, "debitItems" => ItemCodec::encodeAll($debitItems), "credit" => $credit, "status" => "pending", "overflow" => [], "messages" => $messages, "receiptVersion" => 1, "action" => $action];
         $this->stage();
         if($enqueue){$this->commitPending();}
         return $id;
@@ -79,11 +79,10 @@ final class DeliveryManager{
             }
             if($overflow === null){
                 $debits = ItemCodec::decodeAll($record["debitItems"] ?? []);
-                foreach($debits as $item){
-                    if(!$player->getInventory()->contains($item)){
-                        unset($this->records[$id], $this->ready[$id], $this->processing[$id]); $this->stage(); $this->storage->flush();
-                        $player->sendMessage("§cNo tienes los objetos requeridos."); return;
-                    }
+                if(!self::canDebit($player,$debits)){
+                    $this->actionOutcome($record,false);
+                    unset($this->records[$id], $this->ready[$id], $this->processing[$id]); $this->stage(); $this->storage->flush();
+                    $player->sendMessage("§cNo tienes los objetos requeridos."); return;
                 }
                 if($record["debitCrate"] !== null){
                     $slot = null;
@@ -112,6 +111,7 @@ final class DeliveryManager{
                 $this->core->getFactionManager()->state()->adjustBalance($record["owner"], $record["credit"]);
                 $this->core->getFactionManager()->flush(false);
             }
+            $this->actionOutcome($record,true);
             $this->records[$id]["status"] = "applied"; $this->records[$id]["overflow"] = $overflow;
             $this->stage();
             $this->storage->afterCommit(function() use ($player, $id) : void{$this->finish($player, $id);});
@@ -121,6 +121,19 @@ final class DeliveryManager{
             }
             $this->finish($player, $id);
         }
+    }
+
+    /** Aggregate identical stacks before any removal, including multi-slot AirDrop deposits. */
+    private static function canDebit(HcfPlayer $player,array $items) : bool{
+        $counts=[];
+        foreach($player->getInventory()->getContents() as $item){
+            if($item->isNull()){continue;}$key=ItemCodec::encode((clone $item)->setCount(1));$counts[$key]=($counts[$key]??0)+$item->getCount();
+        }
+        foreach($items as $item){$key=ItemCodec::encode((clone $item)->setCount(1));$counts[$key]=($counts[$key]??0)-$item->getCount();if($counts[$key]<0){return false;}}
+        return true;
+    }
+    private function actionOutcome(array $record,bool $success) : void{
+        if(($record['action']??[])!==[]){$this->core->getAirDropManager()->deliveryOutcome($record['action'],$success);}
     }
 
     private function finish(HcfPlayer $player, string $id) : void{

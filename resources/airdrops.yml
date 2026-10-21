@@ -1,0 +1,13 @@
+# AirDrop invocable. Los premios se editan con /airdrops loot y se guardan en SQLite.
+minimum-spawn-distance: 392
+clearance-blocks: 20
+fall-height: 12
+deploy-delay-ticks: 40
+fall-ticks: 12
+hologram-duration-ticks: 320
+item-name: '&r&f&ka&r &6&lAirDrop &r&f&ka&r'
+item-lore:
+  - '&r&oClick to designate a location for the drop'
+loot-title: '&cAirdrops loot'
+deploying-text: '&fAirdrop deploying in &6{seconds}'
+deployed-text: '&6Airdrop deployed'

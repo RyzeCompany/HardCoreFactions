@@ -45,6 +45,7 @@ final class HardCoreFactions extends PluginBase{
     private RankManager $rankManager;
     private RankCommandHandler $rankCommands;
     private StateStore $storage;
+    private \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager $airDropManager;
     private bool $ready = false;
     private \RyzeMCBE\HardCoreFactions\ability\AbilityManager $abilityManager;
     private \RyzeMCBE\HardCoreFactions\hologram\HologramService $hologramService;
@@ -79,6 +80,7 @@ final class HardCoreFactions extends PluginBase{
         if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1){
             throw new \RuntimeException("HardCoreFactions requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
         }
+        \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::registerTile();
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
         \RyzeMCBE\HardCoreFactions\item\CustomEnchantment::register();
     }
@@ -128,6 +130,8 @@ final class HardCoreFactions extends PluginBase{
         $this->customEnchantmentManager = new \RyzeMCBE\HardCoreFactions\item\CustomEnchantmentManager($this);
         $this->getServer()->getPluginManager()->registerEvents($this->customEnchantmentManager, $this);
         $this->menuManager = new MenuManager($this);
+        $this->airDropManager = new \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager($this, $this->storage);
+        $this->getServer()->getPluginManager()->registerEvents($this->airDropManager, $this);
         $this->kitManager = new KitManager($this, $this->storage);
         $this->reclaimManager = new \RyzeMCBE\HardCoreFactions\kit\ReclaimManager($this, $this->storage);
         $this->crateManager = new CrateManager($this, $this->storage);
@@ -166,11 +170,12 @@ final class HardCoreFactions extends PluginBase{
             try{
                 $this->hologramService->syncVisibility();
                 $this->abilityManager->tickEffects();
+                $this->airDropManager->tickEffects();
             }catch(Throwable $e){$this->storageError($e);}
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->abilityManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
+                $this->abilityManager, $this->airDropManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -192,6 +197,7 @@ final class HardCoreFactions extends PluginBase{
     protected function onDisable() : void{
         $this->stopping = true;
         if(isset($this->commandRegistry)){$this->commandRegistry->shutdown();}
+        if(isset($this->airDropManager)){$this->airDropManager->shutdown();}
         if(isset($this->abilityManager)){$this->abilityManager->shutdown();}
         if(isset($this->menuManager)){$this->menuManager->shutdown();}
         if(isset($this->crateManager)){$this->crateManager->shutdown();}
@@ -242,6 +248,7 @@ final class HardCoreFactions extends PluginBase{
         if(in_array($name, ["sotw", "eotw", "keyall"], true)){return $this->gameplayManager->execute($sender, $name, $args);}
         if(in_array($name, \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager::COMMANDS, true)){return $this->utilityManager->execute($sender, $name, $args);}
         if($name === "holo"){return $this->hologramManager->execute($sender, $args);}
+        if($name === "airdrops"){return $this->airDropManager->execute($sender, $args);}
         if($name === "abilities"){return $this->abilityManager->execute($sender, $args);}
         if($name === "hcf"){return $this->reloadCommand($sender, $args);}
         if($name === "reclaim"){return $this->reclaimManager->execute($sender, $args);}
@@ -278,6 +285,7 @@ final class HardCoreFactions extends PluginBase{
         $classes=new ClassManager($this,$c['classes.yml']);
         $special=new \RyzeMCBE\HardCoreFactions\item\SpecialItemManager($this,$c['special-items.yml']);
         $ability=\RyzeMCBE\HardCoreFactions\ability\AbilityManager::prepare($this,$special->settings());
+        $airdrops=\RyzeMCBE\HardCoreFactions\airdrop\AirDropConfig::validate($c['airdrops.yml']);
         $ranks=$this->rankManager->prepareConfiguration($c['ranks.yml']);
         $conquest=\RyzeMCBE\HardCoreFactions\conquest\ConquestState::rules($c['conquest.yml']);
         $this->messages->applyConfiguration($messages);
@@ -288,7 +296,7 @@ final class HardCoreFactions extends PluginBase{
         $this->customEnchantmentManager->applyConfiguration($c['enchants.yml']);$this->conquestManager->applyConfiguration($conquest);
         $this->crateManager->applyConfiguration($c['crates.yml']);$this->presentationManager->applyConfiguration($c['presentation.yml']);
         $this->hologramManager->applyConfiguration($c['presentation.yml'],$c['hcf.yml']);$this->abilityManager->configure($ability);
-        $this->rankManager->applyConfiguration($ranks);
+        $this->rankManager->applyConfiguration($ranks);$this->airDropManager->applyConfiguration($airdrops);
         if(isset($this->commandRegistry)){$this->commandRegistry=new \RyzeMCBE\HardCoreFactions\command\CommandRegistry($this);$this->commandRegistry->tick();}
         $this->storage->flush();
     }
@@ -327,8 +335,9 @@ final class HardCoreFactions extends PluginBase{
     public function getClassManager() : ClassManager{return $this->classManager;}
     public function getCustomEnchantmentManager() : \RyzeMCBE\HardCoreFactions\item\CustomEnchantmentManager{return $this->customEnchantmentManager;}
     public function getDeliveryManager() : DeliveryManager{return $this->deliveryManager;}
+    public function getAirDropManager() : \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager{return $this->airDropManager;}
     public function isProtectedFixture(\pocketmine\world\Position $position) : bool{
-        return (isset($this->crateManager) && $this->crateManager->at($position) !== null) ||
+        return (isset($this->airDropManager) && $this->airDropManager->at($position) !== null) || (isset($this->crateManager) && $this->crateManager->at($position) !== null) ||
             (isset($this->signManager) && $this->signManager->isShop($position));
     }
     public function isVirtualInventory(\pocketmine\inventory\Inventory $inventory) : bool{return isset($this->menuManager) && $this->menuManager->owns($inventory);}

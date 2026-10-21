@@ -25,6 +25,7 @@ $config['gameplay.yml']['border-limit']=1500;
 $config['crates.yml']['rewards-per-key']=2;
 $config['enchants.yml']['implants']['interval-seconds']=3;
 $config['conquest.yml']['capture-seconds']=45;
+$config['airdrops.yml']['fall-ticks']=20;
 $config['presentation.yml']['welcome-hologram']=['&aNEW HOLOGRAM'];
 $config['ranks.yml']['vip']['prefix']='VIP RELOADED ';
 $config['special-items.yml']['items']['stormbreaker']['lore']=['&bCharges {uses}'];
@@ -46,6 +47,7 @@ reloadCheck(reloadProperty(reloadProperty($core,'worldRules'),'settings')['borde
 reloadCheck(reloadProperty($core->getCrateManager(),'settings')['rewards-per-key']===2,'crates recargan sus parametros sin reemplazar premios SQL');
 reloadCheck(reloadProperty($core->getCustomEnchantmentManager(),'settings')['implants']['interval-seconds']===3,'encantamientos recargan sus parametros');
 reloadCheck(reloadProperty($core->getConquestManager(),'rules')['capture-seconds']===45,'Conquest carga reglas para proximos eventos');
+reloadCheck(reloadProperty($core->getAirDropManager(),'settings')['fall-ticks']===20,'AirDrop recarga configuracion para proximos despliegues');
 reloadCheck(reloadProperty($core->getHologramManager(),'lines')===['&aNEW HOLOGRAM'],'holograma de bienvenida recarga sus lineas');
 reloadCheck(reloadProperty($core->getAbilityManager(),'settings')['menu']['title']==='&dNEW MENU' && reloadProperty($core->getAbilityManager(),'settings')['hologram']['lines']===['&dNEW NPC'],'menu y holograma NPC se recargan juntos');
 reloadCheck(reloadProperty($core->getAbilityManager(),'settings')['effects']['emote']['interval-ticks']===80&&reloadProperty($core->getAbilityManager(),'settings')['effects']['particle']['interval-ticks']===8,'hcf reload aplica intervalos nuevos del NPC');
@@ -53,6 +55,7 @@ reloadCheck($core->getSpecialItemManager()->create('stormbreaker')[0]->getLore()
 $sql->drain();reloadCheck(!$core->getDeliveryManager()->pending($b) && count($b->getInventory()->getContents())===1,'confirmacion pendiente termina una vez tras recargar');
 $config['messages.yml']['command_no_permission']='SHOULD NOT APPLY';file_put_contents($folder.'/messages.yml',yaml_emit($config['messages.yml']));
 $tests=[['classes.yml',"classes: [\n",'classes.yml'],['hcf.yml',array_replace($config['hcf.yml'],['maximum-faction-members'=>0]),'DTR'],['special-items.yml',array_replace_recursive($config['special-items.yml'],['items'=>['stormbreaker'=>['item'=>'invalid_item']]]),'items.stormbreaker.item'],['ranks.yml',['default'=>['prefix'=>'','suffix'=>'','inherits'=>['default'],'permissions'=>[]]],'circular']];
+$tests[]=['airdrops.yml',array_replace($config['airdrops.yml'],['clearance-blocks'=>1]),'airdrops.yml'];
 foreach([['emote',0],['emote',72001],['particle',1],['particle',1201],['particle',2.5]] as [$kind,$interval]){
     $tests[]=['special-items.yml',array_replace_recursive($config['special-items.yml'],['npc'=>['effects'=>[$kind=>['interval-ticks'=>$interval]]]]),'npc.effects.'.$kind.'.interval-ticks'];
 }
@@ -64,6 +67,6 @@ foreach($tests as [$file,$data,$error]){
 }
 $config['messages.yml']['command_no_permission']='&cRELOADED';file_put_contents($folder.'/messages.yml',yaml_emit($config['messages.yml']));
 $core->dispatchHcfCommand($b,'hcf',['reload']);reloadCheck(str_contains(end($b->messages),'RELOADED'),'hcf reload rechaza jugadores sin permiso');
-$core->dispatchHcfCommand($a,'hcf',['reload']);$sql->drain();reloadCheck(str_contains(end($a->messages),'10 archivos'),'hcf reload confirma la recarga completa al administrador');
+$core->dispatchHcfCommand($a,'hcf',['reload']);$sql->drain();reloadCheck(str_contains(end($a->messages),'11 archivos'),'hcf reload confirma la recarga completa al administrador');
 reloadCheck(count($server->listeners)===$listeners,'recargar no duplica listeners');
 reloadCheck($sql->waitCalls===0,'recarga no espera transacciones SQLite');$server->players=[];$store->close();unlink($db);foreach(glob($folder.'/*') as $file){unlink($file);}rmdir($folder);
