@@ -1,6 +1,6 @@
 # Pruebas finales en RyzeMP
 
-Matriz preparada; **no ejecutada todavía**. Beta.28 pasó 52 scripts y 1.247 comprobaciones locales sin SKIP. El arranque real automático quedó bloqueado por `SUBMODULE_TOKEN` ausente en HCF; configurar lectura al RyzeMP privado y repetir el job. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+Matriz visual preparada; **no ejecutada todavía**. Beta.28 pasó 53 scripts y 1.269 comprobaciones locales sin SKIP, incluido el registro real de los 19 listeners en RyzeMP. La integración automática requiere `SUBMODULE_TOKEN` con lectura a RyzeMP, BedrockProtocol y BedrockData; su resultado de arranque corresponde al último commit en Actions. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
 
 ## Abilities, NPC y recarga de beta.28
 

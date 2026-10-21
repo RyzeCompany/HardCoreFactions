@@ -72,6 +72,7 @@ final class SpecialItemManager implements Listener{
     }
     public function names() : array{return array_keys($this->settings["items"]);}
     public function settings() : array{return $this->settings;}
+    /** @notHandler */
     public function applyConfiguration(self $candidate) : void{$this->settings = $candidate->settings;}
     public function create(string $id, int $count = 1) : array{
         $id = strtolower($id); $data = $this->settings["items"][$id] ?? null;
