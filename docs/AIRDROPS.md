@@ -8,12 +8,12 @@ Beta.33 adapta Greek AirDrops a la API de RyzeMP y los servicios del núcleo. No
 | `/airdrops giveall <cantidad>` | Entrega esa cantidad a cada conectado. Admite consola. |
 | `/airdrops item chance <0-100>` | Asigna la chance al objeto de la mano. |
 | `/airdrops item command <comando>` | Añade un comando literal al objeto de la mano. Máximo 32 por entrada; no sustituye variables. |
-| `/airdrops loot` | Edita y guarda el loot al cerrar el cofre doble. Cada entrada necesita chance. |
+| `/airdrops loot` | Edita y guarda el loot al cerrar el cofre doble. Los objetos sin chance reciben 100% por defecto. |
 | `/hcf reload` | Valida los once YML y aplica `airdrops.yml` a futuras activaciones. |
 
 Todos los comandos AirDrop requieren `airdrops.command`, predeterminado OP; `/airdrop` es alias. El uso del token no necesita permiso administrativo.
 
-Para configurar: sostener el premio con su cantidad, asignar chance, añadir comandos si corresponde y colocarlo en `/airdrops loot`. Los metadatos de edición no se entregan en el premio. Un editor abierto antes del guardado de otro administrador se rechaza al cerrar; debe reabrirse. Cerrar por cambio de mundo, reemplazo de menú o apagado descarta esa edición incompleta.
+Para configurar: colocar el premio con su cantidad en `/airdrops loot` y cerrar para guardarlo. Si no tiene chance, recibe 100% automáticamente y conserva ese valor al reabrir. Para otro porcentaje, sostenerlo y usar `/airdrops item chance <0-100>` antes de colocarlo; un valor explícito, incluido 0%, se conserva. Los comandos se añaden si corresponde. Los metadatos de edición no se entregan en el premio. Un editor abierto antes del guardado de otro administrador se rechaza al cerrar; debe reabrirse. Cerrar por cambio de mundo, reemplazo de menú o apagado descarta esa edición incompleta.
 
 ## Despliegue y sorteo
 

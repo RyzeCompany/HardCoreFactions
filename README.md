@@ -1,4 +1,6 @@
-# HardCoreFactions — 0.1.0-beta.35
+# HardCoreFactions — 0.1.0-beta.36
+
+Beta.36 asigna 100% por defecto a los objetos sin chance al guardar `/airdrops loot`. Los porcentajes explícitos, incluido 0%, se conservan. El editor mantiene cantidades, datos del objeto y comandos; al reabrir muestra el porcentaje guardado. Se conserva el sorteo existente y su máximo de nueve premios.
 
 Beta.35 corrige el crash `Air::isAir()` al activar AirDrops. Las tres comprobaciones de espacio (activación, aterrizaje y reconstrucción) usan `Block::getTypeId()` y `VanillaBlocks::AIR()` de RyzeMP. Se elimina el método inexistente del doble de pruebas. La regresión nativa reproduce el fallo en beta.34 y comprueba aire, piedra, agua y tiles ajenos con las clases reales; las pruebas de flujo verifican la columna libre, consumo del token, aterrizaje, reembolso y reinicios. La API de referencia y CI quedan fijadas al RyzeMP del crash, `6003a436749f4f2a532789e34b1d250656d1799e`; los 1.749 archivos de código del PHAR usado para las pruebas coinciden por hash con esa revisión.
 

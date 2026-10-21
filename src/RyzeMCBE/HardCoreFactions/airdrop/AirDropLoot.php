@@ -32,7 +32,7 @@ final class AirDropLoot{
         foreach($items as $slot=>$item){
             if($item->isNull()){continue;}
             if(!is_int($slot) || $slot<0 || $slot>=54 || $item->getCount()>$item->getMaxStackSize() || $item->getCount()<1){throw new DomainException('airdrop_loot_invalid');}
-            $chance=$item->getNamedTag()->getInt(self::CHANCE,-1);
+            $chance=$item->getNamedTag()->getInt(self::CHANCE,100);
             if($chance<0 || $chance>100){throw new DomainException('airdrop_loot_chance_missing');}
             if(AirDropManager::isToken($item) || \RyzeMCBE\HardCoreFactions\claim\ClaimManager::isTool($item)){throw new DomainException('airdrop_loot_invalid');}
             $commands=self::commands($item);$clean=clone $item;

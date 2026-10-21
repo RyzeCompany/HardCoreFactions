@@ -170,3 +170,8 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - Configurar un premio en `/airdrops loot` y activar un token sobre una columna libre fuera de las zonas protegidas: debe consumirse uno, caer y mostrar el dispensador con su premio sin errores `isAir()`.
 - Repetir con un bloque en el destino y con un techo al final de la altura libre requerida: debe rechazarse sin consumir el token. Colocar un obstáculo durante la caída debe conservarlo y reembolsar un token.
 - Reiniciar con un AirDrop listo y comprobar su reconstrucción sobre aire. Un bloque o tile ajeno en el destino debe conservarse.
+
+
+# Comprobaciones de beta.36
+
+- Colocar en `/airdrops loot` un objeto sin chance, otro al 25% y otro al 0%; cerrar y reabrir. Deben conservar sus espacios y cantidades con chances 100%, 25% y 0%, respectivamente. Repetir tras reiniciar y comprobar nombres, lore, encantamientos y comandos asociados.

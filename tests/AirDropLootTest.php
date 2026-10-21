@@ -6,6 +6,18 @@ use pocketmine\item\Item;
 function lootCheck(bool $ok,string $label):void{if(!$ok){throw new RuntimeException($label);}echo 'OK: '.$label.PHP_EOL;}
 foreach(['0'=>0,'100'=>100,'50'=>50] as $raw=>$want){lootCheck(Loot::percentage((string)$raw)===$want,'porcentaje valido '.$raw);}
 foreach(['-1','101','1.5','1e2','999999',''] as $raw){$caught=false;try{Loot::percentage($raw);}catch(DomainException){$caught=true;}lootCheck($caught,'porcentaje invalido '.$raw);}
+$plain=(new Item('emerald'))->setCount(7)->setLore(['Default chance']);
+$plain->getNamedTag()->setString(Loot::COMMANDS,'["say default"]')->setString('private-test','preserved');
+$defaults=Loot::entries([12=>$plain]);$restored=Loot::editor($defaults)[12];
+lootCheck($defaults[12]['chance']===100&&$restored->getNamedTag()->getInt(Loot::CHANCE)===100,'objeto sin chance se guarda y reabre con 100% en su mismo espacio');
+lootCheck($restored->getCount()===7&&$restored->getLore()===$plain->getLore()&&$restored->getNamedTag()->getString('private-test')==='preserved'&&Loot::commands($restored)===['say default'],
+    'chance predeterminada conserva cantidad, lore, NBT privado y comandos');
+lootCheck($plain->getNamedTag()->getInt(Loot::CHANCE,-1)===-1&&Loot::entries(Loot::editor($defaults))===$defaults,'normalizacion no modifica el objeto original y conserva el valor al volver a guardar');
+foreach([0,25,100] as $chance){$configured=clone $plain;$configured->getNamedTag()->setInt(Loot::CHANCE,$chance);
+    lootCheck(Loot::entries([$configured])[0]['chance']===$chance,'chance explicita '.$chance.'% no se reemplaza por el valor predeterminado');}
+foreach([-1,101] as $chance){$invalid=clone $plain;$invalid->getNamedTag()->setInt(Loot::CHANCE,$chance);$caught=false;
+    try{Loot::entries([$invalid]);}catch(DomainException $e){$caught=$e->getMessage()==='airdrop_loot_chance_missing';}
+    lootCheck($caught,'chance explicita fuera de rango '.$chance.' se rechaza');}
 $item=(new Item('diamond'))->setCount(3);$item->getNamedTag()->setInt(Loot::CHANCE,100)->setString(Loot::COMMANDS,'["say winner"]');
 $entries=Loot::entries([$item]);$one=Loot::draw($entries,static fn($a,$b)=>$b);
 lootCheck(count($one['items'])===1&&$one['commands']===['say winner'],'un solo premio elegible entrega un objeto y datos de comando sin ejecutar nada');
