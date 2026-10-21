@@ -77,6 +77,23 @@ foreach($map->getCommand("abilities")->getNetworkOverloads($b) as $overload){$fi
 commandCheck(!in_array("giveall",$visible,true) && !in_array("npc",$visible,true),"catalogo publico oculta administracion en metadatos de jugador");
 commandCheck(in_array("stormbreaker",$registry->suggestions("ability",$a),true) && in_array("all",$registry->suggestions("online_all",$a),true),"autocompletado nativo incluye abilities, jugadores y all");
 $map->dispatch($a,"abilities npc teleport");commandCheck(str_contains(end($a->messages),"No existe"),"npc teleport se reconoce como accion de subcomando nativo");
+$a->messages=[];$map->dispatch($a,"abilities npc list emotes");
+commandCheck(str_contains(implode('\n',$a->messages),'wave')&&str_contains(implode('\n',$a->messages),'hooray')&&!str_contains(implode('\n',$a->messages),'villager'),"list emotes pasa por el parser nativo y funciona sin NPC");
+$a->messages=[];$map->dispatch($a,"abilities npc list particles");
+commandCheck(str_contains(implode('\n',$a->messages),'villager')&&!str_contains(implode('\n',$a->messages),'wave'),"list particles separa su categoria por la ruta nativa");
+$map->dispatch($a,"abilities npc setemote wave");commandCheck(str_contains(end($a->messages),'No existe'),"setemote acepta su valor por el parser y valida existencia del NPC");
+$map->dispatch($a,"abilities npc setparticle flame");commandCheck(str_contains(end($a->messages),'No existe'),"setparticle acepta su valor por el parser nativo");
+$a->messages=[];$map->dispatch($a,"abilities npc setparticle");commandCheck(str_contains(implode('\n',$a->messages),'flame'),"setter sin valor conserva listado de ayuda en el parser nativo");
+$branches=[];
+foreach($map->getCommand('abilities')->getNetworkOverloads($a) as $overload){
+    $params=$overload->getParameters();
+    if(($params[0]->enum?->getValues()??[])!==['npc']){continue;}
+    $branches[$params[1]->enum->getValues()[0]]=$params;
+}
+commandCheck(count($branches)===4&&count($branches['spawn'])===2,"metadatos nativos separan acciones de ubicacion y acciones con valor");
+commandCheck(in_array('wave',$branches['setemote'][2]->enum->getValues(),true)&&!in_array('flame',$branches['setemote'][2]->enum->getValues(),true)&&$branches['setemote'][2]->isOptional,"setemote sugiere solamente emotes y permite consultar sin valor");
+commandCheck(in_array('flame',$branches['setparticle'][2]->enum->getValues(),true)&&!in_array('wave',$branches['setparticle'][2]->enum->getValues(),true)&&$branches['list'][2]->enum->getValues()===['emotes','particles'],"setparticle y list tienen sugerencias propias en Bedrock");
+$b->messages=[];$map->dispatch($b,"abilities npc list");commandCheck(!str_contains(implode('\n',$b->messages),'wave'),"ruta nativa bloquea list a jugadores sin permiso administrativo");
 $map->dispatch($a,"hcf reload");$sql->drain();commandCheck(str_contains(end($a->messages),"10 archivos"),"hcf reload se ejecuta por subcomando nativo");
 $map=$server->getCommandMap();$registry=(new ReflectionProperty($core,"commandRegistry"))->getValue($core);
 // Grammar coverage for every subcommand: valid representative tokens parse without executing gameplay.

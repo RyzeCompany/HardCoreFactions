@@ -15,6 +15,8 @@ namespace pocketmine\entity{
     class Human extends Entity{
         private bool $closed=false;private static int $next=9000;private int $id;
         public bool $cancelTeleport=false;public bool $saved=true;public bool $gravity=true;public bool $nameVisible=true;
+        public array $emotes=[];
+        public function emote(string $id):void{$this->emotes[]=['id'=>$id,'viewers'=>$this->getViewers()];}
         public function __construct(private Location $at,private Skin $skin){$this->id=++self::$next;}
         public function setCanSaveWithChunk(bool $value):void{$this->saved=$value;}
         public function setHasGravity(bool $value=true):void{$this->gravity=$value;}

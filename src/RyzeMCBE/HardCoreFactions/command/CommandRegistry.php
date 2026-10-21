@@ -30,6 +30,8 @@ final class CommandRegistry{
     }
     public function suggestions(string $type, CommandSender $sender) : array{
         $values = match($type){
+            "npc_emote" => \RyzeMCBE\HardCoreFactions\ability\NpcEffectRegistry::emotes(),
+            "npc_particle" => \RyzeMCBE\HardCoreFactions\ability\NpcEffectRegistry::particles(),
             "online_all" => ["all", ...$this->core->getCommandNames("online")],
             "amount_all" => ["all"], "zone" => ["Spawn", "Nether_Spawn", ...$this->core->getCommandNames("faction"), ...$this->core->getCommandNames("zone")],
             "faction_player" => [...$this->core->getCommandNames("faction"), ...$this->core->getCommandNames("player")],

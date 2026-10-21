@@ -29,6 +29,7 @@ $config['presentation.yml']['welcome-hologram']=['&aNEW HOLOGRAM'];
 $config['ranks.yml']['vip']['prefix']='VIP RELOADED ';
 $config['special-items.yml']['items']['stormbreaker']['lore']=['&bCharges {uses}'];
 $config['special-items.yml']['menu']['title']='&dNEW MENU';$config['special-items.yml']['npc']['hologram']['lines']=['&dNEW NPC'];
+$config['special-items.yml']['npc']['effects']=['emote'=>['interval-ticks'=>80],'particle'=>['interval-ticks'=>8]];
 foreach($config as $name=>$data){file_put_contents($folder.'/'.$name,yaml_emit($data));}
 $receipt=$core->getDeliveryManager()->queue('bob',[new Item('diamond')]);
 $core->reloadConfiguration();
@@ -47,10 +48,14 @@ reloadCheck(reloadProperty($core->getCustomEnchantmentManager(),'settings')['imp
 reloadCheck(reloadProperty($core->getConquestManager(),'rules')['capture-seconds']===45,'Conquest carga reglas para proximos eventos');
 reloadCheck(reloadProperty($core->getHologramManager(),'lines')===['&aNEW HOLOGRAM'],'holograma de bienvenida recarga sus lineas');
 reloadCheck(reloadProperty($core->getAbilityManager(),'settings')['menu']['title']==='&dNEW MENU' && reloadProperty($core->getAbilityManager(),'settings')['hologram']['lines']===['&dNEW NPC'],'menu y holograma NPC se recargan juntos');
+reloadCheck(reloadProperty($core->getAbilityManager(),'settings')['effects']['emote']['interval-ticks']===80&&reloadProperty($core->getAbilityManager(),'settings')['effects']['particle']['interval-ticks']===8,'hcf reload aplica intervalos nuevos del NPC');
 reloadCheck($core->getSpecialItemManager()->create('stormbreaker')[0]->getLore()===['§bCharges 5'],'lores nuevos se aplican sin reiniciar');
 $sql->drain();reloadCheck(!$core->getDeliveryManager()->pending($b) && count($b->getInventory()->getContents())===1,'confirmacion pendiente termina una vez tras recargar');
 $config['messages.yml']['command_no_permission']='SHOULD NOT APPLY';file_put_contents($folder.'/messages.yml',yaml_emit($config['messages.yml']));
 $tests=[['classes.yml',"classes: [\n",'classes.yml'],['hcf.yml',array_replace($config['hcf.yml'],['maximum-faction-members'=>0]),'DTR'],['special-items.yml',array_replace_recursive($config['special-items.yml'],['items'=>['stormbreaker'=>['item'=>'invalid_item']]]),'items.stormbreaker.item'],['ranks.yml',['default'=>['prefix'=>'','suffix'=>'','inherits'=>['default'],'permissions'=>[]]],'circular']];
+foreach([['emote',0],['emote',72001],['particle',1],['particle',1201],['particle',2.5]] as [$kind,$interval]){
+    $tests[]=['special-items.yml',array_replace_recursive($config['special-items.yml'],['npc'=>['effects'=>[$kind=>['interval-ticks'=>$interval]]]]),'npc.effects.'.$kind.'.interval-ticks'];
+}
 foreach($tests as [$file,$data,$error]){
     file_put_contents($folder.'/'.$file,is_array($data)?yaml_emit($data):$data);$caught=false;
     try{$core->reloadConfiguration();}catch(Throwable $e){$caught=str_contains($e->getMessage(),$error);}

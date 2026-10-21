@@ -165,6 +165,7 @@ final class HardCoreFactions extends PluginBase{
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             try{
                 $this->hologramService->syncVisibility();
+                $this->abilityManager->tickEffects();
             }catch(Throwable $e){$this->storageError($e);}
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{

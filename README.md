@@ -1,4 +1,14 @@
-# HardCoreFactions — 0.1.0-beta.30
+# HardCoreFactions — 0.1.0-beta.31
+
+Beta.31 incorpora 18 emotes y seis diseños de partículas al NPC de abilities. Las selecciones se guardan en SQLite junto con su ubicación y skin, y los cambios visuales se aplican tras confirmar COMMIT. Los NPC anteriores heredan `none` sin migración. Los emotes usan `Human::emote()` de RyzeMP y las partículas `World::addParticle()` con espectadores del NPC; se suspenden sin visitantes y siguen la posición actual al moverlo. El holograma continúa vinculado a la API común.
+
+Los comandos `npc setemote [emote]`, `npc setparticle [particle]` y `npc list [emotes|particles]` usan la API nativa de RyzeMP, con sugerencias distintas para cada acción y el permiso `hardcorefactions.abilities.admin`. Sin valor, los setters muestran las opciones y la selección actual; `none` detiene las siguientes emisiones. El emote en curso termina naturalmente. `list` funciona aunque no exista NPC. Se mantienen `spawn`, `despawn`, `tp` y `teleport`; cambiar un efecto conserva posición, skin y entidad.
+
+Emotes: `wave`, `simple_clap`, `over_there`, `diamonds_to_you`, `the_pickaxe`, `over_here`, `breakdance`, `chatting`, `the_hammer`, `golf_clap`, `disappointed`, `victory_cheer`, `foot_stomp`, `the_woodpunch`, `sad_sigh`, `the_elytra`, `giddy`, `hooray`. Diseños: `flame` (doble hélice), `heart` (corona), `portal` (anillo ondulado con el efecto de Enderman), `enchant` (espiral ascendente), `critical` (recorridos horizontal y vertical), `villager` (corona verde).
+
+En `special-items.yml`, `npc.effects.emote.interval-ticks` es 160 por defecto (8 s, rango 20–72000) y `npc.effects.particle.interval-ticks` es 4 (0,2 s, rango 2–1200), a 20 TPS. `/hcf reload` valida y aplica los intervalos conservando las selecciones SQL, el NPC y su holograma. Un YML anterior hereda esos valores sin reescribirlo. Las actualizaciones usan el ciclo existente del núcleo; no se programan tareas por efecto. `despawn` elimina las selecciones y detiene emisiones; un nuevo NPC empieza en `none`.
+
+Validación local de beta.31: 152 archivos PHP sin errores de sintaxis; 56 scripts y 1.421 comprobaciones, sin fallos ni SKIP. Incluye los 18 emotes mediante `Human::emote()`, broadcaster y paquetes reales de RyzeMP, los seis diseños, COMMIT/rollback, reinicio de SQLite, visibilidad, traslado entre mundos, limpieza y comandos/autocompletado nativos. CI exige además `HCF_NPC_EFFECTS_OK emotes=18 particles=6` al construir y mover el NPC sobre un servidor real. El aspecto y los recursos de animación de cada cliente Bedrock se revisan con `SERVER_TESTS.md`.
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
 
@@ -22,6 +32,9 @@ Beta.28 sustituye `/items` por `/abilities`: catálogo público de cofre doble c
 | `/abilities npc spawn` | Crea un único NPC global en la posición/orientación del administrador, con su skin. |
 | `/abilities npc tp` o `/abilities npc teleport` | Mueve el mismo NPC y su holograma; no crea uno si falta. |
 | `/abilities npc despawn` | Elimina el NPC, sus líneas y su ubicación persistida. |
+| `/abilities npc setemote [emote]` | Selecciona y reproduce un emote; sin valor muestra opciones. `none` detiene las repeticiones. |
+| `/abilities npc setparticle [particle]` | Selecciona un diseño; sin valor muestra opciones. `none` detiene emisiones. |
+| `/abilities npc list [emotes\|particles]` | Muestra las opciones y selección; sin categoría lista ambas. Funciona sin NPC. |
 | `/hcf reload` | Permiso `hardcorefactions.reload` predeterminado OP; valida y recarga los diez YML. |
 
 Las entregas y el NPC requieren `hardcorefactions.abilities.admin`, predeterminado OP. La cantidad es número de objetos (1–2304), sin cambiar sus cargas; se respetan tamaños de pila nativos y se entrega por el outbox SQL. Un destino con espacios se escribe entre comillas. Las entregas admiten consola; las acciones NPC requieren jugador.

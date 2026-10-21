@@ -5,7 +5,15 @@ declare(strict_types=1);
 // Models RyzeMP's chunk recipient filter and stable particle actor IDs.
 // Tracks delivered actors, not Bedrock's visual rendering or protocol translation.
 namespace pocketmine\world\particle{
-    class FloatingTextParticle{
+    interface Particle{public function encode(\pocketmine\math\Vector3 $position) : array;}
+    class EffectParticle implements Particle{public function encode(\pocketmine\math\Vector3 $position) : array{return [];}}
+    class FlameParticle extends EffectParticle{}
+    class HeartParticle extends EffectParticle{}
+    class EndermanTeleportParticle extends EffectParticle{}
+    class EnchantmentTableParticle extends EffectParticle{}
+    class CriticalParticle extends EffectParticle{}
+    class HappyVillagerParticle extends EffectParticle{}
+    class FloatingTextParticle implements Particle{
         private bool $invisible = false;
         private static int $nextId = 1;
         private ?int $entityId = null;
@@ -59,10 +67,12 @@ namespace{
     }
     class HologramWorld extends \pocketmine\world\World{
         public array $particles = [];
-        public function addParticle(\pocketmine\math\Vector3 $position, \pocketmine\world\particle\FloatingTextParticle $particle, ?array $players = null) : void{
+        public array $effects = [];
+        public function addParticle(\pocketmine\math\Vector3 $position, \pocketmine\world\particle\Particle $particle, ?array $players = null) : void{
             $players = array_values(array_filter($players ?? [], fn($player) => $player->getWorld() === $this &&
                 $player->isUsingChunk($position->getFloorX() >> 4, $position->getFloorZ() >> 4)));
             if($players === []){return;}
+            if(!$particle instanceof \pocketmine\world\particle\FloatingTextParticle){$this->effects[]=['position'=>clone $position,'particle'=>$particle,'players'=>$players];return;}
             $packets = $particle->encode($position);
             foreach($players as $player){foreach($packets as $packet){$player->getNetworkSession()->sendDataPacket($packet);}}
             $this->particles[] = ["position" => clone $position, "id" => spl_object_id($particle),

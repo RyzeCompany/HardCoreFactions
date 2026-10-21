@@ -21,7 +21,14 @@ final class CommandCatalog{
         $definitions["abilities"] = $root(subs: [
             "giveall" => $s([$a("player", "online_all", true), $a("count", "key_amount", true)], permission: "hardcorefactions.abilities.admin", player: false),
             "give" => $s([$a("ability", "ability"), $player, $a("count", "key_amount", true)], permission: "hardcorefactions.abilities.admin", player: false),
-            "npc" => $s([$a("action", "enum", false, ["spawn", "despawn", "tp", "teleport"])], permission: "hardcorefactions.abilities.admin")
+            "npc" => $s([$a("action", "enum", false, ["spawn", "despawn", "tp", "teleport", "setemote", "setparticle", "list"]), $a("value", "string", true)], permission: "hardcorefactions.abilities.admin") + [
+                "variants" => [
+                    [$a("action", "enum", false, ["spawn", "despawn", "tp", "teleport"])],
+                    [$a("action", "enum", false, ["setemote"]), $a("emote", "npc_emote", true)],
+                    [$a("action", "enum", false, ["setparticle"]), $a("particle", "npc_particle", true)],
+                    [$a("action", "enum", false, ["list"]), $a("category", "enum", true, ["emotes", "particles"])]
+                ]
+            ]
         ], ingame: false);
         $definitions["hcf"] = $root(subs: ["reload" => $s(permission: "hardcorefactions.reload", player: false)], ingame: false);
         $definitions["players"] = $root(ingame: false);

@@ -22,6 +22,10 @@ final class AbilityManager implements Listener{
     private array $settings;
     private ?\RyzeMCBE\HardCoreFactions\hologram\Hologram $hologram = null;
     private array $opened = [];
+    private bool $stopped = false;
+    private ?int $effectEntityId = null;
+    private int $nextEmoteTick = 0;
+    private int $nextParticleTick = 0;
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $this->record = $storage->collection('holograms')['abilities-npc'] ?? null;
         $this->settings = self::prepare($core, $core->getSpecialItemManager()->settings());
@@ -38,10 +42,21 @@ final class AbilityManager implements Listener{
             if(!is_string($menu[$key]['name'] ?? null) || !is_array($menu[$key]['lore'] ?? []) || count(array_filter($menu[$key]['lore'] ?? [],'is_string'))!==count($menu[$key]['lore'] ?? [])){throw new DomainException('special-items.yml: menu.'.$key.' invalido.');}
         }
         foreach([$menu['border']['item'],$menu['info']['item'],$menu['close']['item']] as $name){$item=StringToItemParser::getInstance()->parse($name);if($item===null || $item->isNull()){throw new DomainException('special-items.yml: material de menu invalido: '.$name);}}
-        return ['menu'=>$menu,'hologram'=>$npc];
+        $effects=[];
+        foreach(['emote'=>[20,72000], 'particle'=>[2,1200]] as $kind=>[$min,$max]){
+            $data=$config['npc']['effects'][$kind] ?? [];
+            if(!is_array($data)){throw new DomainException('special-items.yml: npc.effects.'.$kind.' debe ser un mapa.');}
+            $interval=$data['interval-ticks'] ?? $defaults['npc']['effects'][$kind]['interval-ticks'];
+            if(!is_int($interval) || $interval<$min || $interval>$max){throw new DomainException('special-items.yml: npc.effects.'.$kind.'.interval-ticks debe estar entre '.$min.' y '.$max.'.');}
+            $effects[$kind]=['interval-ticks'=>$interval];
+        }
+        return ['menu'=>$menu,'hologram'=>$npc,'effects'=>$effects];
     }
     public function configure(array $settings) : void{
         $this->settings = $settings; $this->core->getMenuManager()->closeCatalogues();
+        $now=$this->core->getServer()->getTick();
+        $this->nextEmoteTick=$now+$settings['effects']['emote']['interval-ticks'];
+        $this->nextParticleTick=$now;
         if($this->hologram !== null && !$this->hologram->isRemoved()){
             $this->hologram->setLines($settings['hologram']['lines'])->setHeight($settings['hologram']['height'])
                 ->setSpacing($settings['hologram']['line-spacing']);
@@ -57,8 +72,19 @@ final class AbilityManager implements Listener{
             $this->admin($sender);$sub=strtolower(array_shift($args));
             if($sub==='npc'){
                 if(!$sender instanceof Player){throw new DomainException('command_requires_player');}
-                if(count($args)!==1 || !in_array(strtolower($args[0]),['spawn','despawn','tp','teleport'],true)){throw new DomainException('abilities_usage');}
-                $this->npcCommand($sender,strtolower($args[0]));return true;
+                $action=strtolower($args[0] ?? '');
+                if($action==='list'){
+                    if(count($args)>2 || (isset($args[1]) && !in_array(strtolower($args[1]),['emotes','particles'],true))){throw new DomainException('abilities_npc_list_usage');}
+                    $this->listEffects($sender,isset($args[1])?strtolower($args[1]):null);return true;
+                }
+                if(in_array($action,['setemote','setparticle'],true)){
+                    if(count($args)>2){throw new DomainException('abilities_usage');}
+                    $kind=$action==='setemote'?'emote':'particle';
+                    if(!isset($args[1])){$this->listEffects($sender,$kind==='emote'?'emotes':'particles');return true;}
+                    $this->setEffect($sender,$kind,NpcEffectRegistry::normalize($args[1]));return true;
+                }
+                if(count($args)!==1 || !in_array($action,['spawn','despawn','tp','teleport'],true)){throw new DomainException('abilities_usage');}
+                $this->npcCommand($sender,$action);return true;
             }
             if($sub==='giveall'){
                 if(count($args)>2){throw new DomainException('abilities_usage');}
@@ -77,6 +103,39 @@ final class AbilityManager implements Listener{
     }
     private function count(string $value) : int{
         if(!ctype_digit($value) || strlen($value)>4 || (int)$value<1 || (int)$value>2304){throw new DomainException('abilities_count');}return (int)$value;
+    }
+    private function selectedEffect(string $kind) : string{
+        $value=$this->record[$kind] ?? NpcEffectRegistry::NONE;
+        if(!is_string($value)){return NpcEffectRegistry::NONE;}
+        $value=NpcEffectRegistry::normalize($value);
+        return ($kind==='emote'?NpcEffectRegistry::isEmote($value):NpcEffectRegistry::isParticle($value))?$value:NpcEffectRegistry::NONE;
+    }
+    private function listEffects(CommandSender $sender, ?string $category=null) : void{
+        foreach($category===null?['emotes','particles']:[$category] as $name){
+            $emote=$name==='emotes';$values=$emote?NpcEffectRegistry::emotes():NpcEffectRegistry::particles();
+            $this->message($sender,'abilities_npc_effect_list_title',['category'=>$this->core->getMessages()->get('abilities_npc_category_'.$name),'count'=>count($values)-1]);
+            foreach(array_chunk($values,6) as $row){$this->message($sender,'abilities_npc_effect_list_values',['values'=>implode(', ',$row)]);}
+            $this->message($sender,$this->record===null?'abilities_npc_effect_list_missing':'abilities_npc_effect_list_current',['value'=>$this->selectedEffect($emote?'emote':'particle')]);
+            $this->message($sender,'abilities_npc_effect_list_usage',['action'=>$emote?'setemote':'setparticle','argument'=>$emote?'emote':'particle']);
+        }
+    }
+    private function setEffect(Player $sender, string $kind, string $value) : void{
+        if(!($kind==='emote'?NpcEffectRegistry::isEmote($value):NpcEffectRegistry::isParticle($value))){
+            $this->message($sender,'abilities_npc_invalid_'.$kind);$this->listEffects($sender,$kind==='emote'?'emotes':'particles');return;
+        }
+        if($this->busy){throw new DomainException('abilities_npc_busy');}
+        if($this->record===null){throw new DomainException('abilities_npc_missing');}
+        $next=$this->record;$next[$kind]=$value;
+        $records=$this->storage->collection('holograms');$records['abilities-npc']=$next;
+        $this->busy=true;$this->storage->replace('holograms',$records);
+        $this->storage->afterCommit(function() use($sender,$kind,$value,$next) : void{
+            // The displayed selection and runtime effects advance only after COMMIT.
+            $this->record=$next;$this->busy=false;
+            if($this->stopped){return;}
+            if($kind==='emote'){$this->nextEmoteTick=0;}else{$this->nextParticleTick=0;}
+            $this->tickEffects();
+            if($sender->isConnected()){$this->message($sender,'abilities_npc_'.$kind.'_set',['value'=>$value]);}
+        });
     }
     private function decoration(array $data) : Item{
         $item=StringToItemParser::getInstance()->parse($data['item']);$item->setCustomName(str_replace('&','§',$data['name']));
@@ -104,6 +163,7 @@ final class AbilityManager implements Listener{
             $at=$p->getLocation();$next=array_replace($next,['world'=>$at->getWorld()->getFolderName(),'x'=>$at->x,'y'=>$at->y,'z'=>$at->z,'yaw'=>$at->yaw,'pitch'=>$at->pitch]);
             if($action==='spawn'){
                 $skin=$p->getSkin();$next['skin']=['id'=>$skin->getSkinId(),'data'=>base64_encode($skin->getSkinData()),'cape'=>base64_encode($skin->getCapeData()),'geometry'=>$skin->getGeometryName(),'geometryData'=>base64_encode($skin->getGeometryData())];
+                $next['emote']=NpcEffectRegistry::NONE;$next['particle']=NpcEffectRegistry::NONE;
             }
         }
         if(in_array($action,['tp','teleport'],true) && $this->npc!==null && !$this->npc->isClosed()){
@@ -115,13 +175,14 @@ final class AbilityManager implements Listener{
         $this->busy=true;$this->storage->replace('holograms',$records);
         $this->storage->afterCommit(function() use($p,$next,$action) : void{
             $this->hologram?->hide();$this->record=$next;$this->busy=false;
+            if($this->stopped){return;}
             if($next===null){$this->removeEntity();}
             $this->tick();if($p->isConnected()){$this->message($p,$action==='despawn'?'abilities_npc_removed':($action==='spawn'?'abilities_npc_spawned':'abilities_npc_moved'));}
         });
     }
-    private function removeEntity() : void{$this->hologram?->remove(); $this->hologram = null;if($this->npc!==null && !$this->npc->isClosed()){$this->npc->close();}$this->npc=null;}
+    private function removeEntity() : void{$this->hologram?->remove(); $this->hologram = null;if($this->npc!==null && !$this->npc->isClosed()){$this->npc->close();}$this->npc=null;$this->effectEntityId=null;$this->nextEmoteTick=$this->nextParticleTick=0;}
     public function tick() : void{
-        if(!$this->core->isReady()){return;}
+        if($this->stopped || !$this->core->isReady()){return;}
         if($this->record!==null && ($this->npc===null || $this->npc->isClosed())){
             $this->hologram?->remove(); $this->hologram = null;
             $r=$this->record;$wm=$this->core->getServer()->getWorldManager();$world=$wm->getWorldByName($r['world']);
@@ -144,6 +205,24 @@ final class AbilityManager implements Listener{
             $this->hologram->refresh();
         }
     }
+    /** Driven by the core's existing one-tick loop, never a task per effect. */
+    public function tickEffects() : void{
+        $npc=$this->npc;
+        if($this->stopped || !$this->core->isReady() || $this->record===null || $npc===null || $npc->isClosed() || !$npc->getWorld()->isLoaded()){return;}
+        if($this->effectEntityId!==$npc->getId()){
+            $this->effectEntityId=$npc->getId();$this->nextEmoteTick=$this->nextParticleTick=0;
+        }
+        $at=$npc->getPosition();$cx=$at->getFloorX()>>4;$cz=$at->getFloorZ()>>4;
+        $viewers=array_values(array_filter($npc->getViewers(),static fn(Player $p)=>$p->isConnected() && $p->getWorld()===$npc->getWorld() && $p->hasReceivedChunk($cx,$cz)));
+        if($viewers===[]){$this->nextEmoteTick=$this->nextParticleTick=0;return;}
+        $now=$this->core->getServer()->getTick();
+        $emote=NpcEffectRegistry::emoteId($this->selectedEffect('emote'));
+        if($emote!==null && $now>=$this->nextEmoteTick){$npc->emote($emote);$this->nextEmoteTick=$now+$this->settings['effects']['emote']['interval-ticks'];}
+        $particle=$this->selectedEffect('particle');
+        if($particle!==NpcEffectRegistry::NONE && $now>=$this->nextParticleTick){
+            NpcParticleDesign::render($npc,$particle,$now,$viewers);$this->nextParticleTick=$now+$this->settings['effects']['particle']['interval-ticks'];
+        }
+    }
     public function onQuit(PlayerQuitEvent $event) : void{unset($this->opened[$event->getPlayer()->getId()]);}
-    public function shutdown() : void{$this->removeEntity();}
+    public function shutdown() : void{$this->stopped=true;$this->removeEntity();}
 }

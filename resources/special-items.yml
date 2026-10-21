@@ -18,6 +18,13 @@ menu:
     item: barrier
     name: '&cCerrar'
 npc:
+  # Las selecciones de /abilities npc setemote y setparticle se guardan en SQLite.
+  # Intervalos en ticks: 20 ticks = 1 segundo a 20 TPS. Los cambios usan /hcf reload.
+  effects:
+    emote:
+      interval-ticks: 160 # 8 segundos; entero entre 20 y 72000.
+    particle:
+      interval-ticks: 4 # 0.2 segundos; entero entre 2 y 1200.
   hologram:
     height: 2.3
     line-spacing: 0.22

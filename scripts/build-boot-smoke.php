@@ -71,6 +71,22 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $entity->close();$holograms->syncVisibility();
                 if(!$bound->isRemoved() || $holograms->get('smoke:fixed')!==null || $holograms->get('smoke:entity')!==null){throw new \RuntimeException('Hologram API cleanup failed');}
                 $this->getLogger()->info('HCF_HOLOGRAM_API_OK fixed=1 attached=1 cleanup=1');
+                $abilityNpc=new \RyzeMCBE\HardCoreFactions\ability\AbilityNpc(
+                    \pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world),
+                    new \pocketmine\entity\Skin('hcf-npc-smoke',str_repeat("\x80",8192)),
+                    static function(\pocketmine\player\Player $player):void{}
+                );
+                if($abilityNpc->canSaveWithChunk()){throw new \RuntimeException('Ability NPC can be saved with chunks');}
+                $abilityNpc->emote(\RyzeMCBE\HardCoreFactions\ability\NpcEffectRegistry::emoteId('wave'));
+                foreach(array_slice(\RyzeMCBE\HardCoreFactions\ability\NpcEffectRegistry::particles(),1) as $design){
+                    \RyzeMCBE\HardCoreFactions\ability\NpcParticleDesign::render($abilityNpc,$design,$server->getTick(),[]);
+                }
+                $abilityHologram=$holograms->attachTo('smoke:abilities',$abilityNpc,['Abilities']);
+                $abilityNpc->teleport($abilityNpc->getPosition()->add(1,0,0));$holograms->syncVisibility();
+                if($abilityHologram->getPosition()?->x!==$abilityNpc->getPosition()->x){throw new \RuntimeException('Ability NPC hologram did not follow teleport');}
+                $abilityNpc->close();$holograms->syncVisibility();
+                if(!$abilityHologram->isRemoved()){throw new \RuntimeException('Ability NPC hologram was not removed');}
+                $this->getLogger()->info('HCF_NPC_EFFECTS_OK emotes=18 particles=6');
                 $probe=new SaveProbe($server);$probe->saveConfirmed();
                 foreach(['cancel','alter'] as $mode){
                     $this->saveMode=$mode;$caught=false;

@@ -7,6 +7,7 @@ namespace RyzeMCBE\HardCoreFactions\command;
 use CortexPE\Commando\BaseCommand;
 use CortexPE\Commando\BaseSubCommand;
 use pocketmine\command\CommandSender;
+use pocketmine\network\mcpe\protocol\types\command\CommandOverload;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
 final class HcfCommand extends BaseCommand{
@@ -28,6 +29,22 @@ final class HcfCommand extends BaseCommand{
     }
     public function onRun(CommandSender $sender, string $aliasUsed, array $args) : void{
         $this->core->dispatchHcfCommand($sender, $this->getName(), $this->getRawArguments());
+    }
+    /** Keep native visibility/permissions, with a separate suggestion set for each NPC action. */
+    public function getNetworkOverloads(CommandSender $sender) : array{
+        $result=[];
+        foreach(parent::getNetworkOverloads($sender) as $overload){
+            $parameters=$overload->getParameters();$prefix=$parameters[0] ?? null;
+            $name=$prefix?->enum?->getValues()[0] ?? null;
+            $variants=$this->definition['subs'][$name]['variants'] ?? null;
+            if($variants===null){$result[]=$overload;continue;}
+            foreach($variants as $arguments){
+                $branch=[clone $prefix];
+                foreach($arguments as $spec){$branch[]=(new HcfArgument($this->registry,$spec))->getNetworkParameterDataFor($sender);}
+                $result[]=new CommandOverload(false,$branch);
+            }
+        }
+        return $result;
     }
 }
 

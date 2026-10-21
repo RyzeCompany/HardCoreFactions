@@ -1,6 +1,15 @@
 # Pruebas finales en RyzeMP
 
-Validación visual completa pendiente. Beta.30 pasó 54 scripts y 1.306 comprobaciones locales sin SKIP, incluido el registro real de los 19 listeners y el contrato de espectadores de Human en RyzeMP. La integración automática requiere `SUBMODULE_TOKEN` con lectura a RyzeMP, BedrockProtocol y BedrockData; el resultado del último commit en Actions incluye arranque y ciclo de vida de la nueva API con una entidad nativa. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+## Efectos del NPC de beta.31
+
+- Probar `/abilities npc list`, `list emotes` y `list particles` con y sin NPC; 18 emotes y seis diseños, `none`, selección actual o aviso de NPC ausente. Verificar sugerencias propias para setemote, setparticle y list; un jugador sin permiso administrativo no debe verlas ni ejecutarlas.
+- Conservar SQLite y los YML al actualizar. Un NPC anterior debe mantener ubicación, skin y holograma, con efectos apagados. Activar cada emote y diseño; el cambio se aplica después de confirmar SQL. Comprobar el aspecto de los seis patrones y que los emotes se ven en clientes Bedrock de distintas versiones; la codificación correcta no garantiza que cada cliente incluya todos los recursos de animación.
+- Combinar `setemote wave` y `setparticle flame`; a 20 TPS, el saludo se repite cada 8 s y el patrón se emite cada 0,2 s. Probar nombres inválidos, setter sin valor y `none`: no deben mover al NPC ni cambiar su skin. `none` deja terminar la animación y las partículas ya emitidas.
+- Mover el NPC con `tp`/`teleport`, también entre mundos; efectos y holograma siguen su posición, sin emisiones nuevas en el mundo anterior. Dos cuentas deben ver una entidad; descargar y recibir chunks, reconectar y retirar todos los espectadores detiene/restaura las emisiones apropiadas.
+- Editar ambos `npc.effects.*.interval-ticks`, ejecutar `/hcf reload` y comprobar que se aplican sin perder selecciones. Un intervalo inválido rechaza toda la recarga. Reiniciar, visitar el NPC, eliminarlo y crear otro: restaura las selecciones al reiniciar y comienza en `none` tras recrearlo.
+- CI exige `HCF_NPC_EFFECTS_OK emotes=18 particles=6` al construir/mover/cerrar un NPC real. Las pruebas de flujo comprueban COMMIT, rollback, reinicio, recarga y limpieza; las nativas verifican los 18 emotes y las partículas reales, sin sustituir sus métodos por dobles.
+
+Validación visual completa pendiente. Beta.31 pasó 56 scripts y 1.421 comprobaciones locales sin SKIP, incluido el registro real de los 19 listeners, el contrato de espectadores de Human y los emotes/partículas nativos de RyzeMP. La integración automática requiere `SUBMODULE_TOKEN` con lectura a RyzeMP, BedrockProtocol y BedrockData; el resultado del último commit en Actions incluye arranque y ciclo de vida de los hologramas y del NPC nativo. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
 
 ## API común de hologramas de beta.30
 

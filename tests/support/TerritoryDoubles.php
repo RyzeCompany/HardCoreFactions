@@ -57,6 +57,7 @@ namespace pocketmine\plugin{
 namespace pocketmine\math{
     class Vector3{
         public function __construct(public int|float $x, public int|float $y, public int|float $z){}
+        public function add(float $x,float $y,float $z) : self{return new self($this->x+$x,$this->y+$y,$this->z+$z);}
         public function distanceSquared(Vector3 $p) : float{return ($this->x-$p->x)**2+($this->y-$p->y)**2+($this->z-$p->z)**2;}
         public function distance(Vector3 $p) : float{return sqrt($this->distanceSquared($p));}
         public function getFloorX() : int{return (int) floor($this->x);}
