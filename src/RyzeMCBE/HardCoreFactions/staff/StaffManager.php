@@ -38,12 +38,15 @@ final class StaffManager{
         $receipt=$p->staffReceipt();
         if($receipt!==null){
             if(($receipt['phase']??'')!=='restored'){ $p->kick('§cFalta la copia de recuperacion staff. Contacta con administracion.');return;}
-            $p->setStaffReceipt(null);$p->saveConfirmed();
+            // A previous connection may have staged deletion without COMMIT yet.
+            // Keep the restored receipt until that revision is durable.
+            $this->busy[$this->id($p)]=$receipt['token'];
+            $this->store->afterCommit(fn()=>$this->finishRestore($p,$receipt['token'],true));return;
         }
         if(($this->settings['auto-staff-on-join']??false)&&$p->hasPermission('hardcorefactions.staff')){$this->enter($p);}
     }
     public function enter(Player $p) : void{
-        if(!$p instanceof HcfPlayer || $this->active($p) || $this->core->getDeliveryManager()->pending($p)||$this->core->getLoggerManager()->isPending($p)){return;}
+        if(!$p instanceof HcfPlayer || $this->active($p) || $this->pending($p) || $this->core->getDeliveryManager()->pending($p)||$this->core->getLoggerManager()->isPending($p)){return;}
         if($this->core->getCombatManager()->tagRemaining($p)>0){$p->sendMessage('§cEspera a que termine el CombatTag.');return;}
         // Cursor/crafting are not persisted by RyzeMP character saves. Do not
         // capture them while closing a full window could spill items to the world.
@@ -53,7 +56,7 @@ final class StaffManager{
         }
         $this->core->getMenuManager()->closeFor($p);$this->core->getClassManager()->clear($p,true);
         $id=$this->id($p);$token=bin2hex(random_bytes(16));
-        $this->records[$id]=['token'=>$token,'snapshot'=>StaffSnapshot::capture($p)];$this->busy[$id]=true;$this->stage();
+        $this->records[$id]=['token'=>$token,'snapshot'=>StaffSnapshot::capture($p)];$this->busy[$id]=$token;$this->stage();
         $this->store->afterCommit(function() use($p,$id,$token):void{
             if(!$this->core->isReady()||!$p->isConnected()||($this->records[$id]['token']??null)!==$token){return;}
             try{
@@ -72,7 +75,7 @@ final class StaffManager{
     }
     public function leave(Player $p,bool $immediate=false,bool $auto=false) : void{
         if(!$p instanceof HcfPlayer||!$this->active($p)){return;}
-        $id=$this->id($p);$record=$this->records[$id];$this->busy[$id]=true;
+        $id=$this->id($p);$record=$this->records[$id];$this->busy[$id]=$record['token'];
         $restore=function() use($p,$id,$record,$auto):void{
             if(!$p->isConnected()||($this->records[$id]['token']??null)!==$record['token']){return;}
             try{
@@ -82,17 +85,19 @@ final class StaffManager{
                     StaffSnapshot::restore($p,$record['snapshot']);$p->setStaffReceipt(['token'=>$record['token'],'phase'=>'restored']);$p->saveConfirmed();
                 }
                 unset($this->records[$id],$this->build[$id]);$this->stage();
-                $this->store->afterCommit(function() use($p,$id,$record,$auto):void{
-                    if($p->isConnected()&&$p->staffReceipt()===['token'=>$record['token'],'phase'=>'restored']){
-                        $p->setStaffReceipt(null);try{$p->saveConfirmed();}catch(\Throwable $e){$this->store->fail($e);return;}
-                        $this->vanish($p,false);$p->sendMessage('§aTu estado anterior ha sido restaurado.');
-                    }
-                    unset($this->busy[$id]);
-                    if($auto&&$this->core->isReady()&&$p->isConnected()&&($this->settings['auto-staff-on-join']??false)&&$p->hasPermission('hardcorefactions.staff')){$this->enter($p);}
-                });
+                $this->store->afterCommit(fn()=>$this->finishRestore($p,$record['token'],$auto));
             }catch(\Throwable $e){$this->store->fail($e);}
         };
         if($immediate){$restore();}else{$this->store->afterCommit($restore);}
+    }
+    /** Called only after the SQL deletion is committed, including fast reconnects. */
+    private function finishRestore(HcfPlayer $p,string $token,bool $auto) : void{
+        if(!$p->isConnected()||$p->staffReceipt()!==['token'=>$token,'phase'=>'restored']){return;}
+        $p->setStaffReceipt(null);
+        try{$p->saveConfirmed();}catch(\Throwable $e){$this->store->fail($e);return;}
+        $this->vanish($p,false);$p->sendMessage('§aTu estado anterior ha sido restaurado.');
+        $id=$this->id($p);if(($this->busy[$id]??null)===$token){unset($this->busy[$id]);}
+        if($auto&&$this->core->isReady()&&($this->settings['auto-staff-on-join']??false)&&$p->hasPermission('hardcorefactions.staff')){$this->enter($p);}
     }
     public function vanish(Player $p,bool $enabled) : void{
         $id=$this->id($p);if($enabled){$this->vanished[$id]=true;}else{unset($this->vanished[$id]);}

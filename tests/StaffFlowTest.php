@@ -25,6 +25,10 @@ $viewer->permissionOverrides['hardcorefactions.staff.freeze.bypass']=false;$staf
 $staff->leave($p);$sql->drain();
 staffCheck(!$staff->active($p)&&$p->staffReceipt()===null&&ItemCodec::encodeAll($p->getInventory()->getContents())===$snapshot&&$p->getArmorInventory()->getItem(1)->kind==='diamond_chestplate'&&$p->getOffHandInventory()->getItem(0)->kind==='shield','salir restaura inventario armadura y mano secundaria y retira recibo');
 staffCheck($p->getGamemode()===GameMode::SURVIVAL&&$p->getEffects()->get(VanillaEffects::SPEED())?->getDuration()===800&&$viewer->canSee($p),'salir restaura modo efectos y visibilidad');
+$staff->enter($p);$sql->drain();$staff->leave($p);$quickNative=$p->saveNBT();$p->connected=false;$staff->quit($p);
+$quick=reloadStaffPlayer($world,$quickNative);$server->players['Alice']=$quick;$staff->join($quick);
+staffCheck($staff->pending($quick)&&$quick->staffReceipt()['phase']==='restored','reconexion antes de COMMIT conserva recibo restored y bloquea interacciones');
+$sql->drain();staffCheck(!$staff->pending($quick)&&$quick->staffReceipt()===null,'reconexion rapida libera el estado solo despues de confirmar borrado SQL');$p=$quick;
 $p->getInventory()->setItem(9,new Item('fresh_reward'));$staff->leave($p);$sql->drain();staffCheck($p->getInventory()->getItem(9)->kind==='fresh_reward','salida repetida no pisa equipo adquirido despues de restaurar');
 $p->setGamemode(GameMode::SPECTATOR);$p->setEotwReceipt(['run'=>'past-event','previous'=>'SURVIVAL']);$staff->enter($p);$sql->drain();
 $reconcile=new ReflectionMethod($core->getGameplayManager(),'reconcileEotw');$reconcile->invoke($core->getGameplayManager(),$p);
