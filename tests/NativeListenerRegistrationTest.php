@@ -58,7 +58,7 @@ try{
         if($owner instanceof \RyzeMCBE\HardCoreFactions\staff\StaffListener){$joinPriorities['staff']=$handler->getPriority();}
         if($owner instanceof \RyzeMCBE\HardCoreFactions\rank\RankListener){$joinPriorities['rank']=$handler->getPriority();}
     }
-    nativeListenerCheck($joinPriorities['staff']>$joinPriorities['rank'],'staff auto y vanish consultan permisos despues de adjuntar rangos');
+    nativeListenerCheck(array_search($joinPriorities['staff'],\pocketmine\event\EventPriority::ALL,true)>array_search($joinPriorities['rank'],\pocketmine\event\EventPriority::ALL,true),'staff auto y vanish consultan permisos despues de adjuntar rangos');
     nativeListenerCheck($count > 0, 'la regresion descubre los listeners de produccion');
     $found = false;
     foreach($handlers->getHandlersFor(PlayerItemUseEvent::class) as $handler){
