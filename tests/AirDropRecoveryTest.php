@@ -58,7 +58,7 @@ $p=new HcfPlayer('Alice',$world);$server->players=['Alice'=>$p];$core->getFactio
 $m=$core->getAirDropManager();$p->getInventory()->setItem(0,$m->token());$clicked=new Position(500,64,500,$world);$target=new Position(500,65,500,$world);
 $m->activate($p,$clicked);$id=$m->at($target);$sql->drain();$world->setBlock($target,new AirDropTestBlock($target));recoveryAge($m,$store,$id);$m->tickEffects();
 recoveryDropCheck($m->at($target)===$id,'cancelacion conserva reserva hasta confirmar eliminacion SQL');$sql->drain();
-recoveryDropCheck(!$world->getBlock($target)->isAir()&&$world->getTile($target)===null&&$m->at($target)===null&&$p->getInventory()->contains($m->token())&&$server->dispatched===[],
+recoveryDropCheck($world->getBlock($target)->getTypeId()!==\pocketmine\block\VanillaBlocks::AIR()->getTypeId()&&$world->getTile($target)===null&&$m->at($target)===null&&$p->getInventory()->contains($m->token())&&$server->dispatched===[],
     'obstaculo tardio se conserva y reembolsa un token sin ejecutar comandos');
 $sql->failNextWrite=true;$m->activate($p,new Position(504,64,504,$world));$caught=false;try{$sql->drain();}catch(Throwable){$caught=true;}
 recoveryDropCheck($caught&&!$store->isReady()&&$p->getInventory()->contains($m->token()),'rollback inicial SQL deja el token intacto');

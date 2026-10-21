@@ -67,7 +67,7 @@ namespace pocketmine\event\block{
 namespace{
     class AirDropTestBlock{
         public function __construct(private ?\pocketmine\world\Position $position=null,private bool $air=false){}
-        public function isAir():bool{return $this->air;}
+        public function getTypeId():int{return $this->air?10000:23;}
         public function getPosition():\pocketmine\world\Position{return $this->position;}
         public function getStateId():int{return $this->air?10000:23;}
     }

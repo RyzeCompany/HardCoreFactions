@@ -163,3 +163,10 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - Comprobar que la crate mantiene la posicion, las lineas y la separacion configuradas. Los contadores solo cambian cuando corresponde y no debe forzarse la carga del chunk.
 - En Conquest, capturar una zona y morir con puntos acumulados; los mensajes de captura y penalizacion solo deben aparecer tras confirmar el guardado. Repetir con la muerte de un Combat Logger y confirmar que sus estadisticas y los puntos se guardan juntos.
 - En una copia de pruebas, provocar un error SQL durante una captura y una penalizacion. No debe anunciarse un cambio revertido; las protecciones del nucleo deben seguir activas hasta reparar el almacenamiento. La comprobacion automatica usa SQLite y la API nativa de RyzeMP; la visual de Bedrock se valida en este servidor de pruebas.
+
+
+# Comprobaciones de beta.35
+
+- Configurar un premio en `/airdrops loot` y activar un token sobre una columna libre fuera de las zonas protegidas: debe consumirse uno, caer y mostrar el dispensador con su premio sin errores `isAir()`.
+- Repetir con un bloque en el destino y con un techo al final de la altura libre requerida: debe rechazarse sin consumir el token. Colocar un obstáculo durante la caída debe conservarlo y reembolsar un token.
+- Reiniciar con un AirDrop listo y comprobar su reconstrucción sobre aire. Un bloque o tile ajeno en el destino debe conservarse.

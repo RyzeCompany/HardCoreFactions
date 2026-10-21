@@ -159,7 +159,7 @@ final class AirDropManager implements Listener{
             $this->core->isProtectedFixture($clicked)||$this->at($target)!==null){throw new DomainException('airdrop_zone_denied');}
         if($world->getSafeSpawn()->distance($clicked)<$settings['minimum-spawn-distance']){throw new DomainException('airdrop_spawn_distance');}
         if(!$world->isInWorld($p['x'],$p['y']+$settings['clearance-blocks']-1,$p['z'])){throw new DomainException('airdrop_no_space');}
-        for($y=$p['y'];$y<$p['y']+$settings['clearance-blocks'];++$y){if(!$world->getBlockAt($p['x'],$y,$p['z'])->isAir()||$world->getTile(new Position($p['x'],$y,$p['z'],$world))!==null){throw new DomainException('airdrop_no_space');}}
+        for($y=$p['y'];$y<$p['y']+$settings['clearance-blocks'];++$y){if($world->getBlockAt($p['x'],$y,$p['z'])->getTypeId()!==VanillaBlocks::AIR()->getTypeId()||$world->getTile(new Position($p['x'],$y,$p['z'],$world))!==null){throw new DomainException('airdrop_no_space');}}
         $selected=AirDropLoot::draw($this->loot['entries']);$id=bin2hex(random_bytes(16));
         $this->drops[$id]=['owner'=>FactionManager::uuid($player),'position'=>$p,'phase'=>'pending','started'=>0.0,
             'contents'=>$selected['items'],'commands'=>$selected['commands'],'commands-claimed'=>false,'settings'=>$settings,'busy'=>null];
@@ -205,7 +205,7 @@ final class AirDropManager implements Listener{
         if($drop['phase']!=='ready'){return;}
         if($tile===null){
             // Reconstruct only in empty space; an unrelated player block is never overwritten.
-            if(!$world->getBlock($p)->isAir()||$world->getTile($p)!==null){return;}
+            if($world->getBlock($p)->getTypeId()!==VanillaBlocks::AIR()->getTypeId()||$world->getTile($p)!==null){return;}
             $world->setBlock($p,VanillaBlocks::DISPENSER());
             $old=$world->getTile($p);if($old!==null){$old->close();}
             $tile=new AirDropTile($world,$p);$tile->bind($id);$world->addTile($tile);
@@ -252,7 +252,7 @@ final class AirDropManager implements Listener{
             $elapsed=max(0,($now-$drop['started'])*20);$s=$drop['settings'];
             if($drop['phase']==='descending'){
                 if($elapsed>=$s['deploy-delay-ticks']+$s['fall-ticks']){
-                    if(!$p->getWorld()->getBlock($p)->isAir()||$p->getWorld()->getTile($p)!==null||
+                    if($p->getWorld()->getBlock($p)->getTypeId()!==VanillaBlocks::AIR()->getTypeId()||$p->getWorld()->getTile($p)!==null||
                         !$this->territoryStillAllowed($drop,$p)){$this->cancelDeployment($id);continue;}
                     $this->drops[$id]['phase']='ready';$this->claimCommands($id);
                     $this->storage->afterCommit(function() use($id,$p):void{if(!$this->stopped&&$this->core->isReady()){$this->syncTile($id,$p);}});

@@ -56,7 +56,7 @@ jobs:
       - name: Publicar PHAR para la integracion nativa
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta34
+          name: HardCoreFactions-beta35
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 14
@@ -86,7 +86,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: RyzeMCBE/RyzeMP
-          ref: 9b7ce9192939149cba00b5059f021e625c041238
+          ref: 6003a436749f4f2a532789e34b1d250656d1799e
           path: .build-deps/ryzemp
           token: ${{ secrets.SUBMODULE_TOKEN }}
           persist-credentials: false
@@ -97,7 +97,7 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.SUBMODULE_TOKEN }}"}}'
       - uses: actions/download-artifact@v4
         with:
-          name: HardCoreFactions-beta34
+          name: HardCoreFactions-beta35
           path: build
       - name: Preparar dependencias y PHAR nativo
         shell: bash
@@ -134,6 +134,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: HCF-beta34-native-log
+          name: HCF-beta35-native-log
           path: ${{ runner.temp }}/hcf-boot.log
           if-no-files-found: ignore

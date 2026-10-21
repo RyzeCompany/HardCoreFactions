@@ -19,6 +19,13 @@ $m=$core->getAirDropManager();$a->getInventory()->setItem(0,$m->token(2));$click
 $caught=false;try{$m->activate($a,$clicked);}catch(DomainException $e){$caught=$e->getMessage()==='airdrop_loot_empty';}
 dropCheck($caught&&$a->getInventory()->getItem(0)->getCount()===2&&$store->collection('airdrops')===[],'loot vacio no consume token ni crea despliegue');
 dropLoot($m,$store);$store->flush();$sql->drain();
+foreach([0,yaml_parse_file(__DIR__.'/../resources/airdrops.yml')['clearance-blocks']-1] as $height){
+    $obstacle=new Position(500,65+$height,500,$world);$key='500:'.(65+$height).':500';$world->blocks[$key]=new AirDropTestBlock($obstacle);
+    $caught=false;try{$m->activate($a,$clicked);}catch(DomainException $e){$caught=$e->getMessage()==='airdrop_no_space';}
+    dropCheck($caught&&$a->getInventory()->getItem(0)->getCount()===2&&$store->collection('airdrops')===[]&&$store->collection('deliveries')===[],
+        'obstaculo a altura '.$height.' rechaza activacion sin consumir token ni crear entrega');
+    unset($world->blocks[$key]);
+}
 $m->activate($a,$clicked);$id=$m->at($target);
 dropCheck($id!==null&&$a->getInventory()->getItem(0)->getCount()===2&&$store->collection('airdrops')[$id]['phase']==='pending','activacion reserva destino y premios antes del debito nativo');
 $caught=false;try{$m->activate($b,$clicked);}catch(DomainException){$caught=true;}dropCheck($caught,'destino reservado no admite segunda activacion');
@@ -45,7 +52,7 @@ dropCheck($store->collection('deliveries')===[]&&$world->getTile($target)===$til
 $caught=false;try{$m->activate($a,new Position(504,64,504,$world));}catch(DomainException){$caught=true;}dropCheck($caught,'AntiTrapper tambien impide desplegar otro contenedor');
 $core->getGameplayManager()->setCooldown($a,'AntiTrapperTarget',0);
 $break=new BlockBreakEvent($a,$world->getBlock($target));$m->onBreak($break);$sql->drain();
-dropCheck($break->isCancelled()&&$m->at($target)===null&&$world->getBlock($target)->isAir(),'romper confirma entrega y retira el dispensador');
+dropCheck($break->isCancelled()&&$m->at($target)===null&&$world->getBlock($target)->getTypeId()===\pocketmine\block\VanillaBlocks::AIR()->getTypeId(),'romper confirma entrega y retira el dispensador');
 dropCheck($a->getInventory()->contains((new Item('gold'))->setCount(3)),'rotura recupera el loot por la entrega confirmada');
 // A stale world snapshot cannot resurrect a removed box or reward.
 $ghost=new AirDropTile($world,$target);$ghost->bind($id);$world->addTile($ghost);(new ReflectionMethod($m,'syncTile'))->invoke($m,$id,$target);

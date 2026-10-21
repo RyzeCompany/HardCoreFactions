@@ -1,4 +1,6 @@
-# HardCoreFactions — 0.1.0-beta.34
+# HardCoreFactions — 0.1.0-beta.35
+
+Beta.35 corrige el crash `Air::isAir()` al activar AirDrops. Las tres comprobaciones de espacio (activación, aterrizaje y reconstrucción) usan `Block::getTypeId()` y `VanillaBlocks::AIR()` de RyzeMP. Se elimina el método inexistente del doble de pruebas. La regresión nativa reproduce el fallo en beta.34 y comprueba aire, piedra, agua y tiles ajenos con las clases reales; las pruebas de flujo verifican la columna libre, consumo del token, aterrizaje, reembolso y reinicios. La API de referencia y CI quedan fijadas al RyzeMP del crash, `6003a436749f4f2a532789e34b1d250656d1799e`; los 1.749 archivos de código del PHAR usado para las pruebas coinciden por hash con esa revisión.
 
 Corrección de beta.34: abrir un menú virtual ya no pasa por la consulta de tiles de AirDrops. El manejador acepta únicamente inventarios nativos de dispensador, comprueba `Position::isValid()` antes de acceder al mundo y descarta sincronizaciones diferidas cuyo mundo se descargó. La regresión nativa usa InvMenu y las clases reales de RyzeMP para comprobar ventanas de 9/27/54 espacios, identidad del dispensador, posiciones sin mundo y protección de tolvas. Validación local: 168 archivos PHP sin errores de sintaxis y 65 scripts con 1.562 comprobaciones, sin fallos ni SKIP. El PHAR difiere de beta.33 únicamente en el manifiesto y `AirDropManager.php`; la comprobación dentro del juego está en `SERVER_TESTS.md`.
 
