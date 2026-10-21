@@ -16,7 +16,7 @@ $core->getRankManager()->setRank('Bob','vip');$sql->drain();
 $core->getGameplayManager()->setCooldown($b,'EnderPearl',15);$core->getGameplayManager()->execute($a,'sotw',['on','2m']);$sql->drain();
 $beforeFaction=$f->snapshot();$beforeProfiles=$store->collection('profiles');$beforeEvents=$store->collection('events');$beforeCombat=$store->collection('combat');
 $logger=new LoggerState();$logger->create('offline','Offline',['world'=>'world','x'=>500,'y'=>64,'z'=>500],[],microtime(true));(new ReflectionProperty($core->getLoggerManager(),'state'))->setValue($core->getLoggerManager(),$logger);$loggerBefore=$logger->snapshot();
-$listeners=count($server->listeners);$ids=[];foreach(['factionManager','classManager','gameplayManager','combatManager','loggerManager','deliveryManager','rankManager','specialItemManager','worldRules'] as $key){$ids[$key]=spl_object_id(reloadProperty($core,$key));}
+$listeners=count($server->listeners);$ids=[];foreach(['hologramService','factionManager','classManager','gameplayManager','combatManager','loggerManager','deliveryManager','rankManager','specialItemManager','worldRules'] as $key){$ids[$key]=spl_object_id(reloadProperty($core,$key));}
 $config=[];foreach(\RyzeMCBE\HardCoreFactions\config\ConfigSnapshot::FILES as $name){$config[$name]=yaml_parse_file($folder.'/'.$name);}
 $config['messages.yml']['command_no_permission']='&cRELOADED';
 $config['hcf.yml']['combat-tag-seconds']=17;$config['hcf.yml']['logout-seconds']=9;$config['hcf.yml']['maximum-faction-members']=6;

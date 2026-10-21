@@ -47,6 +47,7 @@ final class HardCoreFactions extends PluginBase{
     private StateStore $storage;
     private bool $ready = false;
     private \RyzeMCBE\HardCoreFactions\ability\AbilityManager $abilityManager;
+    private \RyzeMCBE\HardCoreFactions\hologram\HologramService $hologramService;
     private \RyzeMCBE\HardCoreFactions\gameplay\WorldRules $worldRules;
     private bool $stopping = false;
     private ClaimManager $claimManager;
@@ -105,6 +106,7 @@ final class HardCoreFactions extends PluginBase{
     }
 
     private function activate() : void{
+        $this->getServer()->getPluginManager()->registerEvents($this->getHologramService(), $this);
         $this->factionManager = new FactionManager($this, $this->storage);
         $this->statsManager = new StatsManager($this, $this->storage);
         $this->utilityManager = new \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager($this, $this->storage);
@@ -150,7 +152,6 @@ final class HardCoreFactions extends PluginBase{
         $this->presentationManager = new PresentationManager($this);
         $this->getServer()->getPluginManager()->registerEvents($this->presentationManager, $this);
         $this->hologramManager = new \RyzeMCBE\HardCoreFactions\presentation\HologramManager($this, $this->storage);
-        $this->getServer()->getPluginManager()->registerEvents($this->hologramManager, $this);
 
         foreach($this->getServer()->getOnlinePlayers() as $player){
             $this->claimManager->clear($player, true);
@@ -163,14 +164,12 @@ final class HardCoreFactions extends PluginBase{
         $this->ready = true;
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             try{
-                $this->hologramManager->syncVisibility();
-                $this->crateManager->syncVisibility();
-                $this->abilityManager->syncVisibility();
+                $this->hologramService->syncVisibility();
             }catch(Throwable $e){$this->storageError($e);}
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->abilityManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramManager, $this->crateManager] as $manager){
+                $this->abilityManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -197,6 +196,7 @@ final class HardCoreFactions extends PluginBase{
         if(isset($this->crateManager)){$this->crateManager->shutdown();}
         if(isset($this->specialItemManager)){$this->specialItemManager->shutdown();}
         if(isset($this->hologramManager)){$this->hologramManager->shutdown();}
+        if(isset($this->hologramService)){$this->hologramService->shutdown();}
         if(isset($this->presentationManager)){$this->presentationManager->shutdown();}
         if(isset($this->gameplayManager)){$this->gameplayManager->shutdown();}
         if(isset($this->customEnchantmentManager)){$this->customEnchantmentManager->shutdown();}
@@ -338,6 +338,9 @@ final class HardCoreFactions extends PluginBase{
     public function getKothManager() : KothManager{return $this->kothManager;}
     public function getConquestManager() : \RyzeMCBE\HardCoreFactions\conquest\ConquestManager{return $this->conquestManager;}
     public function getStatsManager() : StatsManager{return $this->statsManager;}
+    public function getHologramService() : \RyzeMCBE\HardCoreFactions\hologram\HologramService{
+        return $this->hologramService ??= new \RyzeMCBE\HardCoreFactions\hologram\HologramService($this->getServer(), $this->isReady(...));
+    }
     public function getHologramManager() : \RyzeMCBE\HardCoreFactions\presentation\HologramManager{return $this->hologramManager;}
 
     public function getRankManager() : RankManager{

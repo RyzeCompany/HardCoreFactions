@@ -67,6 +67,9 @@ namespace pocketmine\math{
 namespace pocketmine\world{
     use pocketmine\math\Vector3;
     class World{
+        public static array $loadedWorlds = [];
+        public bool $loaded = true;
+        public function isLoaded() : bool{return $this->loaded;}
         public array $restored = [];
         public array $drops = [];
         public function dropItem(Vector3 $p, object $item) : void{$this->drops[] = $item;}
@@ -82,7 +85,7 @@ namespace pocketmine\world{
         }
         public function getBlock(Vector3 $p) : object{return $this->getBlockAt($p->getFloorX(), $p->getFloorY(), $p->getFloorZ());}
         public function setBlock(Vector3 $p, object $block) : bool{$this->blocks[$p->getFloorX() . ":" . $p->getFloorY() . ":" . $p->getFloorZ()] = $block; return true;}
-        public function __construct(private string $name){}
+        public function __construct(private string $name){self::$loadedWorlds[$name] = $this;}
         public function getFolderName() : string{return $this->name;}
         public function getSpawnLocation() : Position{return new Position(0,64,0,$this);}
         public function getSafeSpawn(?Vector3 $p = null) : Position{return $p === null ? $this->getSpawnLocation() : new Position($p->x,$p->y,$p->z,$this);}
@@ -360,7 +363,7 @@ namespace pocketmine{
         public function getWorldManager() : object{return new class($this->world){
             public function __construct(private object $world){}
             public function loadWorld(string $name) : bool{return $name===$this->world->getFolderName();}
-            public function getWorldByName(string $name) : ?object{return $name===$this->world->getFolderName() ? $this->world : null;}
+            public function getWorldByName(string $name) : ?object{return \pocketmine\world\World::$loadedWorlds[$name] ?? null;}
             public function getDefaultWorld() : object{return $this->world;}
         };}
     }

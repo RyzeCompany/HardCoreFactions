@@ -8,7 +8,7 @@ function npcCheck(bool $ok,string $label):void{if(!$ok){throw new RuntimeExcepti
 function npcField(object $o,string $name):mixed{return (new ReflectionProperty($o,$name))->getValue($o);}
 $db=tempnam(sys_get_temp_dir(),'hcf-npc-');$folder=sys_get_temp_dir().'/hcf-npc-'.bin2hex(random_bytes(4));mkdir($folder);
 [$core,$sql,$store,$server]=$base=flowCore($db,$folder);$world=new HologramWorld('world');(new ReflectionProperty($server,'world'))->setValue($server,$world);$a=new NpcTestPlayer('Alice',$world);$b=new NpcTestPlayer('Bob',$world);$server->players=['Alice'=>$a,'Bob'=>$b];$server->ops=['Alice'=>true];$a->permission=true;
-foreach($server->players as $p){$core->getFactionManager()->observe($p);}$sql->drain();$manager=$core->getAbilityManager();
+foreach($server->players as $p){$core->getFactionManager()->observe($p);}$sql->drain();$manager=$core->getAbilityManager();$service=$core->getHologramService();
 $manager->execute($b,['npc','spawn']);$sql->drain();npcCheck(npcField($manager,'record')===null,'NPC requiere permiso administrativo');
 $manager->execute($a,['npc','spawn']);npcCheck(npcField($manager,'npc')===null,'NPC no aparece antes de confirmar SQL');
 $manager->execute($a,['npc','spawn']);npcCheck(str_contains(end($a->messages),'confirmando'),'spawn repetido durante escritura no crea duplicados');$sql->drain();$npc=npcField($manager,'npc');
@@ -17,10 +17,10 @@ npcCheck($a->getId()!==spl_object_id($a) && $b->getId()!==spl_object_id($b),'IDs
 npcCheck(($npc->getViewers()[spl_object_id($a)] ?? null)===$a && !isset($npc->getViewers()[$a->getId()]),'espectadores del NPC usan claves de sesion como RyzeMP');
 $manager->tick();npcCheck(count($a->actors)===3 && count($b->actors)===3,'holograma muestra tres lineas y respeta el espacio vacio');
 $positions=array_slice($world->particles,-3);npcCheck(abs($positions[2]['position']->y-66.3)<0.00001 && abs($positions[0]['position']->y-66.96)<0.00001,'altura y espaciado siguen el anclaje del NPC');
-$ids=array_keys($a->actors);$packets=count($a->getNetworkSession()->sent);for($i=0;$i<30;++$i){$manager->syncVisibility();}
+$ids=array_keys($a->actors);$packets=count($a->getNetworkSession()->sent);for($i=0;$i<30;++$i){$service->syncVisibility();}
  npcCheck(array_keys($a->actors)===$ids && count($a->getNetworkSession()->sent)===$packets,'sin cambios se mantienen IDs y no se reenvian actores');
-$a->received['31:31']=false;$manager->syncVisibility();npcCheck($a->actors===[] && count($b->actors)===3,'descargar chunk retira solo las lineas de ese jugador');
-$a->received['31:31']=true;$manager->onChunk(new PlayerPostChunkSendEvent($a,31,31));$manager->syncVisibility();npcCheck(array_keys($a->actors)===$ids,'volver al chunk reutiliza IDs sin duplicar hologramas');
+$a->received['31:31']=false;$service->syncVisibility();npcCheck($a->actors===[] && count($b->actors)===3,'descargar chunk retira solo las lineas de ese jugador');
+$a->received['31:31']=true;$service->onChunk(new PlayerPostChunkSendEvent($a,31,31));$service->syncVisibility();npcCheck(array_keys($a->actors)===$ids,'volver al chunk reutiliza IDs sin duplicar hologramas');
 $npcId=$npc->getId();$a->x=550;$a->z=550;$manager->execute($a,['npc','tp']);$sql->drain();$manager->tick();
  npcCheck(npcField($manager,'npc')->getId()===$npcId && npcField($manager,'npc')->getPosition()->x===550,'tp mueve el mismo NPC a la posicion del administrador');
  npcCheck(count($a->actors)===3 && count($b->actors)===3 && $store->collection('holograms')['abilities-npc']['x']===550,'tp mueve las lineas y persiste la ubicacion nueva');

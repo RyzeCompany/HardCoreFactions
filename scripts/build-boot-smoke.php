@@ -37,8 +37,12 @@ final class HcfBootSmoke extends PluginBase implements Listener{
     }
     protected function onEnable() : void{
         $this->getServer()->getPluginManager()->registerEvents($this,$this);
+        $core=$this->getServer()->getPluginManager()->getPlugin('HardCoreFactions');
+        if(!$core instanceof HardCoreFactions){throw new \RuntimeException('HCF not loaded');}
+        $earlyService=$core->getHologramService();
+        $earlyHologram=$earlyService->createAt('smoke:early',static fn(): ?\pocketmine\world\Position=>null,[]);
         $tries=0;$done=false;
-        $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() use (&$tries,&$done) : void{
+        $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() use (&$tries,&$done,$earlyService,$earlyHologram) : void{
             if($done){return;}
             try{
                 $server=$this->getServer();$core=$server->getPluginManager()->getPlugin('HardCoreFactions');
@@ -52,6 +56,21 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     ++$count;
                 }
                 if($count!==46){throw new \RuntimeException('Unexpected roots '.$count);}
+                $holograms=$core->getHologramService();$world=$server->getWorldManager()->getDefaultWorld();
+                if($holograms!==$earlyService || $holograms->get('smoke:early')!==$earlyHologram){throw new \RuntimeException('Early hologram registration was lost');}
+                $earlyHologram->remove();
+                if($world===null){throw new \RuntimeException('No world for hologram API smoke');}
+                $fixed=$holograms->createAt('smoke:fixed',$world->getSpawnLocation(),['Smoke','']);
+                $fixed->setLines(['Changed'])->setSpacing(0.3);$holograms->tick();$fixed->remove();
+                $entity=new \pocketmine\entity\Villager(\pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world));
+                $entity->setCanSaveWithChunk(false);
+                $bound=$holograms->attachTo('smoke:entity',$entity,['Attached'],height:2.0);
+                $destination=$entity->getPosition()->add(1,0,1);$entity->teleport($destination);
+                $holograms->syncVisibility();
+                if($bound->getPosition()?->x!==$entity->getPosition()->x){throw new \RuntimeException('Hologram attachment did not follow entity');}
+                $entity->close();$holograms->syncVisibility();
+                if(!$bound->isRemoved() || $holograms->get('smoke:fixed')!==null || $holograms->get('smoke:entity')!==null){throw new \RuntimeException('Hologram API cleanup failed');}
+                $this->getLogger()->info('HCF_HOLOGRAM_API_OK fixed=1 attached=1 cleanup=1');
                 $probe=new SaveProbe($server);$probe->saveConfirmed();
                 foreach(['cancel','alter'] as $mode){
                     $this->saveMode=$mode;$caught=false;

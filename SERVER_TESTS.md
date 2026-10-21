@@ -1,6 +1,13 @@
 # Pruebas finales en RyzeMP
 
-Matriz visual preparada; **no ejecutada todavía**. Beta.29 pasó 53 scripts y 1.275 comprobaciones locales sin SKIP, incluido el registro real de los 19 listeners y el contrato de espectadores de Human en RyzeMP. La integración automática requiere `SUBMODULE_TOKEN` con lectura a RyzeMP, BedrockProtocol y BedrockData; su resultado de arranque corresponde al último commit en Actions. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+Validación visual completa pendiente. Beta.30 pasó 54 scripts y 1.306 comprobaciones locales sin SKIP, incluido el registro real de los 19 listeners y el contrato de espectadores de Human en RyzeMP. La integración automática requiere `SUBMODULE_TOKEN` con lectura a RyzeMP, BedrockProtocol y BedrockData; el resultado del último commit en Actions incluye arranque y ciclo de vida de la nueva API con una entidad nativa. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+
+## API común de hologramas de beta.30
+
+- Actualizar conservando todos los YML y SQLite. Ver juntos `/holo`, una crate y el NPC: deben mantener textos, orden de filas, altura y separación. Mirarlos desde dos cuentas y comprobar personalización sin nombres mezclados.
+- Desde una cuenta, descargar/recibir chunks, cambiar de mundo, teletransportarse y reconectar. La segunda conserva sus textos sin parpadeos; la primera recupera una copia por fila. Repetir en clientes Bedrock antiguos y modernos.
+- Editar cada configuración y ejecutar `/hcf reload`. Quitar filas y dejarlas vacías; no deben quedar textos anteriores. Eliminar una crate o el NPC conserva los otros hologramas; moverlos retira el texto de la ubicación previa.
+- Para futuros consumidores, usar `HOLOGRAM_API.md`: probar `createAt()` y `attachTo()` con otra entidad, actualización de líneas y cierre. Un duplicado debe rechazarse conservando el registro anterior. Verificar limpieza al apagar y reconstrucción desde los datos del consumidor tras reiniciar.
 
 ## Holograma del NPC de beta.29
 

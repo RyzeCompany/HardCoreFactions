@@ -1,6 +1,12 @@
-# HardCoreFactions — 0.1.0-beta.29
+# HardCoreFactions — 0.1.0-beta.30
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+
+Beta.30 introduce una API común de hologramas (`HologramService::API_VERSION = 1`) para welcome, crates, abilities y futuras entidades. Un servicio administra las líneas por sesión, chunks, movimiento, reenvíos, variables, salida y apagado. Los managers conservan sus datos SQLite y los textos siguen en sus YML actuales. Se mantiene el anclaje inferior de welcome/NPC y el superior de crates, junto con sus alturas y espaciados. `/hcf reload` conserva el servicio y los hologramas registrados por otros consumidores.
+
+La API permite `createAt()`, `attachTo()`, `setLines()`, `setRenderer()`, `setSpacing()`, `setHeight()`, `moveTo()` y `remove()`. Soporta registro antes de que finalice el arranque asíncrono; muestra el texto cuando HCF está listo. Los hologramas vinculados siguen a la entidad y se eliminan al cerrarla. Un ID duplicado se rechaza sin sobrescribir el existente. Uso y ciclo de vida: [HOLOGRAM_API.md](HOLOGRAM_API.md).
+
+Validación local de beta.30: 148 archivos PHP sin errores de sintaxis; 54 scripts y 1.306 comprobaciones sin fallos ni SKIP. La regresión compartida cubre edición/reducción de filas, variables por jugador, coexistencia de welcome/crate/NPC, entidades arbitrarias, recarga, movimiento y limpieza. La CI exige además `HCF_HOLOGRAM_API_OK fixed=1 attached=1 cleanup=1` con una entidad nativa real. La revisión visual con Bedrock sigue en `SERVER_TESTS.md`.
 
 Beta.29 corrige el holograma ausente sobre el NPC de abilities. RyzeMP indexa `Entity::getViewers()` por `spl_object_id($player)`, mientras HCF consultaba el ID de entidad; ahora la consulta y el registro de líneas usan la identidad del objeto. Se conserva el NPC existente, su ubicación/skin y el texto de `special-items.yml`: basta sustituir el PHAR y reiniciar. La regresión reproduce el fallo con IDs distintos y contrasta `Human::spawnTo()`, `getViewers()` y `despawnFrom()` reales, además de movimiento, cambio de mundo, reconexión de chunks y limpieza por sesión.
 

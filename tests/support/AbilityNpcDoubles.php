@@ -11,7 +11,8 @@ namespace pocketmine\entity{
     class Location extends \pocketmine\world\Position{
         public function __construct(int|float $x,int|float $y,int|float $z,\pocketmine\world\World $world,public float $yaw=0,public float $pitch=0){parent::__construct($x,$y,$z,$world);}
     }
-    class Human{
+    class Entity{}
+    class Human extends Entity{
         private bool $closed=false;private static int $next=9000;private int $id;
         public bool $cancelTeleport=false;public bool $saved=true;public bool $gravity=true;public bool $nameVisible=true;
         public function __construct(private Location $at,private Skin $skin){$this->id=++self::$next;}

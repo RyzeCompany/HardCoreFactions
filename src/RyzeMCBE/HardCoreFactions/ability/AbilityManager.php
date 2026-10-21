@@ -7,8 +7,6 @@ use pocketmine\command\CommandSender;
 use pocketmine\entity\Location;
 use pocketmine\entity\Skin;
 use pocketmine\event\Listener;
-use pocketmine\event\entity\EntityTeleportEvent;
-use pocketmine\event\player\PlayerPostChunkSendEvent;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\item\Item;
 use pocketmine\item\StringToItemParser;
@@ -22,12 +20,11 @@ final class AbilityManager implements Listener{
     private ?AbilityNpc $npc = null;
     private bool $busy = false;
     private array $settings;
-    private NpcHologram $hologram;
+    private ?\RyzeMCBE\HardCoreFactions\hologram\Hologram $hologram = null;
     private array $opened = [];
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $this->record = $storage->collection('holograms')['abilities-npc'] ?? null;
         $this->settings = self::prepare($core, $core->getSpecialItemManager()->settings());
-        $this->hologram = new NpcHologram($core);
     }
     public static function prepare(HardCoreFactions $core, array $config) : array{
         $r=$core->getResource('special-items.yml');try{$defaults=yaml_parse(stream_get_contents($r));}finally{fclose($r);}
@@ -43,7 +40,13 @@ final class AbilityManager implements Listener{
         foreach([$menu['border']['item'],$menu['info']['item'],$menu['close']['item']] as $name){$item=StringToItemParser::getInstance()->parse($name);if($item===null || $item->isNull()){throw new DomainException('special-items.yml: material de menu invalido: '.$name);}}
         return ['menu'=>$menu,'hologram'=>$npc];
     }
-    public function configure(array $settings) : void{$this->hologram->hide(null,true);$this->settings=$settings;$this->core->getMenuManager()->closeCatalogues();}
+    public function configure(array $settings) : void{
+        $this->settings = $settings; $this->core->getMenuManager()->closeCatalogues();
+        if($this->hologram !== null && !$this->hologram->isRemoved()){
+            $this->hologram->setLines($settings['hologram']['lines'])->setHeight($settings['hologram']['height'])
+                ->setSpacing($settings['hologram']['line-spacing']);
+        }
+    }
     private function message(CommandSender $p,string $key,array $fields=[]) : void{$p->sendMessage($this->core->getMessages()->get($key,$fields));}
     private function admin(CommandSender $sender) : void{
         if(!$sender->hasPermission('hardcorefactions.abilities.admin') && !($sender instanceof Player && $this->core->getServer()->isOp($sender->getName()))){throw new DomainException('command_no_permission');}
@@ -104,22 +107,23 @@ final class AbilityManager implements Listener{
             }
         }
         if(in_array($action,['tp','teleport'],true) && $this->npc!==null && !$this->npc->isClosed()){
-            $this->hologram->hide();
+            $this->hologram?->hide();
             if(!$this->npc->teleport($p->getLocation())){throw new DomainException('abilities_npc_teleport_cancelled');}
             $at=$this->npc->getLocation();$next=array_replace($next,['world'=>$at->getWorld()->getFolderName(),'x'=>$at->x,'y'=>$at->y,'z'=>$at->z,'yaw'=>$at->yaw,'pitch'=>$at->pitch]);
         }
         $records=$this->storage->collection('holograms');if($next===null){unset($records['abilities-npc']);}else{$records['abilities-npc']=$next;}
         $this->busy=true;$this->storage->replace('holograms',$records);
         $this->storage->afterCommit(function() use($p,$next,$action) : void{
-            $this->hologram->hide(null,true);$this->record=$next;$this->busy=false;
+            $this->hologram?->hide();$this->record=$next;$this->busy=false;
             if($next===null){$this->removeEntity();}
             $this->tick();if($p->isConnected()){$this->message($p,$action==='despawn'?'abilities_npc_removed':($action==='spawn'?'abilities_npc_spawned':'abilities_npc_moved'));}
         });
     }
-    private function removeEntity() : void{if($this->npc!==null && !$this->npc->isClosed()){$this->npc->close();}$this->npc=null;}
+    private function removeEntity() : void{$this->hologram?->remove(); $this->hologram = null;if($this->npc!==null && !$this->npc->isClosed()){$this->npc->close();}$this->npc=null;}
     public function tick() : void{
         if(!$this->core->isReady()){return;}
         if($this->record!==null && ($this->npc===null || $this->npc->isClosed())){
+            $this->hologram?->remove(); $this->hologram = null;
             $r=$this->record;$wm=$this->core->getServer()->getWorldManager();$world=$wm->getWorldByName($r['world']);
             if($world===null){return;}
             $interested=false;foreach($this->core->getServer()->getOnlinePlayers() as $viewer){if($viewer->isConnected() && $viewer->getWorld()===$world && $viewer->hasReceivedChunk(((int)floor($r['x']))>>4,((int)floor($r['z']))>>4)){$interested=true;break;}}
@@ -131,15 +135,15 @@ final class AbilityManager implements Listener{
                 if($this->npc!==null && !$this->npc->isClosed() && $p->getWorld()===$this->npc->getWorld() && $p->getPosition()->distanceSquared($this->npc->getPosition())<=36){$this->open($p);}
             });$this->npc->spawnToAll();
         }
-        $this->syncVisibility();
+        if($this->npc !== null && !$this->npc->isClosed()){
+            if($this->hologram === null || $this->hologram->isRemoved()){
+                $this->hologram = $this->core->getHologramService()->attachTo('abilities:npc', $this->npc,
+                    $this->settings['hologram']['lines'], height: $this->settings['hologram']['height'])
+                    ->setSpacing($this->settings['hologram']['line-spacing']);
+            }
+            $this->hologram->refresh();
+        }
     }
-    public function syncVisibility() : void{if($this->core->isReady()){$this->hologram->sync($this->npc,$this->settings['hologram']);}}
-    public function onChunk(PlayerPostChunkSendEvent $event) : void{
-        if($this->npc===null || $this->npc->isClosed()){return;}$at=$this->npc->getPosition();
-        if($event->getPlayer()->getWorld()===$at->getWorld() && ($at->getFloorX()>>4)===$event->getChunkX() && ($at->getFloorZ()>>4)===$event->getChunkZ()){$this->hologram->hide($event->getPlayer());}
-    }
-    /** @priority MONITOR */
-    public function onTeleport(EntityTeleportEvent $event) : void{if(!$event->isCancelled() && $event->getEntity() instanceof Player){$this->hologram->hide($event->getEntity());}}
-    public function onQuit(PlayerQuitEvent $event) : void{$this->hologram->hide($event->getPlayer(),true);unset($this->opened[$event->getPlayer()->getId()]);}
-    public function shutdown() : void{$this->hologram->hide(null,true);$this->removeEntity();}
+    public function onQuit(PlayerQuitEvent $event) : void{unset($this->opened[$event->getPlayer()->getId()]);}
+    public function shutdown() : void{$this->removeEntity();}
 }
