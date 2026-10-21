@@ -97,6 +97,7 @@ namespace pocketmine\world{
     }
     class Position extends Vector3{
         public function __construct(int|float $x, int|float $y, int|float $z, private World $world){parent::__construct($x, $y, $z);}
+        public function isValid() : bool{return $this->world->isLoaded();}
         public function getWorld() : World{return $this->world;}
         public function getFloorX() : int{return (int) floor($this->x);}
         public function getFloorY() : int{return (int) floor($this->y);}

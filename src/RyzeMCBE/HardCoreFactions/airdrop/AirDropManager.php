@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\airdrop;
 
 use DomainException;
+use pocketmine\block\inventory\DispenserInventory;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\block\tile\TileFactory;
 use pocketmine\block\utils\DyeColor;
@@ -76,7 +77,7 @@ final class AirDropManager implements Listener{
         $world=$this->core->getServer()->getWorldManager()->getWorldByName($p['world']);
         return $world!==null&&$world->isLoaded()&&$world->isChunkLoaded($p['x']>>4,$p['z']>>4)?new Position($p['x'],$p['y'],$p['z'],$world):null;
     }
-    public function at(Position $p) : ?string{return $this->byPosition[self::positionKey(self::coordinates($p))]??null;}
+    public function at(Position $p) : ?string{return $p->isValid()?($this->byPosition[self::positionKey(self::coordinates($p))]??null):null;}
     private function message(CommandSender $sender,string $key,array $parameters=[]) : void{$sender->sendMessage($this->core->getMessages()->get($key,$parameters));}
     private function available(Player $p) : bool{return $this->core->isReady()&&$p->isConnected()&&$p->isAlive()&&!$p->isSpectator()&&
         !$this->core->getLoggerManager()->isPending($p)&&!$this->core->getDeliveryManager()->pending($p);}
@@ -190,9 +191,12 @@ final class AirDropManager implements Listener{
         }else{throw new \RuntimeException('Tipo de continuacion AirDrop invalido.');}
         $this->stage($id);
     }
-    private function tile(Position $p) : ?AirDropTile{$tile=$p->getWorld()->getTile($p);return $tile instanceof AirDropTile?$tile:null;}
+    private function tile(Position $p) : ?AirDropTile{
+        if(!$p->isValid()){return null;}
+        $tile=$p->getWorld()->getTile($p);return $tile instanceof AirDropTile?$tile:null;
+    }
     private function syncTile(string $id,Position $p) : void{
-        if(isset($this->pending[$id])){return;}
+        if(!$p->isValid()||isset($this->pending[$id])){return;}
         $drop=$this->drops[$id]??null;$tile=$this->tile($p);$world=$p->getWorld();
         if($drop===null){
             if($tile!==null&&$tile->getAirDropId()===$id){$tile->getInventory()->clearAll();$world->setBlock($p,VanillaBlocks::AIR());}
@@ -287,7 +291,9 @@ final class AirDropManager implements Listener{
         if(isset($this->holograms[$id])){$this->holograms[$id]->remove();unset($this->holograms[$id]);}
     }
     private function containerId(Inventory $inventory) : ?string{
-        if(!$inventory instanceof \pocketmine\block\inventory\BlockInventory){return null;}
+        // InvMenu implements BlockInventory with a worldless holder. Only a
+        // native dispenser can belong to our AirDropTile.
+        if(!$inventory instanceof DispenserInventory){return null;}
         $tile=$this->tile($inventory->getHolder());return $tile!==null&&$tile->getInventory()===$inventory?$tile->getAirDropId():null;
     }
     private function accessible(Player $player,string $id,Position $p) : bool{

@@ -1,5 +1,14 @@
 # Pruebas finales en RyzeMP
 
+## Regresión de inventarios de beta.34
+
+1. Ejecutar `/airdrops loot`, abrir el catálogo de abilities y una crate; comprobar que ninguna ventana cierra el servidor.
+2. Cerrar y reabrir el editor de loot; verificar que conserva los objetos configurados.
+3. Desplegar un AirDrop y retirar/depositar objetos con dos jugadores; verificar que no se duplican ni desaparecen premios.
+4. Comprobar que una tolva no puede extraer ni introducir objetos en un AirDrop.
+5. Descargar y volver a cargar el chunk del AirDrop; comprobar recuperación del dispensador y su contenido.
+
+
 ## Regresiones de integridad de beta.32
 
 - Con dos jugadores, iniciar una comida o tensar un arco antes de que consola entregue una ability/kit/llave. Con una cola SQL demorada en un entorno de prueba, confirmar que finalizar el consumo o disparar se rechaza hasta cerrar la entrega; después debe funcionar normalmente.
@@ -154,14 +163,3 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 - Comprobar que la crate mantiene la posicion, las lineas y la separacion configuradas. Los contadores solo cambian cuando corresponde y no debe forzarse la carga del chunk.
 - En Conquest, capturar una zona y morir con puntos acumulados; los mensajes de captura y penalizacion solo deben aparecer tras confirmar el guardado. Repetir con la muerte de un Combat Logger y confirmar que sus estadisticas y los puntos se guardan juntos.
 - En una copia de pruebas, provocar un error SQL durante una captura y una penalizacion. No debe anunciarse un cambio revertido; las protecciones del nucleo deben seguir activas hasta reparar el almacenamiento. La comprobacion automatica usa SQLite y la API nativa de RyzeMP; la visual de Bedrock se valida en este servidor de pruebas.
-
-## AirDrops — beta.33
-
-- Con dos clientes Bedrock, configurar un premio único a 100 con `/airdrops item chance 100` y `/airdrops loot`; entregar un token con `/airdrops give <jugador> 1`.
-- Fuera de zonas protegidas y a 392 bloques o más del spawn seguro, activar sobre una columna libre. Verificar cohete naranja sin daño, holograma temporal, caída y dispensador de nueve espacios un bloque encima del clic.
-- Abrir ambos clientes el mismo contenedor; retirar simultáneamente el mismo premio y comprobar una sola entrega, actualización de ambas ventanas, depósitos y retirada parcial de una pila. Romper: una sola entrega del contenido y un dispensador normal.
-- Repetir con latencia y reconexión durante confirmaciones, reiniciar antes del aterrizaje y después de retirar. Comprobar recuperación SQL y ausencia de premios en un chunk antiguo.
-- Probar tabla vacía y todas las chances a 0, claim ajeno, subclaim, spawn, altura máxima, columna obstruida y cambio de claim durante la caída. No consumir en rechazos iniciales; reembolsar si el aterrizaje deja de ser válido.
-- Dos administradores editan el loot: guardar el primero y comprobar rechazo de la copia obsoleta del segundo. Revocar permiso antes del cierre; no debe guardar.
-- Confirmar que tolvas y explosiones no extraen el contenido, y que un dispensador vanilla continúa funcionando normalmente. Recargar `airdrops.yml`: futuros despliegues usan lo nuevo y los activos conservan sus reglas.
-- Un comando de premio se ejecuta al aterrizar y no vuelve a ejecutarse al abrir, arrancar o repetir ticks. La ventana de pérdida entre reclamar SQL y ejecutar un comando externo está documentada en `docs/AIRDROPS.md`.
