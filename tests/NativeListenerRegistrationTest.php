@@ -52,6 +52,13 @@ try{
         nativeListenerCheck(true, 'RyzeMP registra todos los metodos publicos de ' . $class);
         ++$count;
     }
+    $joinPriorities=[];
+    foreach($handlers->getHandlersFor(\pocketmine\event\player\PlayerJoinEvent::class) as $handler){
+        $method=new ReflectionFunction($handler->getHandler());$owner=$method->getClosureThis();
+        if($owner instanceof \RyzeMCBE\HardCoreFactions\staff\StaffListener){$joinPriorities['staff']=$handler->getPriority();}
+        if($owner instanceof \RyzeMCBE\HardCoreFactions\rank\RankListener){$joinPriorities['rank']=$handler->getPriority();}
+    }
+    nativeListenerCheck($joinPriorities['staff']>$joinPriorities['rank'],'staff auto y vanish consultan permisos despues de adjuntar rangos');
     nativeListenerCheck($count > 0, 'la regresion descubre los listeners de produccion');
     $found = false;
     foreach($handlers->getHandlersFor(PlayerItemUseEvent::class) as $handler){

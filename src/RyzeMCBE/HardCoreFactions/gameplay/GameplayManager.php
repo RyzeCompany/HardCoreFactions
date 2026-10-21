@@ -208,7 +208,7 @@ final class GameplayManager implements Listener{
         }
     }
     private function reconcileEotw(Player $player) : void{
-        if(!$player instanceof HcfPlayer || ($receipt = $player->eotwReceipt()) === null){return;}
+        if(!$player instanceof HcfPlayer || $this->core->isStaff($player) || ($receipt = $player->eotwReceipt()) === null){return;}
         // An administrator's later mode change takes precedence over the event.
         if($player->getGamemode() !== GameMode::SPECTATOR){$player->setEotwReceipt(null); return;}
         if(isset($this->pendingEotwStops[$receipt["run"]])){return;}

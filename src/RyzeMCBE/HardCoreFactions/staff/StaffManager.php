@@ -45,6 +45,12 @@ final class StaffManager{
     public function enter(Player $p) : void{
         if(!$p instanceof HcfPlayer || $this->active($p) || $this->core->getDeliveryManager()->pending($p)||$this->core->getLoggerManager()->isPending($p)){return;}
         if($this->core->getCombatManager()->tagRemaining($p)>0){$p->sendMessage('§cEspera a que termine el CombatTag.');return;}
+        // Cursor/crafting are not persisted by RyzeMP character saves. Do not
+        // capture them while closing a full window could spill items to the world.
+        if($p->getCurrentWindow()!==null){$p->sendMessage('§cCierra el inventario antes de activar staff mode.');return;}
+        foreach([$p->getCursorInventory(),$p->getCraftingGrid()] as $inventory){
+            foreach($inventory->getContents() as $item){if(!$item->isNull()){$p->sendMessage('§cVacia el cursor y el crafting antes de activar staff mode.');return;}}
+        }
         $this->core->getMenuManager()->closeFor($p);$this->core->getClassManager()->clear($p,true);
         $id=$this->id($p);$token=bin2hex(random_bytes(16));
         $this->records[$id]=['token'=>$token,'snapshot'=>StaffSnapshot::capture($p)];$this->busy[$id]=true;$this->stage();

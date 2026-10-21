@@ -23,6 +23,7 @@ use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
 final class StaffListener implements Listener{
     public function __construct(private HardCoreFactions $core,private StaffManager $staff){}
+    /** @priority HIGHEST */
     public function onJoin(PlayerJoinEvent $e) : void{if($this->core->isReady()){$this->staff->join($e->getPlayer());}}
     public function onQuit(PlayerQuitEvent $e) : void{$this->staff->quit($e->getPlayer());}
     /** @priority HIGHEST */
