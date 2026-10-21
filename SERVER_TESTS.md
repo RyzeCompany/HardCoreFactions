@@ -1,6 +1,12 @@
 # Pruebas finales en RyzeMP
 
-Matriz visual preparada; **no ejecutada todavía**. Beta.28 pasó 53 scripts y 1.269 comprobaciones locales sin SKIP, incluido el registro real de los 19 listeners en RyzeMP. La integración automática requiere `SUBMODULE_TOKEN` con lectura a RyzeMP, BedrockProtocol y BedrockData; su resultado de arranque corresponde al último commit en Actions. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+Matriz visual preparada; **no ejecutada todavía**. Beta.29 pasó 53 scripts y 1.275 comprobaciones locales sin SKIP, incluido el registro real de los 19 listeners y el contrato de espectadores de Human en RyzeMP. La integración automática requiere `SUBMODULE_TOKEN` con lectura a RyzeMP, BedrockProtocol y BedrockData; su resultado de arranque corresponde al último commit en Actions. Usar un servidor de pruebas, una sola copia del PHAR, base respaldada y al menos tres cuentas. Registrar errores de consola y resultados antes de considerar una versión estable.
+
+## Holograma del NPC de beta.29
+
+- Sustituir el PHAR y reiniciar conservando SQLite y `special-items.yml`. El NPC ya creado debe recuperar sus líneas sobre la cabeza sin ejecutar despawn/spawn. Comprobar textos, altura, espacios en blanco y separación configurados.
+- Repetir con dos cuentas: ambas deben ver una sola copia del holograma. Una descarga el chunk, vuelve, cambia de mundo y reconecta; la otra mantiene sus líneas sin parpadeos ni duplicados.
+- Usar `/abilities npc tp` o `teleport`, también hacia otro mundo: retirar las líneas anteriores y mostrarlas junto al NPC. Ejecutar `/hcf reload` tras editar el texto y comprobar que el siguiente ciclo muestra el nuevo holograma sin duplicarlo. `despawn` debe retirar entidad y líneas para ambas cuentas.
 
 ## Abilities, NPC y recarga de beta.28
 

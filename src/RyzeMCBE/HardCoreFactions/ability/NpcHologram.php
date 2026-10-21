@@ -28,7 +28,8 @@ final class NpcHologram{
         if($npc === null || $npc->isClosed()){$this->hide(); return;}
         $position = $npc->getPosition(); $world = $position->getWorld(); $viewers = $npc->getViewers();
         foreach($this->core->getServer()->getOnlinePlayers() as $p){
-            $id = $p->getId();
+            // Entity::getViewers() in RyzeMP is keyed by player object identity.
+            $id = spl_object_id($p);
             $can = $p->isConnected() && $p->getWorld() === $world && isset($viewers[$id]) && $p->hasReceivedChunk($position->getFloorX() >> 4, $position->getFloorZ() >> 4);
             if(!$can){$this->hide($p); continue;}
             $this->views[$id] ??= ['player'=>$p,'visible'=>false,'particles'=>[],'positions'=>[],'text'=>[]];

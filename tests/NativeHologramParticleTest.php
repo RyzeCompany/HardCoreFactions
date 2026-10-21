@@ -8,10 +8,13 @@ if(!$native || !is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify n
 require "phar://".$native."/vendor/autoload.php";
 
 use pocketmine\entity\Entity;
+use pocketmine\entity\Human;
+use pocketmine\entity\Location;
 use pocketmine\math\Vector3;
 use pocketmine\network\mcpe\protocol\AddActorPacket;
 use pocketmine\network\mcpe\protocol\RemoveActorPacket;
 use pocketmine\player\Player;
+use pocketmine\player\UsedChunkStatus;
 use pocketmine\world\particle\FloatingTextParticle;
 use pocketmine\world\World;
 
@@ -34,6 +37,12 @@ final class NativeHologramParticle extends FloatingTextParticle{
 }
 // The fixture has no initialized session/logger; avoid Player's live-server destructor.
 final class NativeHologramPlayer extends Player{public function __destruct(){}}
+// Only packet transport is replaced: spawnTo()/getViewers()/despawnFrom() and
+// the player's chunk receipt check are RyzeMP's real implementations.
+final class NativeHologramViewerProbe extends Human{
+    public int $spawns = 0;
+    protected function sendSpawnPacket(Player $player) : void{++$this->spawns;}
+}
 $position=new Vector3(500.5,65.5,500.5);$particle=new NativeHologramParticle("Alice");
 $spawn=$particle->encode($position);$id=$spawn[0]->actorUniqueId;
 nativeHologramCheck(count($spawn)===1 && $spawn[0] instanceof AddActorPacket,"particula real crea un actor virtual");
@@ -57,3 +66,25 @@ nativeHologramCheck(count($remove)===1 && $remove[0] instanceof RemoveActorPacke
 $particle->setInvisible(false);$returned=$particle->encode($position);
 nativeHologramCheck(count($returned)===2 && $returned[1] instanceof AddActorPacket && $returned[1]->actorUniqueId===$id,
     "regresar reutiliza el mismo ID en los paquetes reales");
+
+$at = new Location(500.5, 65.5, 500.5, $world, 0, 0);
+(new ReflectionProperty(Entity::class, 'location'))->setValue($player, $at);
+(new ReflectionProperty(Entity::class, 'id'))->setValue($player, 100000 + spl_object_id($player));
+$usedChunks = new ReflectionProperty(Player::class, 'usedChunks');
+$usedChunks->setValue($player, [World::chunkHash(31, 31) => UsedChunkStatus::SENT]);
+$npc = (new ReflectionClass(NativeHologramViewerProbe::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty(Entity::class, 'closed'))->setValue($npc, true);
+(new ReflectionProperty(Entity::class, 'location'))->setValue($npc, $at);
+$npc->spawnTo($player);
+nativeHologramCheck($player->getId() !== spl_object_id($player) &&
+    ($npc->getViewers()[spl_object_id($player)] ?? null) === $player && !isset($npc->getViewers()[$player->getId()]),
+    'Human::spawnTo real indexa espectadores por objeto, no por ID de entidad');
+$npc->spawnTo($player);
+nativeHologramCheck($npc->spawns === 1 && count($npc->getViewers()) === 1,
+    'spawnTo real conserva una sola entrada por espectador');
+$npc->despawnFrom($player, false); $usedChunks->setValue($player, []); $npc->spawnTo($player);
+nativeHologramCheck($npc->getViewers() === [] && $npc->spawns === 1,
+    'despawnFrom real retira al espectador y no lo restaura sin recibir el chunk');
+$usedChunks->setValue($player, [World::chunkHash(31, 31) => UsedChunkStatus::SENT]); $npc->spawnTo($player);
+nativeHologramCheck(($npc->getViewers()[spl_object_id($player)] ?? null) === $player && $npc->spawns === 2,
+    'volver al chunk restaura la clave nativa que usa el holograma del NPC');

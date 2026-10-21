@@ -29,11 +29,12 @@ namespace pocketmine\entity{
         public function close():void{$this->closed=true;}
         public function spawnToAll():void{}
         public function teleport(\pocketmine\world\Position $to):bool{if($this->cancelTeleport){return false;}$this->at=new Location($to->x,$to->y,$to->z,$to->getWorld());return true;}
-        public function getViewers():array{$out=[];foreach(\pocketmine\Server::getInstance()->getOnlinePlayers() as $p){if($p->isConnected() && $p->getWorld()===$this->getWorld() && $p->hasReceivedChunk($this->at->getFloorX()>>4,$this->at->getFloorZ()>>4)){$out[$p->getId()]=$p;}}return $out;}
+        public function getViewers():array{$out=[];foreach(\pocketmine\Server::getInstance()->getOnlinePlayers() as $p){if($p->isConnected() && $p->getWorld()===$this->getWorld() && $p->hasReceivedChunk($this->at->getFloorX()>>4,$this->at->getFloorZ()>>4)){$out[spl_object_id($p)]=$p;}}return $out;}
     }
 }
 namespace{
     class NpcTestPlayer extends HologramPlayer{
+        public function getId():int{return 100000+spl_object_id($this);}
         public function getSkin():\pocketmine\entity\Skin{return new \pocketmine\entity\Skin('test',str_repeat("\x80",8192));}
         public function getLocation():\pocketmine\entity\Location{return new \pocketmine\entity\Location($this->x,$this->y,$this->z,$this->world,$this->yaw,0);}
     }

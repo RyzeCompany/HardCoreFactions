@@ -13,6 +13,8 @@ $manager->execute($b,['npc','spawn']);$sql->drain();npcCheck(npcField($manager,'
 $manager->execute($a,['npc','spawn']);npcCheck(npcField($manager,'npc')===null,'NPC no aparece antes de confirmar SQL');
 $manager->execute($a,['npc','spawn']);npcCheck(str_contains(end($a->messages),'confirmando'),'spawn repetido durante escritura no crea duplicados');$sql->drain();$npc=npcField($manager,'npc');
 $manager->execute($a,['npc','spawn']);$sql->drain();npcCheck(npcField($manager,'npc')===$npc && count($store->collection('holograms'))===1,'solo existe un NPC global');
+npcCheck($a->getId()!==spl_object_id($a) && $b->getId()!==spl_object_id($b),'IDs de entidad de ambos jugadores difieren de sus IDs de objeto');
+npcCheck(($npc->getViewers()[spl_object_id($a)] ?? null)===$a && !isset($npc->getViewers()[$a->getId()]),'espectadores del NPC usan claves de sesion como RyzeMP');
 $manager->tick();npcCheck(count($a->actors)===3 && count($b->actors)===3,'holograma muestra tres lineas y respeta el espacio vacio');
 $positions=array_slice($world->particles,-3);npcCheck(abs($positions[2]['position']->y-66.3)<0.00001 && abs($positions[0]['position']->y-66.96)<0.00001,'altura y espaciado siguen el anclaje del NPC');
 $ids=array_keys($a->actors);$packets=count($a->getNetworkSession()->sent);for($i=0;$i<30;++$i){$manager->syncVisibility();}

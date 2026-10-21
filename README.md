@@ -1,6 +1,10 @@
-# HardCoreFactions — 0.1.0-beta.28
+# HardCoreFactions — 0.1.0-beta.29
 
 Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+
+Beta.29 corrige el holograma ausente sobre el NPC de abilities. RyzeMP indexa `Entity::getViewers()` por `spl_object_id($player)`, mientras HCF consultaba el ID de entidad; ahora la consulta y el registro de líneas usan la identidad del objeto. Se conserva el NPC existente, su ubicación/skin y el texto de `special-items.yml`: basta sustituir el PHAR y reiniciar. La regresión reproduce el fallo con IDs distintos y contrasta `Human::spawnTo()`, `getViewers()` y `despawnFrom()` reales, además de movimiento, cambio de mundo, reconexión de chunks y limpieza por sesión.
+
+Validación local de beta.29: 146 archivos PHP sin errores de sintaxis; 53 scripts y 1.275 comprobaciones sin fallos ni SKIP. La comprobación visual de esta corrección requiere repetir el caso del video con clientes Bedrock; consultar el resultado de compilación y arranque automático del último commit en Actions.
 
 Beta.28 sustituye `/items` por `/abilities`: catálogo público de cofre doble con 54 espacios, borde configurable, las 22 abilities en el centro, información y cierre. El menú usa InvMenu incluido, es de muestra y descarta las transacciones. El nombre y lore de cada ability proceden de `special-items.yml`. La API nativa de RyzeMP registra los comandos, subcomandos, permisos y sugerencias; no hay un comando `/items` ni alias heredado.
 
