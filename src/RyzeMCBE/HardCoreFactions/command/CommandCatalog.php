@@ -17,6 +17,11 @@ final class CommandCatalog{
         $player = $a("player", "player"); $faction = $a("faction", "faction"); $crate = $a("crate", "crate"); $kit = $a("kit", "kit"); $rank = $a("rank", "rank");
         $root = static fn(array $args = [], array $subs = [], bool $ingame = true, bool $op = false) : array => ["args" => $args, "subs" => $subs, "player" => $ingame, "op" => $op];
         $definitions = [];
+        $definitions['leaderboard'] = $root([$a('type', 'enum', true, ['kills', 'kdr', 'kd', 'balance'])], ingame: false);
+        $definitions['tops'] = $root(subs: [
+            'spawn' => $s([$a('type', 'enum', false, ['kills', 'kdr', 'ftop', 'balance'])]),
+            'kill' => $s(aliases: ['delete', 'remove'])
+        ], op: true);
         foreach(["money", "god", "logout", "gkit", "endplayers", "netherplayers", "near", "tl", "feed", "autofeed", "craft", "enderchest", "brewer", "geffects", "clearentitys"] as $name){$definitions[$name] = $root(op: in_array($name, ["god", "geffects", "clearentitys"], true));}
         $definitions["abilities"] = $root(subs: [
             "giveall" => $s([$a("player", "online_all", true), $a("count", "key_amount", true)], permission: "hardcorefactions.abilities.admin", player: false),

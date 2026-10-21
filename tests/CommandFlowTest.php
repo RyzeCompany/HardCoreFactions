@@ -35,8 +35,17 @@ $makeRoute=static fn($owner,string $name)=>new class($owner,$name) extends \Cort
 $foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsolete");$server->getCommandMap()->register("foreignplugin",$foreign);$server->getCommandMap()->register("hardcorefactions",$obsolete);
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
 commandCheck($map->getCommand("foreign")===$foreign && $map->getCommand("obsolete")===null,"registro reemplaza solo rutas del propio nucleo y conserva otros plugins");
+$b->messages=[];$map->dispatch($b,'leaderboard balance');
+commandCheck(str_contains(implode('\n',$b->messages),'Balance'),'leaderboard balance funciona por la ruta publica nativa');
+$b->messages=[];$map->dispatch($b,'leaderboard kd');
+commandCheck(str_contains(implode('\n',$b->messages),'KDR'),'kd conserva el alias de categoria en el parser nativo');
+$b->messages=[];$map->dispatch($b,'top spawn balance');$sql->drain();
+commandCheck($store->collection('top-npcs')===[]&&str_contains(implode('\n',$b->messages),'permissions'),'alias top conserva la restriccion OP al ejecutar');
+$topOverloads=$map->getCommand('tops')->getNetworkOverloads($a);$spawnTypes=[];
+foreach($topOverloads as $overload){$parameters=$overload->getParameters();if((($parameters[0]??null)?->enum?->getValues()??[])===['spawn']){$spawnTypes=$parameters[1]->enum->getValues();}}
+commandCheck($spawnTypes===['kills','kdr','ftop','balance'],'tops spawn autocompleta exactamente las cuatro categorias acordadas');
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
-commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===47,"los 47 comandos principales tienen esquema y registro nativo");
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===49,"los 49 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
 $map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");
@@ -96,7 +105,7 @@ $a->messages=[];$map->dispatch($a,"abilities npc setparticle");commandCheck(str_
 $branches=[];
 foreach($map->getCommand('abilities')->getNetworkOverloads($a) as $overload){
     $params=$overload->getParameters();
-    if(($params[0]->enum?->getValues()??[])!==['npc']){continue;}
+    if((($params[0] ?? null)?->enum?->getValues()??[])!==['npc']){continue;}
     $branches[$params[1]->enum->getValues()[0]]=$params;
 }
 commandCheck(count($branches)===4&&count($branches['spawn'])===2,"metadatos nativos separan acciones de ubicacion y acciones con valor");

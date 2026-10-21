@@ -175,3 +175,14 @@ Aplicar con `/enchant <jugador> <nombre> <nivel>`, sosteniendo casco/pico/espada
 # Comprobaciones de beta.36
 
 - Colocar en `/airdrops loot` un objeto sin chance, otro al 25% y otro al 0%; cerrar y reabrir. Deben conservar sus espacios y cantidades con chances 100%, 25% y 0%, respectivamente. Repetir tras reiniciar y comprobar nombres, lore, encantamientos y comandos asociados.
+# Comprobaciones de beta.37: clasificaciones y NPC
+
+1. Consultar `/leaderboard`, `/leaderboard kills`, `/leaderboard kdr`, `/leaderboard kd` y `/leaderboard balance` con un jugador sin OP. Comparar el balance mostrado con `/money`; comprobar que aparecen jugadores desconectados.
+2. Con OP, colocar `/tops spawn kills`, `/tops spawn kdr`, `/tops spawn ftop` y `/tops spawn balance`. Verificar posicion, orientacion, skin del ganador y textos. La faccion usa la skin de su lider. El balance incluye el saldo.
+3. Golpear cada NPC: abre su ranking por chat; facciones abre `/f top`. Un jugador sin OP no puede crear ni eliminar tops.
+4. Cambiar saldos con `/pay` y generar kills/puntos mediante las mecanicas existentes. Tras un maximo de diez segundos, comprobar el nuevo primer puesto. Cambiar la skin del ganador sin cambiar de puesto y comprobar textura, capa y geometria en los clientes admitidos por RyzeMP.
+5. Alejarse, descargar el chunk, cambiar de mundo y regresar con dos jugadores. Verificar una sola entidad y un solo conjunto de lineas por NPC, sin actores persistentes en el mundo anterior.
+6. Reiniciar: verificar los cuatro tipos, sus coordenadas y orientacion. Probar `/tops remove` en otro mundo: solo elimina los tops de ese mundo. Probar tambien `/tops delete` y `/tops kill` y reiniciar para comprobar que no reaparecen los eliminados.
+7. Comprobar autocompletado de `kills`, `kdr`, `ftop` y `balance` en `/tops spawn` y las categorias publicas en `/leaderboard`. `/top` conserva el alias administrativo.
+
+La bateria automatizada cubre SQLite real con confirmaciones diferidas, reinicio, pagos, cambio de ganador, cache, skins completas, visibilidad por sesion/chunk y comandos nativos. La apariencia final y la entrega de skins entre versiones requieren los clientes Bedrock reales.

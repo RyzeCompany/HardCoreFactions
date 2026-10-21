@@ -66,6 +66,7 @@ final class HardCoreFactions extends PluginBase{
     private KothManager $kothManager;
     private \RyzeMCBE\HardCoreFactions\conquest\ConquestManager $conquestManager;
     private StatsManager $statsManager;
+    private \RyzeMCBE\HardCoreFactions\leaderboard\LeaderboardManager $leaderboardManager;
     private \RyzeMCBE\HardCoreFactions\gameplay\SignManager $signManager;
     private \RyzeMCBE\HardCoreFactions\item\SpecialItemManager $specialItemManager;
     private \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager $utilityManager;
@@ -156,6 +157,8 @@ final class HardCoreFactions extends PluginBase{
         $this->presentationManager = new PresentationManager($this);
         $this->getServer()->getPluginManager()->registerEvents($this->presentationManager, $this);
         $this->hologramManager = new \RyzeMCBE\HardCoreFactions\presentation\HologramManager($this, $this->storage);
+        $this->leaderboardManager = new \RyzeMCBE\HardCoreFactions\leaderboard\LeaderboardManager($this, $this->storage);
+        $this->getServer()->getPluginManager()->registerEvents($this->leaderboardManager, $this);
 
         foreach($this->getServer()->getOnlinePlayers() as $player){
             $this->claimManager->clear($player, true);
@@ -175,7 +178,7 @@ final class HardCoreFactions extends PluginBase{
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->abilityManager, $this->airDropManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
+                $this->abilityManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -199,6 +202,7 @@ final class HardCoreFactions extends PluginBase{
         if(isset($this->commandRegistry)){$this->commandRegistry->shutdown();}
         if(isset($this->airDropManager)){$this->airDropManager->shutdown();}
         if(isset($this->abilityManager)){$this->abilityManager->shutdown();}
+        if(isset($this->leaderboardManager)){$this->leaderboardManager->shutdown();}
         if(isset($this->menuManager)){$this->menuManager->shutdown();}
         if(isset($this->crateManager)){$this->crateManager->shutdown();}
         if(isset($this->specialItemManager)){$this->specialItemManager->shutdown();}
@@ -251,6 +255,7 @@ final class HardCoreFactions extends PluginBase{
         if($name === "airdrops"){return $this->airDropManager->execute($sender, $args);}
         if($name === "abilities"){return $this->abilityManager->execute($sender, $args);}
         if($name === "hcf"){return $this->reloadCommand($sender, $args);}
+        if(in_array($name, ['leaderboard', 'tops'], true)){return $this->leaderboardManager->execute($sender, $name, $args);}
         if($name === "reclaim"){return $this->reclaimManager->execute($sender, $args);}
         if($name === "logout"){return $this->loggerManager->execute($sender, $args);}
         if(in_array($name, ["kit", "gkit"], true)){return $this->kitManager->execute($sender, $name, $args);}
@@ -348,6 +353,7 @@ final class HardCoreFactions extends PluginBase{
     public function getKothManager() : KothManager{return $this->kothManager;}
     public function getConquestManager() : \RyzeMCBE\HardCoreFactions\conquest\ConquestManager{return $this->conquestManager;}
     public function getStatsManager() : StatsManager{return $this->statsManager;}
+    public function getLeaderboardManager() : \RyzeMCBE\HardCoreFactions\leaderboard\LeaderboardManager{return $this->leaderboardManager;}
     public function getHologramService() : \RyzeMCBE\HardCoreFactions\hologram\HologramService{
         return $this->hologramService ??= new \RyzeMCBE\HardCoreFactions\hologram\HologramService($this->getServer(), $this->isReady(...));
     }

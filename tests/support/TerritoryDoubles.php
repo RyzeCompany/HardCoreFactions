@@ -10,6 +10,16 @@ namespace pocketmine\command{
         public function hasPermission(string $permission) : bool;
     }
 }
+namespace pocketmine\entity{
+    class Skin{
+        public function __construct(private string $id, private string $data, private string $cape = '', private string $geometry = '', private string $geometryData = ''){}
+        public function getSkinId() : string{return $this->id;}
+        public function getSkinData() : string{return $this->data;}
+        public function getCapeData() : string{return $this->cape;}
+        public function getGeometryName() : string{return $this->geometry;}
+        public function getGeometryData() : string{return $this->geometryData;}
+    }
+}
 namespace pocketmine\utils{
     final class Config{
         public const YAML = 2;
@@ -221,6 +231,7 @@ namespace pocketmine\player{
     use pocketmine\inventory\TestInventory;
     use pocketmine\world\World;
     class Player implements CommandSender{
+        public function getSkin() : \pocketmine\entity\Skin{return new \pocketmine\entity\Skin('test', str_repeat("\x80", 8192));}
         public bool $playedBefore = true;
         public bool $alive = true;
         public bool $spectator = false;

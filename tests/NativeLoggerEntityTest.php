@@ -37,7 +37,7 @@ $world = (new ReflectionClass(World::class))->newInstanceWithoutConstructor();
 $closed = new ReflectionProperty(Entity::class, "closed");
 $location = new ReflectionProperty(Entity::class, "location");
 $id = new ReflectionProperty(Entity::class, "id");
-foreach([CombatLoggerEntity::class => "Combat Logger", PortableBardEntity::class => "Portable Bard", \RyzeMCBE\HardCoreFactions\ability\AbilityNpc::class => "Abilities NPC"] as $class => $name){
+foreach([CombatLoggerEntity::class => "Combat Logger", PortableBardEntity::class => "Portable Bard", \RyzeMCBE\HardCoreFactions\ability\AbilityNpc::class => "Abilities NPC", \RyzeMCBE\HardCoreFactions\leaderboard\TopNpc::class => "Top NPC"] as $class => $name){
     $entity = (new ReflectionClass($class))->newInstanceWithoutConstructor();
     $closed->setValue($entity, true);
     $location->setValue($entity, new Location(500, 90, 500, $world, 0, 0));

@@ -55,7 +55,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
-                if($count!==47){throw new \RuntimeException('Unexpected roots '.$count);}
+                if($count!==49){throw new \RuntimeException('Unexpected roots '.$count);}
                 $holograms=$core->getHologramService();$world=$server->getWorldManager()->getDefaultWorld();
                 if($holograms!==$earlyService || $holograms->get('smoke:early')!==$earlyHologram){throw new \RuntimeException('Early hologram registration was lost');}
                 $earlyHologram->remove();
@@ -87,6 +87,18 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $abilityNpc->close();$holograms->syncVisibility();
                 if(!$abilityHologram->isRemoved()){throw new \RuntimeException('Ability NPC hologram was not removed');}
                 $this->getLogger()->info('HCF_NPC_EFFECTS_OK emotes=18 particles=6');
+                $topSkin=new \pocketmine\entity\Skin('hcf-top-smoke',str_repeat("\x80",8192));
+                $topNpc=new \RyzeMCBE\HardCoreFactions\leaderboard\TopNpc(
+                    \pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world),$topSkin,
+                    static function(\pocketmine\player\Player $player):void{}
+                );
+                if($topNpc->canSaveWithChunk()){throw new \RuntimeException('Top NPC can be saved with chunks');}
+                $topNpc->setSkin($topSkin);$topNpc->sendSkin();$topNpc->spawnToAll();
+                $topHologram=$holograms->attachTo('smoke:top',$topNpc,['#1 Balance','Smoke','$150,000','/leaderboard balance']);
+                $topNpc->close();$holograms->syncVisibility();
+                if(!$topHologram->isRemoved()){throw new \RuntimeException('Top NPC hologram was not removed');}
+                $server->dispatchCommand(new \pocketmine\console\ConsoleCommandSender($server,$server->getLanguage()),'hardcorefactions:leaderboard balance');
+                $this->getLogger()->info('HCF_TOPS_OK categories=4 native-skin=1 cleanup=1');
                 $dropPosition=\pocketmine\world\Position::fromObject($world->getSpawnLocation()->add(6,2,6),$world);
                 $world->setBlock($dropPosition,\pocketmine\block\VanillaBlocks::DISPENSER());
                 $world->getTile($dropPosition)?->close();

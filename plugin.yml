@@ -1,11 +1,18 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.36
+version: 0.1.0-beta.37
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
 website: https://github.com/RyzeMCBE/HardCoreFactions
 commands:
+  leaderboard:
+    description: Clasificacion de kills, KDR y balance
+    permission: hardcorefactions.leaderboard.use
+  tops:
+    description: Administra los NPC de clasificaciones
+    permission: hardcorefactions.tops.admin
+    aliases: [top]
   airdrops:
     description: Administracion de AirDrops
     permission: airdrops.command
@@ -166,6 +173,10 @@ commands:
     usage: "/unsetuperm <jugador> <permiso>"
     permission: hardcorefactions.rank.admin
 permissions:
+  hardcorefactions.leaderboard.use:
+    default: true
+  hardcorefactions.tops.admin:
+    default: op
   airdrops.command:
     default: op
   hardcorefactions.abilities.use:

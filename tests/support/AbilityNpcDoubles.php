@@ -3,11 +3,6 @@ declare(strict_types=1);
 // Lifecycle and visibility doubles, not the native Human renderer. Its chunk contract is tested separately.
 namespace pocketmine\entity{
     interface NeverSavedWithChunkEntity{}
-    class Skin{
-        public function __construct(private string $id,private string $data,private string $cape='',private string $geometry='',private string $geometryData=''){}
-        public function getSkinId():string{return $this->id;} public function getSkinData():string{return $this->data;} public function getCapeData():string{return $this->cape;}
-        public function getGeometryName():string{return $this->geometry;}public function getGeometryData():string{return $this->geometryData;}
-    }
     class Location extends \pocketmine\world\Position{
         public function __construct(int|float $x,int|float $y,int|float $z,\pocketmine\world\World $world,public float $yaw=0,public float $pitch=0){parent::__construct($x,$y,$z,$world);}
     }
@@ -27,6 +22,9 @@ namespace pocketmine\entity{
         public function getPosition():\pocketmine\world\Position{return $this->at;}
         public function getWorld():\pocketmine\world\World{return $this->at->getWorld();}
         public function getSkin():Skin{return $this->skin;}
+        public int $skinUpdates=0;
+        public function setSkin(Skin $skin):void{$this->skin=$skin;}
+        public function sendSkin(?array $targets=null):void{++$this->skinUpdates;}
         public function isClosed():bool{return $this->closed;}
         public function getId():int{return $this->id;}
         public function close():void{$this->closed=true;}

@@ -1,4 +1,10 @@
-# HardCoreFactions — 0.1.0-beta.36
+# HardCoreFactions — 0.1.0-beta.37
+
+Beta.37 integra clasificaciones por kills, KDR, puntos de faccion y balance personal. `/leaderboard [kills|kdr|balance]` muestra diez jugadores, incluidos desconectados; `kd` equivale a `kdr`. Los valores se ordenan antes de formatearlos y cero muertes conserva KDR `0.00`. Balance utiliza exactamente los saldos de `/money`; `/f top` conserva sus reglas y puntuacion actuales.
+
+Solo OP puede colocar un NPC con `/tops spawn <kills|kdr|ftop|balance>`; `/top` es alias de `/tops`. Golpearlo abre su clasificacion por chat y el NPC de facciones usa la skin del lider. `/tops kill`, `/tops delete` y `/tops remove` eliminan los NPC de tops del mundo actual. Ubicacion, orientacion y skins completas se guardan en SQLite mediante libasynql. Los rankings comparten cache, se revisan cada diez segundos y los comandos consultan el estado actual. Textos y colores estan en `messages.yml`.
+
+Los NPC usan `Human`, `Skin` y el envio nativo de RyzeMP; los textos se vinculan a `HologramService`. Se retiran cuando no hay espectadores con el chunk recibido, se reconstruyen al regresar y no se guardan en chunks. Se conservan textura, capa y geometria de las skins al conectar o cambiarlas. Si el ganador aun no tiene una skin registrada, el NPC utiliza temporalmente la skin con la que fue colocado. La actualizacion de skins no recrea la entidad. No requiere instalar GreekTops.
 
 Beta.36 asigna 100% por defecto a los objetos sin chance al guardar `/airdrops loot`. Los porcentajes explícitos, incluido 0%, se conservan. El editor mantiene cantidades, datos del objeto y comandos; al reabrir muestra el porcentaje guardado. Se conserva el sorteo existente y su máximo de nueve premios.
 

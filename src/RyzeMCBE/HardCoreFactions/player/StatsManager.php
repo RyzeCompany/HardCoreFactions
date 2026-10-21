@@ -18,6 +18,7 @@ final class StatsManager{
     private array $records;
     public function __construct(private HardCoreFactions $core, private StateStore $storage){$this->records = $storage->collection("stats");}
     public function data(string $uuid) : array{return $this->records[$uuid] ?? ["kills" => 0, "deaths" => 0];}
+    public function all() : array{return $this->records;}
     public function recordDeath(string $owner, ?string $killer, ?array $backup = null, bool $enqueue = true, bool $logger = false) : void{
         $r = $this->data($owner); ++$r["deaths"];
         if($backup !== null){$r["deathBackup"] = $backup;}
