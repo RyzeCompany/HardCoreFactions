@@ -12,6 +12,8 @@ spl_autoload_register(static function(string $class) : void{
 use pocketmine\event\HandlerListManager;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerItemUseEvent;
+use pocketmine\event\player\PlayerItemConsumeEvent;
+use pocketmine\event\entity\ProjectileLaunchEvent;
 use pocketmine\plugin\PluginBase;
 use pocketmine\plugin\PluginDescription;
 use pocketmine\plugin\PluginManager;
@@ -57,6 +59,14 @@ try{
         if($method->getClosureThis() instanceof SpecialItemManager && $method->getName() === 'onUse'){$found = true;}
     }
     nativeListenerCheck($found, 'el registro conserva el evento real de uso de abilities');
+    foreach([PlayerItemConsumeEvent::class => 'onConsume', ProjectileLaunchEvent::class => 'onLaunch'] as $event => $name){
+        $found = false;
+        foreach($handlers->getHandlersFor($event) as $handler){
+            $method = new ReflectionFunction($handler->getHandler());
+            if($method->getClosureThis() instanceof \RyzeMCBE\HardCoreFactions\combat\LoggerListener && $method->getName() === $name){$found = true;}
+        }
+        nativeListenerCheck($found, 'RyzeMP registra el bloqueo final de inventario en ' . $event);
+    }
 }finally{
     $handlers->unregisterAll($plugin);
 }

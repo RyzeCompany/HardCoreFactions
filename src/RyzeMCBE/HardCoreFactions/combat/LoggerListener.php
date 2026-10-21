@@ -10,11 +10,13 @@ use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\entity\EntityItemPickupEvent;
 use pocketmine\event\entity\EntityTeleportEvent;
+use pocketmine\event\entity\ProjectileLaunchEvent;
 use pocketmine\event\inventory\InventoryTransactionEvent;
 use pocketmine\event\player\PlayerDropItemEvent;
 use pocketmine\event\player\PlayerCreationEvent;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerItemUseEvent;
+use pocketmine\event\player\PlayerItemConsumeEvent;
 use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\event\player\PlayerLoginEvent;
 use pocketmine\event\player\PlayerMoveEvent;
@@ -90,6 +92,17 @@ final class LoggerListener implements Listener{
     public function onPlace(BlockPlaceEvent $event) : void{if($this->pending($event->getPlayer())){$event->cancel();}}
     public function onInteract(PlayerInteractEvent $event) : void{if($this->pending($event->getPlayer())){$event->cancel();}}
     public function onUse(PlayerItemUseEvent $event) : void{if($this->pending($event->getPlayer())){$event->cancel();}}
+    /** @priority HIGHEST */
+    public function onConsume(PlayerItemConsumeEvent $event) : void{
+        // Eating may have started before a delivery became pending.
+        if($this->pending($event->getPlayer())){$event->cancel();}
+    }
+    /** @priority HIGHEST */
+    public function onLaunch(ProjectileLaunchEvent $event) : void{
+        // Releasing a drawn bow does not fire a new PlayerItemUseEvent.
+        $owner = $event->getEntity()->getOwningEntity();
+        if($owner instanceof Player && $this->pending($owner)){$event->cancel();}
+    }
     public function onDrop(PlayerDropItemEvent $event) : void{if($this->pending($event->getPlayer())){$event->cancel();}}
     public function onTransaction(InventoryTransactionEvent $event) : void{
         if($this->pending($event->getTransaction()->getSource())){$event->cancel();}

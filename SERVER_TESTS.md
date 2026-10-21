@@ -1,5 +1,16 @@
 # Pruebas finales en RyzeMP
 
+## Regresiones de integridad de beta.32
+
+- Con dos jugadores, iniciar una comida o tensar un arco antes de que consola entregue una ability/kit/llave. Con una cola SQL demorada en un entorno de prueba, confirmar que finalizar el consumo o disparar se rechaza hasta cerrar la entrega; después debe funcionar normalmente.
+- Programar un backstab Rogue o daño extra Ninja y provocar una entrega al atacante o víctima antes del siguiente tick. No debe aplicarse daño directo mientras se confirma su inventario.
+- Repetir autosave y cierre controlado entre el recibo nativo y el acuse SQL. Reconectar debe conservar comida y premio exactamente una vez, sin detener HCF por evidencia de inventario incoherente.
+- En Wilderness, intentar editar frente y reverso de una tienda con un jugador sin OP. Ambas ediciones deben rechazarse y la tienda debe seguir operativa. OP conserva su edición normal.
+- Abrir formularios de crates/reclaim y selector de kits: comprobar crear, cancelar y seleccionar. Los inputs vacíos deben dar la validación normal; una respuesta de estructura inválida debe rechazarse antes del callback.
+
+La batería automática incluye estas regresiones con SQLite/NBT reales y servidor simulado. Las pruebas nativas verifican el descubrimiento de los dos eventos finales en RyzeMP. No sustituyen esta comprobación de red/juego.
+
+
 ## Efectos del NPC de beta.31
 
 - Probar `/abilities npc list`, `list emotes` y `list particles` con y sin NPC; 18 emotes y seis diseños, `none`, selección actual o aviso de NPC ausente. Verificar sugerencias propias para setemote, setparticle y list; un jugador sin permiso administrativo no debe verlas ni ejecutarlas.

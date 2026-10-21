@@ -1,4 +1,8 @@
-# HardCoreFactions — 0.1.0-beta.31
+# HardCoreFactions — 0.1.0-beta.32
+
+Beta.32 corrige los cruces de inventario pendiente encontrados en la revisión completa. Finalizar un consumo o soltar un proyectil se bloquea hasta confirmar la entrega o el Combat Logger, aunque el uso empezara antes. Las habilidades ofensivas comprueban también conexión, vida y confirmaciones pendientes de ambos jugadores antes de aplicar daño diferido. Los carteles de tienda requieren OP para editar cualquiera de sus caras; los formularios personalizados rechazan claves arbitrarias e inputs que no sean texto antes del callback.
+
+Validación de beta.32: 59 scripts, 1.455 comprobaciones y cero SKIP, incluyendo siete scripts sobre clases nativas de RyzeMP. Tres regresiones nuevas reproducen el fallo en beta.31 y verifican recuperación tras autosave/reinicio, autorización de tiendas y validación de formularios. La inspección y los límites de la validación están en [docs/AUDIT_2026-10-21.md](docs/AUDIT_2026-10-21.md). La revisión visual y de carga con clientes Bedrock sigue en `SERVER_TESTS.md`.
 
 Beta.31 incorpora 18 emotes y seis diseños de partículas al NPC de abilities. Las selecciones se guardan en SQLite junto con su ubicación y skin, y los cambios visuales se aplican tras confirmar COMMIT. Los NPC anteriores heredan `none` sin migración. Los emotes usan `Human::emote()` de RyzeMP y las partículas `World::addParticle()` con espectadores del NPC; se suspenden sin visitantes y siguen la posición actual al moverlo. El holograma continúa vinculado a la API común.
 

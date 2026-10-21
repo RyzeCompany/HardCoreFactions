@@ -222,7 +222,10 @@ final class ClassManager{
     }
 
     public function validPvp(Player $a, Player $b) : bool{
-        return $this->core->isReady() && !$this->core->getGameplayManager()->sotw() && $a !== $b && !$this->core->getFactionManager()->sameFaction($a, $b) &&
+        return $this->core->isReady() && $a->isConnected() && $b->isConnected() && $a->isAlive() && $b->isAlive() &&
+            !$this->core->getLoggerManager()->isPending($a) && !$this->core->getLoggerManager()->isPending($b) &&
+            !$this->core->getDeliveryManager()->pending($a) && !$this->core->getDeliveryManager()->pending($b) &&
+            !$this->core->getGameplayManager()->sotw() && $a !== $b && !$this->core->getFactionManager()->sameFaction($a, $b) &&
             !$this->core->getClaimManager()->isSpawn($a->getPosition()) && !$this->core->getClaimManager()->isSpawn($b->getPosition()) &&
             !$this->core->getClaimManager()->isGod($a) && !$this->core->getClaimManager()->isGod($b) &&
             $this->core->getCombatManager()->pvpRemaining($a) === 0 && $this->core->getCombatManager()->pvpRemaining($b) === 0;

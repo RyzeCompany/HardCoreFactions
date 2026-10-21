@@ -27,7 +27,13 @@ final class SignManager implements Listener{
     public function isShop(Position $p) : bool{return $this->storage->isReady() && isset($this->storage->collection("shops")[self::key($p)]);}
     /** @priority HIGHEST */
     public function onSign(SignChangeEvent $event) : void{
-        if(!$this->core->isReady() || !$event->isFrontFace()){return;}
+        if(!$this->core->isReady()){return;}
+        if($this->isShop($event->getSign()->getPosition()) && !$this->core->getServer()->isOp($event->getPlayer()->getName())){
+            $event->cancel();
+            $event->getPlayer()->sendMessage("§cYou have not permissions to edit shops.");
+            return;
+        }
+        if(!$event->isFrontFace()){return;}
         $text = $event->getNewText(); $lines = $text->getLines(); $type = strtolower(TextFormat::clean($lines[0]));
         $p = $event->getPlayer(); $position = $event->getSign()->getPosition();
         if(!$this->core->getClaimManager()->canBuild($p, $position)){return;}
