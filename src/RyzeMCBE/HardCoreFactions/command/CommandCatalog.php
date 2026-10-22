@@ -96,7 +96,7 @@ final class CommandCatalog{
             "start" => $s([$arena], player: false, op: true), "stop" => $s(player: false, op: true),
             "delete" => $s([$arena], player: false, op: true), "list" => $s(player: false), "status" => $s(player: false)], ingame: false);
         $subs = [
-            "create" => $s([$a("name")]), "invite" => $s([$player]), "accept" => $s([$faction], ["join"]), "deny" => $s([$faction]), "invites" => $s(),
+            "create" => $s([$a("name")]), "rename" => $s([$a("name")]), "invite" => $s([$player]), "accept" => $s([$faction], ["join"]), "deny" => $s([$faction]), "invites" => $s(),
             "info" => $s([$a("faction_or_player", "faction_player", true)], ["who", "i", "show"], player: false),
             "list" => $s([$a("page", "integer", true)], player: false), "top" => $s([$a("page", "integer", true)], player: false),
             "leave" => $s(), "disband" => $s(), "kick" => $s([$player]), "promote" => $s([$player]), "demote" => $s([$player]),

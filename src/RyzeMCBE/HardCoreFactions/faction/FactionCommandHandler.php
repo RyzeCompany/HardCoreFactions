@@ -17,7 +17,8 @@ final class FactionCommandHandler{
 
     public function __construct(private FactionManager $manager, private Server $server,
         private ClaimManager $claims, private Messages $messages, private ?\RyzeMCBE\HardCoreFactions\gameplay\GameplayManager $gameplay = null,
-        private ?StatsManager $stats = null,private ?\RyzeMCBE\HardCoreFactions\player\PreferenceManager $preferences=null){}
+        private ?StatsManager $stats = null,private ?\RyzeMCBE\HardCoreFactions\player\PreferenceManager $preferences=null,
+        private ?\RyzeMCBE\HardCoreFactions\conquest\ConquestManager $conquest=null){}
     private FactionListOrder $ordering;
 
     private function reply(CommandSender $sender, string $key, array $parameters = []) : void{
@@ -170,7 +171,7 @@ final class FactionCommandHandler{
                 case 'unrally':
                     if($args!==[]){throw new DomainException('Uso: /f '.$sub);}
                     $p=$sender->getPosition();$pos=$sub==='unrally'?null:['world'=>$p->getWorld()->getFolderName(),'x'=>$p->getFloorX(),'y'=>$p->getFloorY(),'z'=>$p->getFloorZ()];
-                    $team=$state->setRally($uuid,$pos);$this->manager->flush(false);
+                    $team=$state->setRally($uuid,$pos);
                     $text=$pos===null?'§eRally de faccion eliminado.':'§eRally de '.$sender->getName().': §f'.$pos['world'].' '.$pos['x'].', '.$pos['y'].', '.$pos['z'];
                     foreach($this->server->getOnlinePlayers() as $member){if($state->getFactionId(FactionManager::uuid($member))===$team){$member->sendMessage($text);}}break;
                 case "sethome":
@@ -230,6 +231,18 @@ final class FactionCommandHandler{
                     foreach($this->server->getOnlinePlayers() as $member){
                         if($state->getFactionId(FactionManager::uuid($member)) === $state->getFactionId($uuid)){$member->sendMessage($message);}
                     }
+                    break;
+                case "rename":
+                    if(count($args) !== 1){throw new DomainException("Uso: /f rename <nombre>");}
+                    $change = $state->rename($uuid, $args[0]);
+                    $oldId = $change["oldId"]; $newId = $change["id"];
+                    $this->manager->renameFaction($oldId, $newId);
+                    $this->claims->renameFaction($oldId, $newId);
+                    $this->gameplay?->renameFaction($oldId, $newId);
+                    $this->conquest?->renameFaction($oldId, $newId, $change["name"]);
+                    $params = ["oldName" => $change["oldName"], "newName" => $change["name"]];
+                    $this->reply($sender, "faction_renamed", $params);
+                    $this->notice($newId, "faction_renamed", $params, $sender);
                     break;
                 case "create":
                     if(count($args) !== 1){throw new DomainException("Uso: /f create <nombre>");}

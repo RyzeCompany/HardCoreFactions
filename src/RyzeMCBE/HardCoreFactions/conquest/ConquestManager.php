@@ -53,6 +53,11 @@ final class ConquestManager{
         $this->storage->replace("events", $events);
         $this->storage->replace("conquests", $this->arenas);
     }
+    public function renameFaction(string $oldId, string $newId, string $name) : void{
+        $this->state->renameTeam($oldId, $newId, $name);
+        $this->stage();
+    }
+
     private function message(string $key, array $params = []) : string{return $this->core->getMessages()->get($key, $params);}
     private static function id(string $name) : string{
         $id = strtolower(trim($name));

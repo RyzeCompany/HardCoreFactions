@@ -159,7 +159,7 @@ final class HardCoreFactions extends PluginBase{
         $this->signManager = new \RyzeMCBE\HardCoreFactions\gameplay\SignManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents($this->signManager, $this);
         $this->territoryCommands = new TerritoryCommandHandler($this->factionManager, $this->claimManager, $this->getServer(), $this->messages);
-        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager, $this->statsManager, $this->preferenceManager);
+        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager, $this->statsManager, $this->preferenceManager, $this->conquestManager);
         $this->rankManager = new RankManager($this, $this->storage);
         $this->rankCommands = new RankCommandHandler($this->rankManager);
         $this->getServer()->getPluginManager()->registerEvents(new RankListener($this->rankManager), $this);
@@ -198,7 +198,7 @@ final class HardCoreFactions extends PluginBase{
             }catch(Throwable $e){$this->storageError($e);}
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
-            foreach([$this->staffManager, $this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
+            foreach([$this->factionManager, $this->staffManager, $this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
                 $this->abilityManager, $this->enchantmentShopManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
