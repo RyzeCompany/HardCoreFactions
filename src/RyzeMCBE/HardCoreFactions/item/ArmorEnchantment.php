@@ -12,7 +12,10 @@ use pocketmine\item\enchantment\StringToEnchantmentParser;
 
 final class ArmorEnchantment extends Enchantment{
     private static array $types = [];
-    public function __construct(string $name, public readonly string $effect){parent::__construct($name, Rarity::COMMON, ItemFlags::ARMOR, ItemFlags::NONE, 2);}
+    public function __construct(string $name, public readonly string $effect){
+        parent::__construct($name, Rarity::COMMON, ItemFlags::ARMOR, ItemFlags::NONE,
+            in_array($effect, ['speed', 'jump_boost'], true) ? 2 : 1);
+    }
     public static function register() : void{
         $map = EnchantmentIdMap::getInstance(); $parser = StringToEnchantmentParser::getInstance();
         foreach(["speed" => "Speed", "fire_resistance" => "Fire Resistance", "invisibility" => "Invisibility", "jump_boost" => "Jump Boost", "night_vision" => "Night Vision"] as $effect => $name){

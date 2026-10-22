@@ -149,7 +149,10 @@ final class ClassManager{
             if($player->isAlive()){
                 foreach($player->getArmorInventory()->getContents() as $armor){foreach($armor->getEnchantments() as $enchantment){
                     $type = $enchantment->getType();
-                    if($type instanceof \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment){$passive[$type->effect] = max(1, $passive[$type->effect] ?? 0);}
+                    if($type instanceof \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment && $enchantment->getLevel() > 0){
+                        $amplifier = min($type->getMaxLevel(), $enchantment->getLevel()) - 1;
+                        $passive[$type->effect] = max($amplifier, $passive[$type->effect] ?? -1);
+                    }
                 }}
                 foreach($this->core->getCustomEnchantmentManager()->passiveEffects($player) as $effect => $amplifier){
                     $passive[$effect] = max($amplifier, $passive[$effect] ?? -1);

@@ -144,8 +144,10 @@ final class CustomEnchantmentManager implements Listener{
                 if($seconds > 0){$this->effect($killer, $name, $seconds * 20, $level - 1);}
             }
         }
-        if(CustomEnchantment::level($weapon, "rage") > 0){$this->effect($killer, "strength", 200, 1);}
-        if(CustomEnchantment::level($weapon, "gears") > 0){$this->effect($killer, "speed", 600, 2);}
+        $rage = CustomEnchantment::level($weapon, "rage");
+        $gears = CustomEnchantment::level($weapon, "gears");
+        if($rage > 0){$this->effect($killer, "strength", 200, $rage - 1);}
+        if($gears > 0){$this->effect($killer, "speed", 600, $gears - 1);}
     }
 
     private function effect(Player $player, string $name, int $ticks, int $amplifier) : void{

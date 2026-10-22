@@ -59,6 +59,16 @@ $a->getArmorInventory()->setHelmet(enchanted(new Armor(),"glowing","water_breath
 enchantCheck($a->getEffects()->get(VanillaEffects::NIGHT_VISION())?->getAmplifier()===0 && $a->getEffects()->get(VanillaEffects::WATER_BREATHING())?->getAmplifier()===0,"casco equipado activa vision nocturna I y respiracion acuatica I");
 $a->getArmorInventory()->setHelmet(VanillaItems::AIR());$classes->tick();
 enchantCheck($a->getEffects()->get(VanillaEffects::NIGHT_VISION())===null && $a->getEffects()->get(VanillaEffects::WATER_BREATHING())===null,"quitar casco retira sus efectos");
+foreach(['speed'=>2,'jump_boost'=>2,'fire_resistance'=>1,'invisibility'=>1,'night_vision'=>1] as $key=>$maximum){
+    $type=StringToEnchantmentParser::getInstance()->parse($key);
+    enchantCheck($type->getMaxLevel()===$maximum,'maximo acordado para '.$key);
+    for($level=1;$level<=$maximum;++$level){
+        $armor=new Armor();$armor->addEnchantment(new EnchantmentInstance($type,$level));$a->getArmorInventory()->setHelmet($armor);$classes->tick();
+        $method=strtoupper($key);$effect=VanillaEffects::$method();
+        enchantCheck($a->getEffects()->get($effect)?->getAmplifier()===$level-1,$key.' aplica su potencia real en nivel '.$level);
+        $a->getArmorInventory()->setHelmet(VanillaItems::AIR());$classes->tick();
+    }
+}
 $potion=new EffectInstance(VanillaEffects::NIGHT_VISION(),40,0);$a->getEffects()->add($potion);$a->getArmorInventory()->setHelmet(enchanted(new Armor(),"glowing"));$classes->tick();
 $a->getArmorInventory()->setHelmet(VanillaItems::AIR());$classes->tick();
 enchantCheck($a->getEffects()->get(VanillaEffects::NIGHT_VISION())?->getDuration()<=40 && $a->getEffects()->get(VanillaEffects::NIGHT_VISION())!==null,"quitar Glowing restaura pocion previa sin borrarla");
@@ -100,6 +110,17 @@ enchantCheck($a->getEffects()->get(VanillaEffects::REGENERATION())?->getAmplifie
 $strong=new EffectInstance(VanillaEffects::STRENGTH(),1200,3);$a->getEffects()->add($strong);$manager->onDeath($death);
 enchantCheck($a->getEffects()->get(VanillaEffects::STRENGTH())===$strong,"repetir mismo evento de muerte no vuelve a procesar la recompensa");
 $a->getEffects()->remove(VanillaEffects::STRENGTH());$a->getEffects()->remove(VanillaEffects::SPEED());
+foreach(['rage'=>['STRENGTH',2,200],'gears'=>['SPEED',3,600]] as $key=>[$effectName,$maximum,$ticks]){
+    for($level=1;$level<=$maximum;++$level){
+        $b->alive=true;$core->getCombatManager()->execute($b,['enable']);
+        $weapon=new Sword('diamond_sword');$weapon->addEnchantment(new EnchantmentInstance(StringToEnchantmentParser::getInstance()->parse($key),$level));
+        $a->getInventory()->setItemInHand($weapon);$a->getEffects()->remove(VanillaEffects::$effectName());
+        $hit=new EntityDamageByEntityEvent($a,$b);$manager->captureWeapon($hit);$manager->onHit($hit);$b->lastDamage=$hit;$manager->onDeath(new PlayerDeathEvent($b));
+        $effect=$a->getEffects()->get(VanillaEffects::$effectName());
+        enchantCheck($effect?->getAmplifier()===$level-1&&$effect?->getDuration()===$ticks,$key.' mejora potencia por nivel '.$level.' y conserva duracion');
+        $a->getEffects()->remove(VanillaEffects::$effectName());
+    }
+}
 $b->alive=true;$core->getCombatManager()->execute($b,["enable"]);$a->getInventory()->setItemInHand(enchanted(new Sword("diamond_sword"),"rage"));
 $blocked=new EntityDamageByEntityEvent($a,$b);$manager->captureWeapon($blocked);$manager->onHit($blocked);$blocked->cancel();$b->lastDamage=$blocked;$manager->onDeath(new PlayerDeathEvent($b));
 enchantCheck($a->getEffects()->get(VanillaEffects::STRENGTH())===null,"golpe mortal cancelado no concede bonus");

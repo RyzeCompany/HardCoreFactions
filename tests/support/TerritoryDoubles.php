@@ -117,6 +117,9 @@ namespace pocketmine\world{
 namespace pocketmine\item{
     class TestTag{
         public array $values = [];
+        public function setTag(string $key, \pocketmine\nbt\tag\Tag $tag) : self{$this->values[$key]=$tag;return $this;}
+        public function getTag(string $key) : mixed{return $this->values[$key]??null;}
+        public function getCompoundTag(string $key) : ?\pocketmine\nbt\tag\CompoundTag{$tag=$this->values[$key]??null;return $tag instanceof \pocketmine\nbt\tag\CompoundTag?$tag:null;}
         public function removeTag(string $name) : void{unset($this->values[$name]);}
         public function getString(string $key, string $default = "") : string{return (string)($this->values[$key] ?? $default);}
         public function setString(string $key, string $value) : self{$this->values[$key]=$value; return $this;}
@@ -138,12 +141,12 @@ namespace pocketmine\item{
         public function addEnchantment(object $enchantment) : self{return $this;}
         public function nbtSerialize(int $slot=-1) : \pocketmine\nbt\tag\CompoundTag{
             $tag=\pocketmine\nbt\tag\CompoundTag::create()->setString("Name",$this->kind)->setInt("Count",$this->count)->setInt("Slot",$slot);
-            $private=\pocketmine\nbt\tag\CompoundTag::create(); foreach($this->tag->values as $k=>$v){if(is_int($v)){$private->setInt($k,$v);}else{$private->setString($k,$v);}}
+            $private=\pocketmine\nbt\tag\CompoundTag::create(); foreach($this->tag->values as $k=>$v){if($v instanceof \pocketmine\nbt\tag\Tag){$private->setTag($k,clone $v);}elseif(is_int($v)){$private->setInt($k,$v);}else{$private->setString($k,$v);}}
             if($this->lore !== []){$private->setTag("display",\pocketmine\nbt\tag\CompoundTag::create()->setTag("Lore",new \pocketmine\nbt\tag\ListTag(array_map(static fn(string $line)=>new \pocketmine\nbt\tag\StringTag($line),$this->lore))));}
             return $tag->setTag("tag",$private);
         }
         public static function nbtDeserialize(\pocketmine\nbt\tag\CompoundTag $tag) : self{
-            $item=new self($tag->getString("Name")); $item->count=$tag->getInt("Count"); foreach($tag->getCompoundTag("tag")??[] as $k=>$value){if($k!=="display"){$item->tag->values[$k]=$value->getValue();}}
+            $item=new self($tag->getString("Name")); $item->count=$tag->getInt("Count"); foreach($tag->getCompoundTag("tag")??[] as $k=>$value){if($k!=="display"){$item->tag->values[$k]=$value instanceof \pocketmine\nbt\tag\CompoundTag?clone $value:$value->getValue();}}
             foreach($tag->getCompoundTag("tag")?->getCompoundTag("display")?->getListTag("Lore")??[] as $line){$item->lore[]=$line->getValue();}
             return $item;
         }

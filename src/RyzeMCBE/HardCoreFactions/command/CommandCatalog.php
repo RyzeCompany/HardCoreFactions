@@ -20,6 +20,16 @@ final class CommandCatalog{
         foreach(['staff','staffbuild','settings','scoreboard'] as $name){$definitions[$name]=$root();}
         $definitions['freeze']=$root([$player]);$definitions['sc']=$root([$a('message','text',true)]);
         foreach(['shop','sell'] as $name){$definitions[$name]=$root(subs:['edit'=>$s(permission:'hardcorefactions.shop.admin')]);}
+        $definitions['ceshop'] = $root(subs: [
+            'npc' => $s([$a('action', 'enum', false, ['spawn', 'despawn', 'tp', 'teleport', 'setemote', 'setparticle', 'list']), $a('value', 'string', true)], permission: 'hardcorefactions.ceshop.admin') + [
+                'variants' => [
+                    [$a('action', 'enum', false, ['spawn', 'despawn', 'tp', 'teleport'])],
+                    [$a('action', 'enum', false, ['setemote']), $a('emote', 'npc_emote', true)],
+                    [$a('action', 'enum', false, ['setparticle']), $a('particle', 'npc_particle', true)],
+                    [$a('action', 'enum', false, ['list']), $a('category', 'enum', true, ['emotes', 'particles'])]
+                ]
+            ]
+        ]);
         $definitions['leaderboard'] = $root([$a('type', 'enum', true, ['kills', 'kdr', 'kd', 'balance'])], ingame: false);
         $definitions['tops'] = $root(subs: [
             'spawn' => $s([$a('type', 'enum', false, ['kills', 'kdr', 'ftop', 'balance'])]),

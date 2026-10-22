@@ -15,7 +15,7 @@ use Throwable;
  */
 final class StateStore{
     private const COLLECTIONS = ["factions", "users", "invites", "ranks", "profiles", "name-index", "system-claims", "subclaims", "combat", "loggers",
-        "deliveries", "kits", "kit-cooldowns", "crates", "reclaims", "reclaim-cooldowns", "koths", "conquests", "events", "stats", "holograms", "shops", "airdrop-loot", "airdrops", "top-npcs", "top-skins", "preferences", "staff-sessions", "shop-catalogue"];
+        "deliveries", "kits", "kit-cooldowns", "crates", "reclaims", "reclaim-cooldowns", "koths", "conquests", "events", "stats", "holograms", "shops", "airdrop-loot", "airdrops", "top-npcs", "top-skins", "preferences", "staff-sessions", "shop-catalogue", "enchant-shop-npc"];
     private array $data = [];
     private array $committed = [];
     private array $dirtyCollections = [];

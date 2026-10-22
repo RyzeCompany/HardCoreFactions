@@ -41,9 +41,12 @@ final class ConfigSnapshot{
         if($p['welcome-hologram-line-spacing']<=0 || $p['welcome-hologram-line-spacing']>5){throw new RuntimeException('presentation.yml: welcome-hologram-line-spacing invalido.');}
         foreach(['base-lines','header','footer','factionFocus'] as $key){foreach($p['scoreboard'][$key] ?? [] as $line){if(!is_string($line)){throw new RuntimeException('presentation.yml: scoreboard.'.$key.' debe contener textos.');}}}
         if($all['crates.yml']['rewards-per-key']<1 || $all['crates.yml']['rewards-per-key']>27){throw new RuntimeException('crates.yml: rewards-per-key fuera de 1..27.');}
+        \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager::prepare($all['enchants.yml']);
         return $all;
     }
     private static function types(array $data,array $defaults,string $path) : void{
+        // Nullable prices have their own positive-integer/map validation above.
+        if($path === 'enchants.yml.shop.prices'){return;}
         foreach($data as $key=>$value){
             if(!array_key_exists($key,$defaults)){continue;}$default=$defaults[$key];$at=$path.'.'.$key;
             $valid=is_array($default)?is_array($value):(is_int($default)?is_int($value):(is_float($default)?(is_int($value)||is_float($value)):gettype($default)===gettype($value)));

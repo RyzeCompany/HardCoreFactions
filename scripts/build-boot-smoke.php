@@ -55,7 +55,16 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
-                if($count!==57){throw new \RuntimeException('Unexpected roots '.$count);}
+                if($count!==58){throw new \RuntimeException('Unexpected roots '.$count);}
+                $shop=$core->getEnchantmentShopManager();
+                if(!$shop instanceof \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager){throw new \RuntimeException('Enchant shop did not activate');}
+                $book=\RyzeMCBE\HardCoreFactions\item\EnchantmentBook::class;
+                $level2=$book::result($book::create('gears'),$book::create('gears'));
+                $level3=$book::result($level2,$book::create('gears',2));
+                $sword=$book::result($level3,\pocketmine\item\VanillaItems::DIAMOND_SWORD());
+                if(\RyzeMCBE\HardCoreFactions\item\CustomEnchantment::level($sword,'gears')!==3){throw new \RuntimeException('Book application did not preserve level');}
+                $core->reloadConfiguration();
+                $this->getLogger()->info('HCF_ENCHANT_SHOP_OK books=14 combine=1 apply=1 reload=1');
                 $holograms=$core->getHologramService();$world=$server->getWorldManager()->getDefaultWorld();
                 if($holograms!==$earlyService || $holograms->get('smoke:early')!==$earlyHologram){throw new \RuntimeException('Early hologram registration was lost');}
                 $earlyHologram->remove();

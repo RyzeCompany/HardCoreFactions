@@ -79,6 +79,7 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\presentation\HologramManager $hologramManager;
     private \RyzeMCBE\HardCoreFactions\gameplay\GameplayManager $gameplayManager;
     private \RyzeMCBE\HardCoreFactions\item\CustomEnchantmentManager $customEnchantmentManager;
+    private \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager $enchantmentShopManager;
 
     private \RyzeMCBE\HardCoreFactions\command\CommandRegistry $commandRegistry;
 
@@ -169,6 +170,9 @@ final class HardCoreFactions extends PluginBase{
         $this->getServer()->getPluginManager()->registerEvents($this->specialItemManager, $this);
         $this->abilityManager = new \RyzeMCBE\HardCoreFactions\ability\AbilityManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents($this->abilityManager, $this);
+        $this->enchantmentShopManager = new \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager($this, $this->storage);
+        $this->getServer()->getPluginManager()->registerEvents($this->enchantmentShopManager, $this);
+        $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\item\EnchantmentBookListener($this, $this->storage), $this);
         $this->presentationManager = new PresentationManager($this);
         $this->getServer()->getPluginManager()->registerEvents($this->presentationManager, $this);
         $this->hologramManager = new \RyzeMCBE\HardCoreFactions\presentation\HologramManager($this, $this->storage);
@@ -195,7 +199,7 @@ final class HardCoreFactions extends PluginBase{
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->staffManager, $this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->abilityManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
+                $this->abilityManager, $this->enchantmentShopManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -221,6 +225,7 @@ final class HardCoreFactions extends PluginBase{
         if(isset($this->commandRegistry)){$this->commandRegistry->shutdown();}
         if(isset($this->airDropManager)){$this->airDropManager->shutdown();}
         if(isset($this->abilityManager)){$this->abilityManager->shutdown();}
+        if(isset($this->enchantmentShopManager)){$this->enchantmentShopManager->shutdown();}
         if(isset($this->leaderboardManager)){$this->leaderboardManager->shutdown();}
         if(isset($this->menuManager)){$this->menuManager->shutdown();}
         if(isset($this->crateManager)){$this->crateManager->shutdown();}
@@ -279,6 +284,7 @@ final class HardCoreFactions extends PluginBase{
         if($name === "holo"){return $this->hologramManager->execute($sender, $args);}
         if($name === "airdrops"){return $this->airDropManager->execute($sender, $args);}
         if($name === "abilities"){return $this->abilityManager->execute($sender, $args);}
+        if($name === "ceshop"){return $this->enchantmentShopManager->execute($sender, $args);}
         if($name === "hcf"){return $this->reloadCommand($sender, $args);}
         if(in_array($name, ['leaderboard', 'tops'], true)){return $this->leaderboardManager->execute($sender, $name, $args);}
         if($name === "reclaim"){return $this->reclaimManager->execute($sender, $args);}
@@ -315,6 +321,7 @@ final class HardCoreFactions extends PluginBase{
         $classes=new ClassManager($this,$c['classes.yml']);
         $special=new \RyzeMCBE\HardCoreFactions\item\SpecialItemManager($this,$c['special-items.yml']);
         $ability=\RyzeMCBE\HardCoreFactions\ability\AbilityManager::prepare($this,$special->settings());
+        $enchantPrices=\RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager::prepare($c['enchants.yml']);
         $airdrops=\RyzeMCBE\HardCoreFactions\airdrop\AirDropConfig::validate($c['airdrops.yml']);
         $ranks=$this->rankManager->prepareConfiguration($c['ranks.yml']);
         $conquest=\RyzeMCBE\HardCoreFactions\conquest\ConquestState::rules($c['conquest.yml']);
@@ -325,6 +332,7 @@ final class HardCoreFactions extends PluginBase{
         $this->gameplayManager->applyConfiguration($c['gameplay.yml']);$this->worldRules->applyConfiguration($c['gameplay.yml']);
         $this->classManager->applyConfiguration($classes);$this->specialItemManager->applyConfiguration($special);
         $this->customEnchantmentManager->applyConfiguration($c['enchants.yml']);$this->conquestManager->applyConfiguration($conquest);
+        $this->enchantmentShopManager->applyConfiguration($enchantPrices);
         $this->crateManager->applyConfiguration($c['crates.yml']);$this->presentationManager->applyConfiguration($c['presentation.yml']);
         $this->hologramManager->applyConfiguration($c['presentation.yml'],$c['hcf.yml']);$this->abilityManager->configure($ability);
         $this->rankManager->applyConfiguration($ranks);$this->airDropManager->applyConfiguration($airdrops);
@@ -375,6 +383,7 @@ final class HardCoreFactions extends PluginBase{
     public function preference(\pocketmine\player\Player $p,string $key) : bool|string{return isset($this->preferenceManager)?$this->preferenceManager->get($p,$key):\RyzeMCBE\HardCoreFactions\player\PreferenceManager::DEFAULTS[$key];}
     public function isStaff(\pocketmine\player\Player $p) : bool{return isset($this->staffManager)&&($this->staffManager->active($p)||$this->staffManager->pending($p));}
     public function staffPending(\pocketmine\player\Player $p) : bool{return isset($this->staffManager)&&$this->staffManager->pending($p);}
+    public function getEnchantmentShopManager() : \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager{return $this->enchantmentShopManager;}
     public function getStaffManager() : \RyzeMCBE\HardCoreFactions\staff\StaffManager{return $this->staffManager;}
     public function getPreferenceManager() : \RyzeMCBE\HardCoreFactions\player\PreferenceManager{return $this->preferenceManager;}
     public function getShopManager() : \RyzeMCBE\HardCoreFactions\gameplay\ChestShopManager{return $this->shopManager;}

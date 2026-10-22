@@ -1,4 +1,25 @@
-# Solo efectos. No incluye tienda, compras ni moneda Oil.
+# Efectos y tienda de custom enchants. Las compras usan el balance del nucleo.
+# Todos los libros se venden en nivel I; dos libros iguales del mismo nivel
+# se combinan para subir uno, respetando el maximo de cada encantamiento.
+# null = sin precio configurado y compra deshabilitada para ese libro.
+# Cambia cada null por un entero positivo y ejecuta /hcf reload.
+shop:
+  prices:
+    speed: null
+    fire_resistance: null
+    invisibility: null
+    jump_boost: null
+    night_vision: null
+    glowing: null
+    implants: null
+    gappler: null
+    nutrition: null
+    water_breathing: null
+    smelting_touch: null
+    recover: null
+    rage: null
+    gears: null
+
 # Estos valores de Implants, Nutrition y Recover son un balance inicial
 # configurable: las capturas no indican cantidades, probabilidades o duraciones.
 implants:
