@@ -71,6 +71,22 @@ final class ConquestState{
         }
         return $changed;
     }
+    /** Carry active captures and points to the renamed faction ID. */
+    public function renameTeam(string $oldId, string $newId, string $newName) : void{
+        if($this->active === null){return;}
+        if(array_key_exists($oldId, $this->active["scores"])){
+            $score = $this->active["scores"][$oldId];
+            $score["name"] = $newName;
+            if($oldId !== $newId){unset($this->active["scores"][$oldId]);}
+            $this->active["scores"][$newId] = $score;
+        }
+        foreach(self::ZONES as $zone){
+            if(($this->active["captures"][$zone]["team"] ?? null) === $oldId){
+                $this->active["captures"][$zone]["team"] = $newId;
+            }
+        }
+    }
+
     public function remaining(string $zone, int $now) : int{
         if($this->active === null){return 0;}
         $capture = $this->active["captures"][$zone] ?? null;

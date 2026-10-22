@@ -47,6 +47,19 @@ final class ClaimManager{
         return $item->getNamedTag()->getByte(self::TOOL_TAG, 0) === 1;
     }
 
+    /** Live selection and map references must survive the name change. */
+    public function renameFaction(string $oldId, string $newId) : void{
+        if($oldId === $newId){return;}
+        foreach($this->sessions as &$session){
+            if(($session["faction"] ?? null) === $oldId){$session["faction"] = $newId;}
+        }
+        unset($session);
+        foreach($this->maps as &$map){
+            if(($map["faction"] ?? null) === $oldId){$map["faction"] = $newId;}
+        }
+        unset($map);
+    }
+
     public function active(Player $player) : bool{
         return isset($this->sessions[FactionManager::uuid($player)]);
     }

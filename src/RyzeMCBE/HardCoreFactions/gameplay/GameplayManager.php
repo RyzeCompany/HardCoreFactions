@@ -114,6 +114,15 @@ final class GameplayManager implements Listener{
         if($world === null){throw new DomainException("El mundo de destino no esta disponible.");}
         if(!$player->teleport(new Position($destination["x"], $destination["y"], $destination["z"], $world))){throw new DomainException("Teletransporte cancelado.");}
     }
+    /** A queued faction home teleport remains valid after a rename. */
+    public function renameFaction(string $oldId, string $newId) : void{
+        if($oldId === $newId){return;}
+        foreach($this->teleports as &$teleport){
+            if(($teleport["faction"] ?? null) === $oldId){$teleport["faction"] = $newId;}
+        }
+        unset($teleport);
+    }
+
     public function teleportRemaining(Player $player, string $kind) : int{
         $record = $this->teleports[FactionManager::uuid($player)] ?? null;
         return ($record["kind"] ?? null) === $kind ? max(0, $record["until"] - time()) : 0;

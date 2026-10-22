@@ -188,6 +188,47 @@ final class FactionState{
         return $id;
     }
 
+    /**
+     * Rename the display name and rekey every persistent faction reference.
+     * Identity, claims, balance, DTR, members and other faction data are kept.
+     * @return array{oldId:string,id:string,oldName:string,name:string}
+     */
+    public function rename(string $actor, string $newName) : array{
+        $oldId = $this->managementFaction($actor);
+        $newId = self::id($newName);
+        if($oldId !== $newId && (isset($this->factions[$newId]) || isset($this->systemClaims[$newId]))){
+            throw new DomainException("Ese nombre ya esta en uso.");
+        }
+        $oldName = (string) $this->factions[$oldId]["name"];
+        $name = trim($newName);
+        if($oldId !== $newId){
+            $rekeyed = [];
+            foreach($this->factions as $id => $faction){$rekeyed[$id === $oldId ? $newId : $id] = $faction;}
+            $this->factions = $rekeyed;
+            foreach($this->users as &$user){
+                if(($user["faction"] ?? null) === $oldId){$user["faction"] = $newId;}
+            }
+            unset($user);
+            foreach($this->invites as &$pending){
+                if(array_key_exists($oldId, $pending)){
+                    $pending[$newId] = $pending[$oldId];
+                    unset($pending[$oldId]);
+                }
+            }
+            unset($pending);
+            foreach($this->subclaims as &$subclaim){
+                if(($subclaim["faction"] ?? null) === $oldId){$subclaim["faction"] = $newId;}
+            }
+            unset($subclaim);
+            $this->regionsByWorld = null;
+        }
+        if($oldId !== $newId || $oldName !== $name){
+            $this->factions[$newId]["name"] = $name;
+            $this->dirty = true;
+        }
+        return ["oldId" => $oldId, "id" => $newId, "oldName" => $oldName, "name" => $name];
+    }
+
     private function checkCoLeader(string $actor, string $id) : void{
         $f = $this->requireFaction($id);
         if(($f["leader"] ?? "") !== $actor && !in_array($actor, $f["coLeaders"] ?? [], true)){
@@ -348,11 +389,45 @@ final class FactionState{
         $this->dirty = true;
     }
 
-    public function setRally(string $actor,?array $position) : string{
-        $id=$this->getFactionId($actor);
-        if($id===null){throw new DomainException('sender_not_in_faction');}
-        if($position===null){unset($this->factions[$id]['rally']);}else{$this->factions[$id]['rally']=$position;}
-        $this->dirty=true;return $id;
+    /** @return array<string, string> Faction IDs mapped to the tracking player UUID */
+    public function rallyOwners() : array{
+        $owners = [];
+        foreach($this->factions as $id => $faction){
+            $owner = $faction["rally"]["owner"] ?? null;
+            if(is_string($owner) && $owner !== ""){$owners[$id] = $owner;}
+        }
+        return $owners;
+    }
+
+    public function updateRally(string $actor, array $position) : void{
+        $id = $this->getFactionId($actor);
+        if($id === null || ($this->factions[$id]["rally"]["owner"] ?? null) !== $actor){return;}
+        $current = $this->factions[$id]["rally"];
+        foreach(["world", "x", "y", "z"] as $key){
+            if(($current[$key] ?? null) !== $position[$key]){
+                $this->factions[$id]["rally"] = $position + ["owner" => $actor];
+                $this->dirty = true;
+                return;
+            }
+        }
+    }
+
+    public function setRally(string $actor, ?array $position) : string{
+        $id = $this->getFactionId($actor);
+        if($id === null){throw new DomainException("sender_not_in_faction");}
+        if($position === null){
+            if(isset($this->factions[$id]["rally"])){
+                unset($this->factions[$id]["rally"]);
+                $this->dirty = true;
+            }
+        }else{
+            $rally = $position + ["owner" => $actor];
+            if(($this->factions[$id]["rally"] ?? null) !== $rally){
+                $this->factions[$id]["rally"] = $rally;
+                $this->dirty = true;
+            }
+        }
+        return $id;
     }
     public function setHome(string $actor, array $position) : void{
         $id = $this->managementFaction($actor);

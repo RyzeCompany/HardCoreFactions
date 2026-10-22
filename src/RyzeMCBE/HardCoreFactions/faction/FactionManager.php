@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\faction;
 
 use pocketmine\player\Player;
+use pocketmine\Server;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Config;
 use RyzeMCBE\HardCoreFactions\storage\StateStore;
@@ -13,10 +14,12 @@ use function time;
 final class FactionManager{
 
     private FactionState $state;
+    private Server $server;
     private array $factionChat = [];
     private array $focus = [];
 
     public function __construct(PluginBase $plugin, private StateStore $storage){
+        $this->server = $plugin->getServer();
         $plugin->saveResource("hcf.yml");
         $settings = new Config($plugin->getDataFolder() . "hcf.yml", Config::YAML);
         $this->state = new FactionState(
@@ -76,6 +79,33 @@ final class FactionManager{
     public function sameFaction(Player $a, Player $b) : bool{
         $aId = $this->state->getFactionId(self::uuid($a));
         return $aId !== null && $aId === $this->state->getFactionId(self::uuid($b));
+    }
+
+    public function renameFaction(string $oldId, string $newId) : void{
+        if($oldId === $newId){return;}
+        foreach($this->focus as &$id){if($id === $oldId){$id = $newId;}}
+        unset($id);
+    }
+
+    /** One block-precision refresh each second; only changed coordinates are written. */
+    public function tick() : void{
+        if(!$this->storage->isReady()){return;}
+        $owners = $this->state->rallyOwners();
+        if($owners === []){return;}
+        $online = [];
+        foreach($this->server->getOnlinePlayers() as $player){
+            if($player->isConnected()){$online[self::uuid($player)] = $player;}
+        }
+        foreach($owners as $factionId => $uuid){
+            $player = $online[$uuid] ?? null;
+            if($player === null || $this->state->getFactionId($uuid) !== $factionId){continue;}
+            $p = $player->getPosition();
+            $this->state->updateRally($uuid, [
+                "world" => $p->getWorld()->getFolderName(),
+                "x" => $p->getFloorX(), "y" => $p->getFloorY(), "z" => $p->getFloorZ()
+            ]);
+        }
+        $this->flush();
     }
 
     public function flush(bool $enqueue = true) : void{
