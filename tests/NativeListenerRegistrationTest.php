@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-$native = getenv('RYZEMP_NATIVE_PHAR');
-if(!$native || !is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify native listener registration.\n"; exit(0);}
+$native = getenv('POCKETMINE_NATIVE_PHAR');
+if(!$native || !is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify native listener registration.\n"; exit(0);}
 require 'phar://' . $native . '/vendor/autoload.php';
 spl_autoload_register(static function(string $class) : void{
     $path = __DIR__ . '/../src/' . str_replace('\\', '/', $class) . '.php';
@@ -49,7 +49,7 @@ try{
         $class = str_replace('/', '\\', substr($file->getPathname(), strlen($sourceRoot) + 1, -4));
         $listener = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         $manager->registerEvents($listener, $plugin);
-        nativeListenerCheck(true, 'RyzeMP registra todos los metodos publicos de ' . $class);
+        nativeListenerCheck(true, 'PocketMine RyzeMCBE registra todos los metodos publicos de ' . $class);
         ++$count;
     }
     $joinPriorities=[];
@@ -72,7 +72,7 @@ try{
             $method = new ReflectionFunction($handler->getHandler());
             if($method->getClosureThis() instanceof \RyzeMCBE\HardCoreFactions\combat\LoggerListener && $method->getName() === $name){$found = true;}
         }
-        nativeListenerCheck($found, 'RyzeMP registra el bloqueo final de inventario en ' . $event);
+        nativeListenerCheck($found, 'PocketMine RyzeMCBE registra el bloqueo final de inventario en ' . $event);
     }
 }finally{
     $handlers->unregisterAll($plugin);

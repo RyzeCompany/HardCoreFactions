@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-$native=getenv('RYZEMP_NATIVE_PHAR');
-if(!$native || !is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify real item lore/NBT.\n";exit(0);}
+$native=getenv('POCKETMINE_NATIVE_PHAR');
+if(!$native || !is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify real item lore/NBT.\n";exit(0);}
 require 'phar://'.$native.'/vendor/autoload.php';
 spl_autoload_register(static function(string $class) : void{
     $path=__DIR__.'/../src/'.str_replace('\\','/',$class).'.php';if(is_file($path)){require_once $path;}
@@ -26,7 +26,7 @@ foreach($settings['items'] as $id=>$data){
     $restored->setNamedTag($serializer->read($serializer->write(new TreeRoot($item->getNamedTag())))->mustGetCompoundTag());
     nativeLoreCheck($restored->getLore()===$item->getLore() && $restored->getCustomName()===$item->getCustomName()
         && $restored->getNamedTag()->getString('HCF_Special')===$id && $restored->getNamedTag()->getInt('HCF_Uses')===$data['uses'],
-        'RyzeMP Item y NBT conservan lore, nombre, identidad y cargas de '.$id);
+        'PocketMine RyzeMCBE Item y NBT conservan lore, nombre, identidad y cargas de '.$id);
 }
 $settings['items']['stormbreaker']['lore']=['&a{name}','','&e{uses} / {cooldown} / {global_cooldown}'];
 $property->setValue($manager,$settings);$item=new Item(new ItemIdentifier(ItemTypeIds::STICK),'Lore fixture');

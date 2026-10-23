@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// Optional integration with the actual paired RyzeMP PHAR, including its NBT library.
-$native = getenv("RYZEMP_NATIVE_PHAR");
-if(!$native || !is_file($native)) {echo "SKIP: set RYZEMP_NATIVE_PHAR to verify native enchantment/NBT integration.\n"; exit(0);}
+// Optional integration with the actual paired PocketMine RyzeMCBE PHAR, including its NBT library.
+$native = getenv("POCKETMINE_NATIVE_PHAR");
+if(!$native || !is_file($native)) {echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify native enchantment/NBT integration.\n"; exit(0);}
 require "phar://" . $native . "/vendor/autoload.php";
 spl_autoload_register(static function(string $class) : void{
     $path = __DIR__ . "/../src/" . str_replace("\\", "/", $class) . ".php";
@@ -48,4 +48,4 @@ foreach($keys as $index => $key){
 foreach(["speed", "fire_resistance", "invisibility", "jump_boost", "night_vision"] as $index => $key){
     if(EnchantmentIdMap::getInstance()->toId(StringToEnchantmentParser::getInstance()->parse($key)) !== 10001 + $index){throw new RuntimeException("Cambio de ID anterior: " . $key);}
 }
-echo "OK: los cinco IDs anteriores permanecen compatibles con RyzeMP." . PHP_EOL;
+echo "OK: los cinco IDs anteriores permanecen compatibles con PocketMine RyzeMCBE." . PHP_EOL;

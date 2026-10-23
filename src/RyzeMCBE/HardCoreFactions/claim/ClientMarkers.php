@@ -50,7 +50,7 @@ final class ClientMarkers{
         $positions=array_values(array_filter($positions,static fn(Vector3 $p):bool=>$world->isChunkLoaded($p->getFloorX()>>4,$p->getFloorZ()>>4)));
         if($positions===[]){return;}
         $session=$player->getNetworkSession();
-        foreach($world->createBlockUpdatePackets($session->getTypeConverter(),$positions) as $packet){$session->sendDataPacket($packet);}
+        foreach($world->createBlockUpdatePackets($positions) as $packet){$session->sendDataPacket($packet);}
     }
 
     /** Paint barriers last so toggling the map cannot erase their warning colour. */

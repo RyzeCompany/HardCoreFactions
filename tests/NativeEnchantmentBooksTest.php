@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-$native = getenv('RYZEMP_NATIVE_PHAR');
-if(!$native || !is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR for native enchantment books.\n"; exit(0);}
+$native = getenv('POCKETMINE_NATIVE_PHAR');
+if(!$native || !is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR for native enchantment books.\n"; exit(0);}
 require 'phar://'.$native.'/vendor/autoload.php';
 spl_autoload_register(static function(string $class) : void{
     $file = __DIR__.'/../src/'.str_replace('\\', '/', $class).'.php';

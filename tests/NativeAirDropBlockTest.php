@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-$native=getenv('RYZEMP_NATIVE_PHAR');
-if(!$native||!is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify native AirDrop blocks.\n";exit(0);}
+$native=getenv('POCKETMINE_NATIVE_PHAR');
+if(!$native||!is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify native AirDrop blocks.\n";exit(0);}
 require 'phar://'.$native.'/vendor/autoload.php';
 spl_autoload_register(static function(string $class):void{
     $path=__DIR__.'/../src/'.str_replace('\\','/',$class).'.php';if(is_file($path)){require_once $path;}
@@ -22,7 +22,7 @@ use RyzeMCBE\HardCoreFactions\airdrop\AirDropManager;
 use RyzeMCBE\HardCoreFactions\airdrop\AirDropTile;
 function nativeBlockCheck(bool $ok,string $label):void{if(!$ok){throw new RuntimeException($label);}echo 'OK: '.$label.PHP_EOL;}
 // Seed only block identity/position without starting the protocol codecs. All
-// block classes, getTypeId(), factories and tile/inventory code remain RyzeMP's.
+// block classes, getTypeId(), factories and tile/inventory code remain PocketMine RyzeMCBE's.
 function nativeDropBlock(string $class,int $type):Block{
     $block=(new ReflectionClass($class))->newInstanceWithoutConstructor();
     (new ReflectionProperty(Block::class,'idInfo'))->setValue($block,new BlockIdentifier($type));
@@ -43,7 +43,7 @@ $air=nativeDropBlock(Air::class,BlockTypeIds::AIR);
 (new ReflectionProperty(VanillaBlocks::class,'_mAIR'))->setValue(null,$air);
 $dispenser=nativeDropBlock(Dispenser::class,BlockTypeIds::DISPENSER);
 (new ReflectionProperty(VanillaBlocks::class,'_mDISPENSER'))->setValue(null,$dispenser);
-nativeBlockCheck(!method_exists($air,'isAir')&&$air->getTypeId()===VanillaBlocks::AIR()->getTypeId(),'aire real de RyzeMP expone getTypeId y no inventa isAir');
+nativeBlockCheck(!method_exists($air,'isAir')&&$air->getTypeId()===VanillaBlocks::AIR()->getTypeId(),'aire real de PocketMine RyzeMCBE expone getTypeId y no inventa isAir');
 $world=(new ReflectionClass(NativeAirDropBlockWorld::class))->newInstanceWithoutConstructor();
 $position=new Position(500,65,500,$world);
 $manager=(new ReflectionClass(AirDropManager::class))->newInstanceWithoutConstructor();

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// Exercise RyzeMP's actual World::addEntity guard without starting workers or networking.
-$native = getenv("RYZEMP_NATIVE_PHAR");
-if(!$native || !is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify the native temporary entity contracts.\n"; exit(0);}
+// Exercise PocketMine RyzeMCBE's actual World::addEntity guard without starting workers or networking.
+$native = getenv("POCKETMINE_NATIVE_PHAR");
+if(!$native || !is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify the native temporary entity contracts.\n"; exit(0);}
 require "phar://" . $native . "/vendor/autoload.php";
 spl_autoload_register(static function(string $class) : void{
     $file = __DIR__ . "/../src/" . str_replace("\\", "/", $class) . ".php";
@@ -49,7 +49,7 @@ foreach([CombatLoggerEntity::class => "Combat Logger", PortableBardEntity::class
         $closed->setValue($entity, false);
         $world->addEntity($entity);
         nativeLoggerCheck($world->getEntity(101) === $entity, "World::addEntity real acepta " . $name . " sin registro");
-        nativeLoggerCheck(!$entity->canSaveWithChunk(), "autosave de RyzeMP excluye " . $name . " de los chunks");
+        nativeLoggerCheck(!$entity->canSaveWithChunk(), "autosave de PocketMine RyzeMCBE excluye " . $name . " de los chunks");
         $world->removeEntity($entity);
         nativeLoggerCheck($world->getEntity(101) === null, "indice nativo permite retirar " . $name);
     }finally{

@@ -85,8 +85,8 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\command\CommandRegistry $commandRegistry;
 
     protected function onLoad() : void{
-        if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1){
-            throw new \RuntimeException("HardCoreFactions requiere RyzeMP con la API nativa de comandos (1.0.0-beta.2 o posterior).");
+        if(!class_exists(\RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand::class)){
+            throw new \RuntimeException("HardCoreFactions requiere el virion Commando incluido en su PHAR.");
         }
         \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::registerTile();
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
@@ -96,6 +96,9 @@ final class HardCoreFactions extends PluginBase{
     protected function onEnable() : void{
         $this->stopping = false;
         $this->messages = new Messages($this);
+        if(!\RyzeMCBE\HardCoreFactions\libs\commando\PacketHooker::isRegistered()){
+            \RyzeMCBE\HardCoreFactions\libs\commando\PacketHooker::register($this);
+        }
         $this->commandRegistry = new \RyzeMCBE\HardCoreFactions\command\CommandRegistry($this);
         if(!\RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler::isRegistered()){
             \RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler::register($this);
@@ -209,7 +212,7 @@ final class HardCoreFactions extends PluginBase{
                 try{$this->commandRegistry->tick();}catch(Throwable $e){$this->storageError($e);}
             }
         }), 20);
-        $this->getLogger()->info("SQLite cargado con libasynql: rangos y facciones listos (RyzeMP API 5).");
+        $this->getLogger()->info("SQLite cargado con libasynql: rangos y facciones listos (PocketMine RyzeMCBE API 5).");
     }
 
     private function storageError(Throwable $e) : void{

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-$native=getenv('RYZEMP_NATIVE_PHAR');
-if(!$native||!is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify NPC effects against RyzeMP.\n";exit(0);}
+$native=getenv('POCKETMINE_NATIVE_PHAR');
+if(!$native||!is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify NPC effects against PocketMine RyzeMCBE.\n";exit(0);}
 require 'phar://'.$native.'/vendor/autoload.php';
 spl_autoload_register(static function(string $class):void{
     $path=__DIR__.'/../src/'.str_replace('\\','/',$class).'.php';if(is_file($path)){require_once $path;}
@@ -16,9 +16,6 @@ use pocketmine\network\mcpe\protocol\EmotePacket;
 use pocketmine\network\mcpe\protocol\LevelEventPacket;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\player\Player;
-use pocketmine\world\particle\ProtocolParticle;
-use pocketmine\world\particle\BlockParticle;
-use pocketmine\world\particle\ItemParticle;
 use RyzeMCBE\HardCoreFactions\npc\NpcEntity;
 use RyzeMCBE\HardCoreFactions\leaderboard\TopNpc;
 use RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry as Effects;
@@ -34,18 +31,9 @@ $counts=['flame'=>6,'heart'=>5,'portal'=>8,'enchant'=>6,'critical'=>8,'villager'
 nativeEffectCheck(array_keys($counts)===array_slice(Effects::particles(),1),'los 26 efectos registrados tienen cobertura nativa');
 $nativeConverter=TypeConverter::getInstance();
 foreach($counts as $name=>$count){
-    $particle=Design::particle($name);if($particle instanceof ProtocolParticle){$particle->setProtocolId(ProtocolInfo::CURRENT_PROTOCOL);}
-    if($particle instanceof BlockParticle){$particle->setBlockTranslator($nativeConverter->getBlockTranslator());}
-    if($particle instanceof ItemParticle){$particle->setItemTranslator($nativeConverter->getItemTranslator());}
+    $particle=Design::particle($name);
     $packets=$particle->encode(new Vector3(500,65,500));
-    nativeEffectCheck(count($packets)===1&&$packets[0] instanceof LevelEventPacket,'diseno '.$name.' codifica particula real de RyzeMP');
-    if($particle instanceof ProtocolParticle){
-        foreach(ProtocolInfo::ACCEPTED_PROTOCOL as $protocol){
-            $particle->setProtocolId($protocol);$encoded=$particle->encode(new Vector3(500,65,500));
-            if(count($encoded)!==1 || !$encoded[0] instanceof LevelEventPacket){throw new RuntimeException($name.' no codifica protocolo '.$protocol);}
-        }
-        nativeEffectCheck(true,$name.' codifica todos los protocolos aceptados por RyzeMP');
-    }
+    nativeEffectCheck(count($packets)===1&&$packets[0] instanceof LevelEventPacket,'diseno '.$name.' codifica particula real de PocketMine RyzeMCBE');
     foreach([0,4,19,40,PHP_INT_MAX-1] as $tick){
         $points=Design::points($name,$tick);
         nativeEffectCheck(count($points)===$count&&count(array_filter($points,static fn(Vector3 $p)=>is_finite($p->x)&&is_finite($p->y)&&is_finite($p->z)&&abs($p->x)<=0.71&&abs($p->z)<=0.71&&$p->y>=0.14&&$p->y<=2.14))===$count,'geometria '.$name.' permanece junto al NPC en tick '.$tick);
@@ -53,20 +41,16 @@ foreach($counts as $name=>$count){
 }
 $settings=Design::prepareSettings(['colors'=>['dust'=>[12,34,56],'spell'=>[45,67,89],'instant_spell'=>[78,90,123]],'block-break'=>'diamond_block','item-break'=>'emerald']);
 foreach(['dust'=>0xff0c2238,'spell'=>0xff2d4359,'instant_spell'=>0xff4e5a7b] as $name=>$argb){
-    $p=Design::particle($name,0,$settings);$p->setProtocolId(ProtocolInfo::CURRENT_PROTOCOL);
+    $p=Design::particle($name,0,$settings);
     nativeEffectCheck($p->encode(new Vector3(0,0,0))[0]->eventData===$argb,$name.' conserva el RGB configurado en el paquete nativo');
 }
-$rainbow=[];foreach([0,20,40,80] as $tick){$p=Design::particle('rainbow',$tick);$p->setProtocolId(ProtocolInfo::CURRENT_PROTOCOL);$rainbow[]=$p->encode(new Vector3(0,0,0))[0]->eventData;}
+$rainbow=[];foreach([0,20,40,80] as $tick){$p=Design::particle('rainbow',$tick);$rainbow[]=$p->encode(new Vector3(0,0,0))[0]->eventData;}
 nativeEffectCheck(count(array_unique(array_slice($rainbow,0,3)))===3&&$rainbow[0]===$rainbow[3],'rainbow cambia RGB y repite su ciclo a 80 ticks');
 foreach(['block_break','item_break'] as $name){
     $p=Design::particle($name,0,$settings);
-    if($p instanceof BlockParticle){$p->setBlockTranslator($nativeConverter->getBlockTranslator());}
-    else{$p->setItemTranslator($nativeConverter->getItemTranslator());}
     $custom=$p->encode(new Vector3(0,0,0))[0]->eventData;
     $p=Design::particle($name);
-    if($p instanceof BlockParticle){$p->setBlockTranslator($nativeConverter->getBlockTranslator());}
-    else{$p->setItemTranslator($nativeConverter->getItemTranslator());}
-    nativeEffectCheck($custom!==$p->encode(new Vector3(0,0,0))[0]->eventData,$name.' traduce el material configurado mediante RyzeMP');
+    nativeEffectCheck($custom!==$p->encode(new Vector3(0,0,0))[0]->eventData,$name.' traduce el material configurado mediante PocketMine RyzeMCBE');
 }
 $flame=Design::points('flame',0);$heart=Design::points('heart',0);$portal=Design::points('portal',0);
 nativeEffectCheck(abs($flame[0]->x-0.55)<1e-9&&abs($flame[1]->x+0.55)<1e-9&&abs($flame[4]->y-1.55)<1e-9&&abs($heart[0]->y-2.05)<1e-9&&abs($portal[0]->x-0.7)<1e-9,'puntos de referencia conservan helices, coronas y anillo de LobbyCore');
@@ -105,6 +89,6 @@ $top=(new ReflectionClass(TopNpc::class))->newInstanceWithoutConstructor();
 (new ReflectionProperty(Entity::class,'id'))->setValue($top,48);
 (new ReflectionProperty(Entity::class,'hasSpawned'))->setValue($top,$viewers);
 $top->emote(Effects::emoteId('wave'));[$recipients,$packets]=array_pop($transport->sent);
-nativeEffectCheck($top instanceof NpcEntity&&$packets[0]->getActorRuntimeId()===48&&$recipients===$sessions,'NPC de tops hereda entidad comun y transmite emote con API real de RyzeMP');
+nativeEffectCheck($top instanceof NpcEntity&&$packets[0]->getActorRuntimeId()===48&&$recipients===$sessions,'NPC de tops hereda entidad comun y transmite emote con API real de PocketMine RyzeMCBE');
 $render=new ReflectionMethod(Design::class,'render');
 nativeEffectCheck($render->getParameters()[0]->getType()->getName()===NpcEntity::class,'renderizador de particulas acepta la entidad comun de abilities y tops');

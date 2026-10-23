@@ -320,3 +320,9 @@ Para la fase en servidor instala **un solo** `HardCoreFactions.phar` en RyzeMP d
 `/prefix` abre la GUI de compra y seleccion con InvMenu. Usa el balance personal
 del nucleo o acceso por permiso y muestra un solo prefijo junto al rango,
 unicamente en el chat. Configuracion y ejemplos: [docs/PREFIXES.md](docs/PREFIXES.md).
+
+## PocketMine RyzeMCBE y Commando (beta.43)
+
+La base actual es el fork [RyzeMCBE/PocketMine-MP](https://github.com/RyzeMCBE/PocketMine-MP/tree/update/bedrock-1.26.52).
+Los 59 comandos usan el virion Commando incluido en el PHAR, conservando sus
+subcomandos, aliases y permisos. [Integracion y compilacion](docs/POCKETMINE_COMMANDO.md).

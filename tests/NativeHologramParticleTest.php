@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// Real RyzeMP particles, packets and World recipient filtering, without a client.
-$native=getenv("RYZEMP_NATIVE_PHAR");
-if(!$native || !is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify native hologram packets.\n";exit(0);}
+// Real PocketMine RyzeMCBE particles, packets and World recipient filtering, without a client.
+$native=getenv("POCKETMINE_NATIVE_PHAR");
+if(!$native || !is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify native hologram packets.\n";exit(0);}
 require "phar://".$native."/vendor/autoload.php";
 
 use pocketmine\entity\Entity;
@@ -38,7 +38,7 @@ final class NativeHologramParticle extends FloatingTextParticle{
 // The fixture has no initialized session/logger; avoid Player's live-server destructor.
 final class NativeHologramPlayer extends Player{public function __destruct(){}}
 // Only packet transport is replaced: spawnTo()/getViewers()/despawnFrom() and
-// the player's chunk receipt check are RyzeMP's real implementations.
+// the player's chunk receipt check are PocketMine RyzeMCBE's real implementations.
 final class NativeHologramViewerProbe extends Human{
     public int $spawns = 0;
     protected function sendSpawnPacket(Player $player) : void{++$this->spawns;}
@@ -58,8 +58,8 @@ $filter=new ReflectionMethod(World::class,"filterViewersForPosition");
 nativeHologramCheck(count($filter->invoke($world,$position,[$player]))===1,"filtro nativo acepta al espectador del chunk");
 $listeners->setValue($world,[]);$particle->setInvisible(true);$before=$particle->encodes;
 $world->addParticle($position,$particle,[$player]);
-nativeHologramCheck($filter->invoke($world,$position,[$player])===[] && $particle->encodes===$before,
-    "World::addParticle real descarta la retirada tras descargar el chunk");
+nativeHologramCheck($filter->invoke($world,$position,[$player])===[] && $particle->encodes===$before+1,
+    "World::addParticle del fork filtra destinatarios tras codificar y no envia al chunk descargado");
 $remove=$particle->encode($position);
 nativeHologramCheck(count($remove)===1 && $remove[0] instanceof RemoveActorPacket && $remove[0]->actorUniqueId===$id,
     "encode invisible obtiene la retirada nativa sin chunk ni conversor de bloques");

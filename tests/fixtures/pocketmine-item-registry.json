@@ -1,9 +1,8 @@
 {
-  "repository": "RyzeMCBE/RyzeMP",
-  "revision": "940b04bd6acd131b4bf64c99ceb5ef9c3363dde7",
+  "repository": "RyzeMCBE/PocketMine-MP",
+  "revision": "5811e51546a1001bb28576067c0d72135449e9b0",
   "path": "generated/item/VanillaItems.php",
-  "blob_sha": "f6da230a889f75228db5da0022e97caf64c90a9f",
-  "sha256": "b9bd12d4009571e2b1acd900e90bc26173124038456cfaf6d56263b16461c3c4",
+  "blob_sha": "ed83d58e5b02f73b1d2840a0a770ed627730075b",
   "methods": [
     "ACACIA_BOAT",
     "ACACIA_HANGING_SIGN",
@@ -80,7 +79,6 @@
     "CHEMICAL_WATER",
     "CHERRY_HANGING_SIGN",
     "CHERRY_SIGN",
-    "CHEST_MINECART",
     "CHORUS_FRUIT",
     "CLAY",
     "CLOCK",

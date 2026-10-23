@@ -1,6 +1,6 @@
 {
-  "repository": "RyzeMCBE/RyzeMP",
-  "revision": "94fbae770c2c7d417f70ca40ec7b40fb3811d8f1",
+  "repository": "RyzeMCBE/PocketMine-MP",
+  "revision": "5811e51546a1001bb28576067c0d72135449e9b0",
   "BlockTypeIds": {
     "path": "src/block/BlockTypeIds.php",
     "blob_sha": "5e2bbc21da961633ec53a1a14a35340572f2c6fe",
@@ -812,7 +812,7 @@
   },
   "ItemTypeIds": {
     "path": "src/item/ItemTypeIds.php",
-    "blob_sha": "ca238a804376da438063341124b2ae52e232fbb8",
+    "blob_sha": "9636c5689e2a923d39932de32af57210da2209db",
     "constants": {
       "ACACIA_BOAT": 20000,
       "ACACIA_SIGN": 20001,
@@ -1138,11 +1138,7 @@
       "RECORD_LAVA_CHICKEN": 20323,
       "BAMBOO_HANGING_SIGN": 20324,
       "BAMBOO_SIGN": 20325,
-      "CROSSBOW": 20326,
-      "ELYTRA": 20327,
-      "SHIELD": 20328,
-      "CHEST_MINECART": 20329,
-      "FIRST_UNUSED_ITEM_ID": 20330
+      "FIRST_UNUSED_ITEM_ID": 20326
     }
   },
   "VanillaBlocks": {

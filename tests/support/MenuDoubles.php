@@ -169,3 +169,10 @@ namespace RyzeMCBE\HardCoreFactions\libs\invmenu\session{
         public function finalize() : void{$this->finish(false);}
     }
 }
+
+namespace pocketmine\network\mcpe\convert{
+    class TypeConverter{
+        public static function getInstance() : self{return new self();}
+        public function getBlockTranslator() : object{return new class{public function internalIdToNetworkId(int $id) : int{return $id;}};}
+    }
+}

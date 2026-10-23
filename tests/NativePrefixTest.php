@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-$native = getenv('RYZEMP_NATIVE_PHAR');
-if(!$native || !is_file($native)){echo 'SKIP: set RYZEMP_NATIVE_PHAR' . PHP_EOL; exit(0);}
+$native = getenv('POCKETMINE_NATIVE_PHAR');
+if(!$native || !is_file($native)){echo 'SKIP: set POCKETMINE_NATIVE_PHAR' . PHP_EOL; exit(0);}
 require 'phar://' . $native . '/vendor/autoload.php';
 spl_autoload_register(static function(string $class) : void{
     $path = __DIR__ . '/../src/' . str_replace('\\', '/', $class) . '.php';
@@ -21,11 +21,11 @@ foreach($catalogue as $id => $definition){
     $icon = StringToItemParser::getInstance()->parse($definition['icon'])->setCount(1)
         ->setCustomName($definition['text'])->setLore(['Preview: ' . $definition['text']]);
     nativePrefixCheck(!$icon->isNull() && $icon->getCustomName() === $definition['text'] &&
-        str_contains($definition['text'], '§'), 'RyzeMP crea icono nativo y nombre coloreado de ' . $id);
+        str_contains($definition['text'], '§'), 'PocketMine RyzeMCBE crea icono nativo y nombre coloreado de ' . $id);
 }
 $caught = false;
 try{PrefixManager::prepare(['prefixes' => ['invalid' => ['text' => '[Invalid]', 'icon' => 'not_a_real_minecraft_item']]]);}catch(DomainException){$caught = true;}
-nativePrefixCheck($caught, 'parser real de RyzeMP rechaza un icono inexistente');
+nativePrefixCheck($caught, 'parser real de PocketMine RyzeMCBE rechaza un icono inexistente');
 $command = yaml_parse_file(__DIR__ . '/../plugin.yml');
 nativePrefixCheck($command['permissions']['hardcorefactions.prefix.use']['default'] === true &&
     $command['commands']['prefix']['permission'] === 'hardcorefactions.prefix.use', 'comando de prefijos accesible con permiso general predeterminado');

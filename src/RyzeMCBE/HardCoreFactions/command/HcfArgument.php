@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace RyzeMCBE\HardCoreFactions\command;
 
-use CortexPE\Commando\args\RawStringArgument;
+use RyzeMCBE\HardCoreFactions\libs\commando\args\RawStringArgument;
 use pocketmine\command\CommandSender;
 use pocketmine\network\mcpe\protocol\AvailableCommandsPacket;
 use pocketmine\network\mcpe\protocol\types\command\CommandHardEnum;
@@ -27,14 +27,15 @@ final class HcfArgument extends RawStringArgument{
         if($type === "enum"){return in_array(strtolower($testString), array_map("strtolower", $this->spec["values"]), true);}
         if($type === "duration"){try{KothManager::duration($testString); return true;}catch(\DomainException){return false;}}
         if($type === "number"){return is_numeric($testString) && is_finite((float) $testString);}
-        if($type === "integer"){return (new \CortexPE\Commando\args\IntegerArgument($this->name))->canParse($testString, $sender);}
+        if($type === "integer"){return (new \RyzeMCBE\HardCoreFactions\libs\commando\args\IntegerArgument($this->name))->canParse($testString, $sender);}
         if(in_array($type, ["amount", "amount_all", "balance", "key_amount"], true)){
             if(($type === "amount_all" && strtolower($testString) === "all") || ($type === "balance" && $testString === "0")){return true;}
             try{$amount = FactionState::amount($testString); return $type !== "key_amount" || $amount <= 2304;}catch(\DomainException){return false;}
         }
         return true;
     }
-    public function getNetworkParameterDataFor(CommandSender $sender) : CommandParameter{
+    public function getNetworkParameterData() : CommandParameter{return $this->getNetworkParameterDataFor();}
+    public function getNetworkParameterDataFor(?CommandSender $sender = null) : CommandParameter{
         if($this->spec["type"] === "enum"){
             return CommandParameter::enum($this->name, new CommandHardEnum("hcf:" . $this->name . ":" . substr(hash("sha256", implode("\0", $this->spec["values"])), 0, 12), $this->spec["values"]), 0, $this->optional);
         }

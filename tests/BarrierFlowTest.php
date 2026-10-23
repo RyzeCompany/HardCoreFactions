@@ -16,9 +16,9 @@ class BarrierPlayer extends Player{
  }
 }
 class BarrierWorld extends \pocketmine\world\World{
- public array $converters=[];
+ public int $restorations=0;
  public function getBlockAt(int $x,int $y,int $z):object{return new class{public function getTypeId():int{return 10000;}};}
- public function createBlockUpdatePackets(object $converter,array $blocks):array{$this->converters[]=$converter;return parent::createBlockUpdatePackets($converter,$blocks);}
+ public function createBlockUpdatePackets(array $blocks):array{++$this->restorations;return parent::createBlockUpdatePackets($blocks);}
 }
 $db=tempnam(sys_get_temp_dir(),'hcf-barrier-');$folder=sys_get_temp_dir().'/hcf-barrier-'.bin2hex(random_bytes(5));mkdir($folder);$world=new BarrierWorld('world');
 [$core,$sql,$store,$server]=flowCore($db,$folder,world:$world);$p=new BarrierPlayer('Alice',$world);$p->playedBefore=false;$p->x=499;$p->z=505;$server->players=['Alice'=>$p];$core->getFactionManager()->observe($p);$core->getCombatManager()->connect($p);$core->getLoggerManager()->joined($p);
@@ -30,7 +30,7 @@ $p->z=506;$beforeRestore=count($world->restored);$manager->tick();barrierCheck(c
 $count=count($p->getNetworkSession()->sent);$manager->tick();barrierCheck(count($p->getNetworkSession()->sent)===$count,'refresco sin cambios no reenvia la misma barrera');
 $markers->resendChunk($p,31,31);barrierCheck(count($p->getNetworkSession()->sent)>$count,'reenvio de chunk restaura tambien la barrera virtual');
 $core->getCombatManager()->state()->enablePvp('alice',time());$manager->tick();barrierCheck(!isset($layers()['barrier:pvp'])&&count($world->restored)>0,'terminar PvP timer restaura los bloques reales');
-barrierCheck($world->converters[0]===$p->getNetworkSession()->getTypeConverter(),'restauracion recibe el conversor de la sesion');
+barrierCheck($world->restorations>0,'restauracion utiliza la firma del fork PocketMine');
 $s->administrativeClaim('Spawn',['world'=>'world','x'=>0,'y'=>64,'z'=>0],['world'=>'world','x'=>10,'y'=>64,'z'=>10],true);$p->x=-1;$p->z=5;$core->getCombatManager()->state()->connect('bob',false,time(),false);$core->getCombatManager()->state()->tag('alice','bob',time());$manager->tick();
 barrierCheck(isset($layers()['barrier:combat'])&&$layers()['barrier:combat']['state']===crc32('RED'),'CombatTag usa barrera roja en spawn');
 $p->x=5;$manager->tick();barrierCheck(!isset($layers()['barrier:combat']),'claim que rodea al jugador no lo encierra con una barrera');

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-$native=getenv('RYZEMP_NATIVE_PHAR');
-if(!$native||!is_file($native)){echo "SKIP: set RYZEMP_NATIVE_PHAR to verify native AirDrops.\n";exit(0);}
+$native=getenv('POCKETMINE_NATIVE_PHAR');
+if(!$native||!is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify native AirDrops.\n";exit(0);}
 require 'phar://'.$native.'/vendor/autoload.php';
 spl_autoload_register(static function(string $class):void{
     $path=__DIR__.'/../src/'.str_replace('\\','/',$class).'.php';if(is_file($path)){require_once $path;}
@@ -14,7 +14,7 @@ function nativeDropCheck(bool $ok,string $label):void{if(!$ok){throw new Runtime
 $world=(new ReflectionClass(\pocketmine\world\World::class))->newInstanceWithoutConstructor();
 AirDropManager::registerTile();AirDropManager::registerTile();
 $tile=new AirDropTile($world,new \pocketmine\math\Vector3(500,64,500));$tile->closed=true;$tile->bind('native-test');
-nativeDropCheck($tile instanceof \pocketmine\block\tile\Dispenser&&$tile->getInventory()->getSize()===9,'AirDrop usa tile e inventario de dispensador reales de RyzeMP');
+nativeDropCheck($tile instanceof \pocketmine\block\tile\Dispenser&&$tile->getInventory()->getSize()===9,'AirDrop usa tile e inventario de dispensador reales de PocketMine RyzeMCBE');
 // Seed the native slots directly: only item factory bootstrap needs the live server.
 $item=new \pocketmine\item\Item(new \pocketmine\item\ItemIdentifier(99999),'Test');
 $slots=new SplFixedArray(9);for($i=0;$i<9;++$i){$slots[$i]=clone $item;}
