@@ -38,6 +38,13 @@ jobs:
           ref: 4e7b399c61f2def3c088ecde96e15d1f9858914f
           path: .build-deps/simplepackethandler
           persist-credentials: false
+      - name: API del fork fijada para contrastar los registros
+        uses: actions/checkout@v4
+        with:
+          repository: RyzeMCBE/PocketMine-MP
+          ref: 5811e51546a1001bb28576067c0d72135449e9b0
+          path: .build-deps/pocketmine
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.1"

@@ -6,6 +6,7 @@ declare(strict_types=1);
 $native=getenv("POCKETMINE_NATIVE_PHAR");
 if(!$native || !is_file($native)){echo "SKIP: set POCKETMINE_NATIVE_PHAR to verify native hologram packets.\n";exit(0);}
 require "phar://".$native."/vendor/autoload.php";
+\pocketmine\timings\Timings::init();
 
 use pocketmine\entity\Entity;
 use pocketmine\entity\Human;

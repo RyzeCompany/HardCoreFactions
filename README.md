@@ -1,4 +1,8 @@
-# HardCoreFactions — 0.1.0-beta.41
+# HardCoreFactions — 0.1.0-beta.43
+
+**Base actual: el fork PocketMine-MP de RyzeMCBE para 1.26.52.** Los 59 comandos usan Commando y SimplePacketHandler incluidos y aislados en el PHAR. Se conservan los comandos, permisos, datos y prefijos decorativos. [Migracion, dependencias y pruebas de beta.43](docs/POCKETMINE_COMMANDO.md).
+
+Los apartados beta.41 y anteriores documentan el historial de desarrollo previo a esta migracion.
 
 Beta.41 incorpora `/ceshop`, tienda en cofre de los 14 custom enchants existentes con el balance del nucleo. Todos los libros se compran en nivel I; los precios se configuran en `enchants.yml:shop.prices` y se recargan con `/hcf reload`. Los valores iniciales son `null` (sin venta hasta configurar un precio). Un unico NPC persistente abre la tienda y comparte las particulas, emotes, skins y ciclo de vida de `NpcService`. Los libros se aplican sobre piezas compatibles en el inventario normal, o se combinan con otro libro del mismo enchant y nivel: I+I=II, II+II=III, hasta su maximo. Speed y Jump Boost escalan I/II, Rage concede fuerza I/II durante 10 s y Gears velocidad I/II/III durante 30 s al matar; Fire Resistance, Invisibility y Night Vision tienen maximo I. Guia de configuracion, comandos y pruebas: [docs/ENCHANT_SHOP.md](docs/ENCHANT_SHOP.md).
 
@@ -46,7 +50,7 @@ En `special-items.yml`, `npc.effects.emote.interval-ticks` es 160 por defecto (8
 
 Validación local de beta.31: 152 archivos PHP sin errores de sintaxis; 56 scripts y 1.421 comprobaciones, sin fallos ni SKIP. Incluye los 18 emotes mediante `Human::emote()`, broadcaster y paquetes reales de RyzeMP, los seis diseños, COMMIT/rollback, reinicio de SQLite, visibilidad, traslado entre mundos, limpieza y comandos/autocompletado nativos. CI exige además `HCF_NPC_EFFECTS_OK emotes=18 particles=6` al construir y mover el NPC sobre un servidor real. El aspecto y los recursos de animación de cada cliente Bedrock se revisan con `SERVER_TESTS.md`.
 
-Núcleo HCF para **RyzeMCBE/RyzeMP API 5**, con la API nativa de comandos de RyzeMP 1.0.0-beta.2 o posterior. Las firmas, eventos y paquetes se contrastan con RyzeMP. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+Núcleo HCF para **RyzeMCBE/PocketMine-MP API 5**, con Commando incluido como virion. Las firmas, eventos y paquetes actuales se contrastan con el fork de PocketMine indicado en la guia de beta.43. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
 
 Beta.30 introduce una API común de hologramas (`HologramService::API_VERSION = 1`) para welcome, crates, abilities y futuras entidades. Un servicio administra las líneas por sesión, chunks, movimiento, reenvíos, variables, salida y apagado. Los managers conservan sus datos SQLite y los textos siguen en sus YML actuales. Se mantiene el anclaje inferior de welcome/NPC y el superior de crates, junto con sus alturas y espaciados. `/hcf reload` conserva el servicio y los hologramas registrados por otros consumidores.
 
@@ -118,7 +122,7 @@ Beta.25 cierra los bloqueos de raids, entregas y eventos encontrados en la audit
 
 Las entregas y muertes de logger ya no toman `Player::save()` como confirmación suficiente. Una lectura por la API pública del proveedor de RyzeMP verifica un nonce nuevo y los datos críticos del personaje antes de avanzar SQL. Las nuevas entregas conservan evidencia del inventario en el recibo para detectar un guardado inconsistente después de reiniciar. Solo una transición nativa por propietario queda en vuelo; se bloquea daño y uso de inventario durante la confirmación. Si el proveedor cancela, falla o altera datos críticos, se conserva el outbox/tombstone y HCF permanece protegido. Reparar un proveedor que escribió NBT incorrecto puede requerir restaurar el último personaje válido; reiniciar por sí solo no autoriza un recibo inconsistente. Los recibos anteriores siguen siendo compatibles, pero no permiten reconstruir pérdidas históricas que nunca se registraron.
 
-`php scripts/test.php portable` descubre todas las pruebas de flujo; `php scripts/test.php native` ejecuta las de integración con `RYZEMP_COMMAND_API_ROOT` y `RYZEMP_NATIVE_PHAR`; sin argumentos ejecuta ambas. Cualquier fallo o SKIP en el grupo seleccionado falla la ejecución. La CI añade un job obligatorio con RyzeMP fijado, PHAR nativo y arranque real con libasynql/SQLite. El repositorio privado y sus dependencias requieren el secreto `SUBMODULE_TOKEN`, con acceso de lectura a RyzeMP y a sus dependencias privadas. Un secreto ausente o sin acceso hace fallar la integración; no se omite la prueba. El arranque comprueba además un guardado real por el proveedor y el rechazo de un evento cancelado o alterado.
+`php scripts/test.php portable` ejecuta las pruebas de flujo; `php scripts/test.php native` usa `POCKETMINE_API_ROOT` y `POCKETMINE_NATIVE_PHAR` para comprobar el fork real y Commando empaquetado. Un fallo o SKIP falla la ejecucion. GitHub Actions construye PocketMine RyzeMCBE con su composer.lock publico y exige un arranque real con el hook de Commando, SQLite y libasynql; no requiere SUBMODULE_TOKEN.
 
 Validación de beta.25 (20 de octubre de 2026): 133 archivos PHP sin errores de sintaxis y 45 scripts con 1.035 comprobaciones locales, sin fallos ni SKIP. La CI pasó las 41 pruebas portables (820 comprobaciones), manifiestos y PHAR. En esa revisión el nuevo arranque real quedó bloqueado porque `SUBMODULE_TOKEN` no estaba disponible en HCF. El resultado de CI del último commit y la matriz de `SERVER_TESTS.md` determinan la validación actual antes de declarar una versión estable.
 
@@ -312,7 +316,7 @@ for test in tests/*Test.php; do php "$test" || exit 1; done
 
 Requiere PHP 8.1+, `yaml`, `sqlite3`, `mbstring`, `Phar` y las dependencias de prueba preparadas como en `.github/workflows/ci.yml`. CI valida sintaxis, manifiestos, reglas y flujos, NBT, SQLite, fallos de escritura y empaquetado.
 
-Para la fase en servidor instala **un solo** `HardCoreFactions.phar` en RyzeMP de pruebas. La matriz final está en [SERVER_TESTS.md](SERVER_TESTS.md). No se ha afirmado que esas pruebas ya se hayan ejecutado.
+Para la fase en servidor instala **un solo** `HardCoreFactions.phar` en el fork PocketMine-MP de RyzeMCBE de pruebas. La matriz final está en [SERVER_TESTS.md](SERVER_TESTS.md). No se ha afirmado que esas pruebas ya se hayan ejecutado.
 
 
 ## Prefijos decorativos (beta.42)
