@@ -27,7 +27,7 @@ namespace pocketmine\block\tile{
         public function close():void{$this->closed=true;$this->position->getWorld()->removeTile($this);}
         protected function loadName($nbt):void{}
         protected function saveName($nbt):void{}
-        public function addAdditionalSpawnData(\pocketmine\nbt\tag\CompoundTag $nbt,\pocketmine\network\mcpe\convert\TypeConverter $converter):void{}
+        public function addAdditionalSpawnData(\pocketmine\nbt\tag\CompoundTag $nbt):void{}
     }
 }
 namespace pocketmine\item\enchantment{

@@ -113,7 +113,7 @@ jobs:
           composer dump-autoload --no-dev --classmap-authoritative
           php -dphar.readonly=0 build/server-phar.php --out="$GITHUB_WORKSPACE/build/PocketMine-MP.phar"
       - name: Todas las pruebas nativas, sin SKIP
-        run: php scripts/test.php native
+        run: php scripts/test.php native --keep-going
         env:
           POCKETMINE_API_ROOT: ${{ github.workspace }}/.build-deps/pocketmine
           POCKETMINE_NATIVE_PHAR: ${{ github.workspace }}/build/PocketMine-MP.phar
