@@ -17,7 +17,7 @@ final class CommandCatalog{
         $player = $a("player", "player"); $faction = $a("faction", "faction"); $crate = $a("crate", "crate"); $kit = $a("kit", "kit"); $rank = $a("rank", "rank");
         $root = static fn(array $args = [], array $subs = [], bool $ingame = true, bool $op = false) : array => ["args" => $args, "subs" => $subs, "player" => $ingame, "op" => $op];
         $definitions = [];
-        foreach(['staff','staffbuild','settings','scoreboard'] as $name){$definitions[$name]=$root();}
+        foreach(['staff','staffbuild','settings','scoreboard','prefix'] as $name){$definitions[$name]=$root();}
         $definitions['freeze']=$root([$player]);$definitions['sc']=$root([$a('message','text',true)]);
         foreach(['shop','sell'] as $name){$definitions[$name]=$root(subs:['edit'=>$s(permission:'hardcorefactions.shop.admin')]);}
         $definitions['ceshop'] = $root(subs: [

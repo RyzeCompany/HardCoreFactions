@@ -314,3 +314,9 @@ Requiere PHP 8.1+, `yaml`, `sqlite3`, `mbstring`, `Phar` y las dependencias de p
 
 Para la fase en servidor instala **un solo** `HardCoreFactions.phar` en RyzeMP de pruebas. La matriz final está en [SERVER_TESTS.md](SERVER_TESTS.md). No se ha afirmado que esas pruebas ya se hayan ejecutado.
 
+
+## Prefijos decorativos (beta.42)
+
+`/prefix` abre la GUI de compra y seleccion con InvMenu. Usa el balance personal
+del nucleo o acceso por permiso y muestra un solo prefijo junto al rango,
+unicamente en el chat. Configuracion y ejemplos: [docs/PREFIXES.md](docs/PREFIXES.md).

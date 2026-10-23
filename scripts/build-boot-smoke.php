@@ -55,7 +55,9 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
-                if($count!==58){throw new \RuntimeException('Unexpected roots '.$count);}
+                if($count!==59){throw new \RuntimeException('Unexpected roots '.$count);}
+                if(!$core->getPrefixManager() instanceof \RyzeMCBE\HardCoreFactions\prefix\PrefixManager || !is_file($core->getDataFolder().'prefixes.yml')){throw new \RuntimeException('Prefix manager did not activate');}
+                $this->getLogger()->info('HCF_PREFIX_OK manager=1 config=1');
                 $shop=$core->getEnchantmentShopManager();
                 if(!$shop instanceof \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager){throw new \RuntimeException('Enchant shop did not activate');}
                 $book=\RyzeMCBE\HardCoreFactions\item\EnchantmentBook::class;

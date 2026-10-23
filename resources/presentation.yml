@@ -1,6 +1,7 @@
 # Tokens de GreekRanks: {{prefix}}, {{suffix}}, {{rank}}, {{player}}, {{faction}},
 # {{separator}}, {{dtr}}, {{kills}}, {{msg}}. No dependen de otro plugin.
-chat-format: '{{faction}}{{separator}}{{prefix}}{{player}}{{suffix}}&r&7: &f{{msg}}'
+# {{custom_prefix}}: prefijo decorativo seleccionado, disponible solo en chat.
+chat-format: '{{faction}}{{separator}}{{prefix}}{{custom_prefix}}{{player}}{{suffix}}&r&7: &f{{msg}}'
 nametag-format: "{{factionLine}}{{prefix}}{{player}}{{suffix}}"
 scoreboard:
   title: '&l&6HCF&r &7[8-Man]'

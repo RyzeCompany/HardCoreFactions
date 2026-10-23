@@ -47,6 +47,7 @@ final class HardCoreFactions extends PluginBase{
     private FactionManager $factionManager;
     private FactionCommandHandler $factionCommands;
     private RankManager $rankManager;
+    private \RyzeMCBE\HardCoreFactions\prefix\PrefixManager $prefixManager;
     private RankCommandHandler $rankCommands;
     private StateStore $storage;
     private \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager $airDropManager;
@@ -162,6 +163,7 @@ final class HardCoreFactions extends PluginBase{
         $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager, $this->statsManager, $this->preferenceManager, $this->conquestManager);
         $this->rankManager = new RankManager($this, $this->storage);
         $this->rankCommands = new RankCommandHandler($this->rankManager);
+        $this->prefixManager = new \RyzeMCBE\HardCoreFactions\prefix\PrefixManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents(new RankListener($this->rankManager), $this);
         $this->getServer()->getPluginManager()->registerEvents(new FactionListener($this->factionManager, $this->statsManager, $this), $this);
         $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\presentation\SessionMessages($this), $this);
@@ -284,6 +286,7 @@ final class HardCoreFactions extends PluginBase{
         if($name === "holo"){return $this->hologramManager->execute($sender, $args);}
         if($name === "airdrops"){return $this->airDropManager->execute($sender, $args);}
         if($name === "abilities"){return $this->abilityManager->execute($sender, $args);}
+        if($name === "prefix"){return $this->prefixManager->execute($sender, $args);}
         if($name === "ceshop"){return $this->enchantmentShopManager->execute($sender, $args);}
         if($name === "hcf"){return $this->reloadCommand($sender, $args);}
         if(in_array($name, ['leaderboard', 'tops'], true)){return $this->leaderboardManager->execute($sender, $name, $args);}
@@ -324,6 +327,7 @@ final class HardCoreFactions extends PluginBase{
         $enchantPrices=\RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager::prepare($c['enchants.yml']);
         $airdrops=\RyzeMCBE\HardCoreFactions\airdrop\AirDropConfig::validate($c['airdrops.yml']);
         $ranks=$this->rankManager->prepareConfiguration($c['ranks.yml']);
+        $prefixes=\RyzeMCBE\HardCoreFactions\prefix\PrefixManager::prepare($c['prefixes.yml']);
         $conquest=\RyzeMCBE\HardCoreFactions\conquest\ConquestState::rules($c['conquest.yml']);
         $this->messages->applyConfiguration($messages);
         $this->staffManager->applyConfiguration($c['staff.yml']);
@@ -333,6 +337,7 @@ final class HardCoreFactions extends PluginBase{
         $this->classManager->applyConfiguration($classes);$this->specialItemManager->applyConfiguration($special);
         $this->customEnchantmentManager->applyConfiguration($c['enchants.yml']);$this->conquestManager->applyConfiguration($conquest);
         $this->enchantmentShopManager->applyConfiguration($enchantPrices);
+        $this->prefixManager->applyConfiguration($prefixes);
         $this->crateManager->applyConfiguration($c['crates.yml']);$this->presentationManager->applyConfiguration($c['presentation.yml']);
         $this->hologramManager->applyConfiguration($c['presentation.yml'],$c['hcf.yml']);$this->abilityManager->configure($ability);
         $this->rankManager->applyConfiguration($ranks);$this->airDropManager->applyConfiguration($airdrops);
@@ -404,6 +409,8 @@ final class HardCoreFactions extends PluginBase{
         return $this->hologramService ??= new \RyzeMCBE\HardCoreFactions\hologram\HologramService($this->getServer(), $this->isReady(...));
     }
     public function getHologramManager() : \RyzeMCBE\HardCoreFactions\presentation\HologramManager{return $this->hologramManager;}
+
+    public function getPrefixManager() : \RyzeMCBE\HardCoreFactions\prefix\PrefixManager{return $this->prefixManager;}
 
     public function getRankManager() : RankManager{
         return $this->rankManager;

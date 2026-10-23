@@ -94,7 +94,17 @@ final class PresentationManager implements Listener{
             $event->setFormatter(new HcfChatFormatter($this->core->getMessages()->get("faction_player_chat")));
         }else{
             $event->setRecipients(array_values(array_filter($event->getRecipients(),fn($recipient):bool=>!$recipient instanceof Player || $this->core->preference($recipient,'chat'))));
-            $event->setFormatter(new HcfChatFormatter($this->render((string) $this->settings["chat-format"], $this->variables($player))));
+            $layout = (string) $this->settings["chat-format"];
+            // Existing installations gain the tag next to the rank without rewriting their YAML.
+            if(!str_contains($layout, '{{custom_prefix}}')){$layout = str_replace('{{prefix}}', '{{prefix}}{{custom_prefix}}', $layout);}
+            $variables = $this->variables($player);
+            $variables['{{custom_prefix}}'] = $this->core->getPrefixManager()->chatText($player);
+            if($variables['{{custom_prefix}}'] !== ''){
+                // Restore the rank's formatting so the cosmetic tag cannot recolor the player name.
+                preg_match_all('/§[0-9a-u]/iu', str_replace('&', '§', $variables['{{prefix}}']), $rankCodes);
+                $variables['{{custom_prefix}}'] .= implode('', $rankCodes[0]);
+            }
+            $event->setFormatter(new HcfChatFormatter($this->render($layout, $variables)));
         }
     }
 

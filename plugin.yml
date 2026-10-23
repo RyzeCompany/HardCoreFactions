@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.41
+version: 0.1.0-beta.42
 api: [5.0.0]
 author: RyzeMCBE
 description: Nucleo HCF nativo para RyzeMP (desarrollo)
@@ -31,6 +31,9 @@ commands:
   sell:
     description: Venta en cofre
     permission: hardcorefactions.shop
+  prefix:
+    description: Compra y selecciona prefijos decorativos para el chat
+    permission: hardcorefactions.prefix.use
   ceshop:
     description: Tienda de libros de custom enchants
     permission: hardcorefactions.ceshop
@@ -201,6 +204,8 @@ commands:
     usage: "/unsetuperm <jugador> <permiso>"
     permission: hardcorefactions.rank.admin
 permissions:
+  hardcorefactions.prefix.use:
+    default: true
   hardcorefactions.ceshop:
     default: true
   hardcorefactions.ceshop.admin:
