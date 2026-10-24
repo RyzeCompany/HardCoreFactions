@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.44
+version: 0.1.0-beta.45
 api: [5.41.0]
 author: RyzeMCBE
 description: Nucleo HCF para PocketMine-MP de RyzeMCBE (desarrollo)
@@ -156,8 +156,8 @@ commands:
     usage: "/god"
     permission: hardcorefactions.god
   money:
-    description: Consulta tu saldo
-    usage: "/money"
+    description: Consulta tu saldo; OP y consola pueden dar o retirar dinero
+    usage: "/money [give|take <jugador> <cantidad>]"
     permission: hardcorefactions.economy.use
   pay:
     description: Paga a un jugador conectado

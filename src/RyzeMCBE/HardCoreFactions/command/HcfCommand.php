@@ -7,6 +7,7 @@ namespace RyzeMCBE\HardCoreFactions\command;
 use RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand;
 use RyzeMCBE\HardCoreFactions\libs\commando\BaseSubCommand;
 use pocketmine\command\CommandSender;
+use pocketmine\player\Player;
 use pocketmine\network\mcpe\protocol\types\command\CommandOverload;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
@@ -29,6 +30,10 @@ final class HcfCommand extends BaseCommand{
         foreach($this->definition["subs"] as $name => $definition){$this->registerSubCommand(new HcfSubCommand($this->core, $this->registry, $this->getName(), $name, $definition, $this->definition));}
     }
     public function rememberArguments(array $arguments) : void{$this->rawArguments = $arguments;}
+    public function testPermissionSilent(CommandSender $target, ?string $permission = null) : bool{
+        if(in_array($this->getName(), ['prefix', 'money'], true) && $target instanceof Player && $this->core->getServer()->isOp($target->getName())){return true;}
+        return parent::testPermissionSilent($target, $permission);
+    }
     public function getRawArguments() : array{return $this->rawArguments;}
     public function parseArguments(array $rawArgs, CommandSender $sender) : array{
         $this->rememberArguments($rawArgs);

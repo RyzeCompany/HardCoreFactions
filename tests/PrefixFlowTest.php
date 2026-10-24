@@ -101,14 +101,17 @@ $loaded = new PrefixManager($core, $store); $loaded->applyConfiguration($definit
 prefixCheck($loaded->owns($buyer, 'dragon') && $loaded->owns($buyer, 'star') && str_contains($loaded->chatText($buyer), '[Dragon]'), 'recrear gestor restaura compras y seleccion por UUID');
 
 $core->dispatchHcfCommand($buyer, 'prefix', []); $menu = prefixMenu($buyer);
-prefixCheck($menu->getInventory()->getSize() === 54 && str_contains($menu->getInventory()->getItem(0)->getLore()[0], '§c[Dragon]') &&
-    $menu->getInventory()->getItem(4)->isNull() && !$menu->getInventory()->getItem(46)->isNull(), 'InvMenu real muestra cofre doble, colores, balance y omite productos deshabilitados');
+prefixCheck($menu->getInventory()->getSize() === 54 && str_contains($menu->getInventory()->getItem(10)->getLore()[0], '§c[Dragon]') &&
+    $menu->getInventory()->getItem(14)->isNull() && !$menu->getInventory()->getItem(46)->isNull() &&
+    $menu->getInventory()->getItem(0)->kind === 'magenta_stained_glass_pane', 'InvMenu real muestra catalogo centrado con bordes, colores y balance, omitiendo productos deshabilitados');
 $manager->open($other); prefixMenu($other); $moneyBeforeGui = $state->balance('other');
-prefixClick($other, 1); $confirmation = prefixMenu($other);
+prefixClick($other, 11); $confirmation = prefixMenu($other);
 prefixCheck(!$confirmation->getInventory()->getItem(30)->isNull() && $state->balance('other') === $moneyBeforeGui, 'seleccionar producto abre confirmacion en cofre sin cobrar');
 prefixClick($other, 30); prefixClick($other, 30);
 prefixCheck($state->balance('other') === $moneyBeforeGui - 75 && !$manager->owns($other, 'star'), 'confirmacion GUI repetida espera COMMIT y cobra una vez'); $sql->drain(); prefixMenu($other);
-prefixClick($other, 1); $sql->drain(); prefixMenu($other);
+prefixClick($other, 11); prefixMenu($other);
+prefixCheck($manager->chatText($other) === '', 'prefijo comprado espera confirmacion GUI para equiparse');
+prefixClick($other, 30); $sql->drain(); prefixMenu($other);
 prefixCheck(str_contains($manager->chatText($other), '[Star]'), 'GUI permite equipar prefijo comprado sin un segundo cobro');
 prefixClick($other, 48); $sql->drain(); prefixMenu($other);
 prefixCheck($manager->chatText($other) === '' && $manager->owns($other, 'star'), 'boton de retirar en GUI conserva la compra');
@@ -140,6 +143,52 @@ $buyer->permissionOverrides['hardcorefactions.prefix.use'] = false;
 $manager->equip($buyer, null, $revision); $sql->drain();
 prefixCheck(str_contains($manager->chatText($buyer), '[Star]'), 'retirar permiso del comando bloquea acciones desde un menu que ya estaba abierto');
 $buyer->permissionOverrides['hardcorefactions.prefix.use'] = true;
+
+// Permission access and OP access reuse the same confirmation without a purchase.
+$manager->open($buyer); prefixMenu($buyer); $before = $state->balance('buyer');
+$buyer->permissionOverrides['hardcorefactions.prefix.exclusive'] = true;
+prefixClick($buyer, 12); $equipMenu = prefixMenu($buyer);
+prefixCheck(str_contains(implode(' ', $equipMenu->getInventory()->getItem(22)->getLore()), 'equipar') &&
+    !str_contains(implode(' ', $equipMenu->getInventory()->getItem(22)->getLore()), 'Precio:'), 'permiso muestra confirmacion de equipamiento sin precio');
+prefixClick($buyer, 32); prefixMenu($buyer);
+prefixCheck(str_contains($manager->chatText($buyer), '[Star]') && $state->balance('buyer') === $before, 'cancelar equipamiento vuelve al catalogo sin cambiar seleccion ni saldo');
+prefixClick($buyer, 12); prefixMenu($buyer); prefixClick($buyer, 30); $sql->drain(); prefixMenu($buyer);
+prefixCheck(str_contains($manager->chatText($buyer), '[Exclusive]') && !$manager->owns($buyer, 'exclusive') && $state->balance('buyer') === $before, 'confirmar prefijo con permiso equipa sin registrar compra');
+
+$server->ops['Other'] = true; $other->permissionOverrides['hardcorefactions.prefix.use'] = false;
+$other->permissionOverrides['hardcorefactions.prefix.exclusive'] = false; $other->permissionOverrides['hardcorefactions.prefix.expensive'] = false;
+$before = $state->balance('other'); $manager->open($other); $opMenu = prefixMenu($other);
+prefixCheck($manager->canUse($other, 'expensive') && !$manager->canUse($other, 'disabled') &&
+    str_contains(implode(' ', $opMenu->getInventory()->getItem(13)->getLore()), 'OP'), 'OP obtiene acceso explicito sin permisos ni saldo suficiente y respeta productos deshabilitados');
+prefixClick($other, 13); $opConfirm = prefixMenu($other);
+prefixCheck(str_contains(implode(' ', $opConfirm->getInventory()->getItem(22)->getLore()), 'equipar') &&
+    !str_contains(implode(' ', $opConfirm->getInventory()->getItem(22)->getLore()), 'Precio:'), 'OP recibe la misma confirmacion de equipar y ninguna de compra');
+prefixClick($other, 30); $sql->drain(); prefixMenu($other);
+prefixCheck(str_contains($manager->chatText($other), '[Expensive]') && !$manager->owns($other, 'expensive') && $state->balance('other') === $before, 'equipar como OP no cobra ni crea propiedad permanente');
+unset($server->ops['Other']);
+prefixCheck($manager->chatText($other) === '', 'perder OP vuelve a exigir compra o permiso para mostrar el prefijo');
+$other->permissionOverrides['hardcorefactions.prefix.use'] = true;
+
+// If access changes while the confirmation is open, refresh the intent before accepting.
+$buyer->permissionOverrides['hardcorefactions.prefix.expensive'] = true;
+$manager->open($buyer); prefixMenu($buyer); prefixClick($buyer, 13); prefixMenu($buyer);
+$buyer->permissionOverrides['hardcorefactions.prefix.expensive'] = false; $before = $state->balance('buyer');
+prefixClick($buyer, 30); $changed = prefixMenu($buyer);
+prefixCheck($state->balance('buyer') === $before && !$manager->owns($buyer, 'expensive') &&
+    str_contains(implode(' ', $changed->getInventory()->getItem(22)->getLore()), 'comprar'), 'revocar permiso cambia a confirmacion de compra sin cobrar automaticamente');
+$server->ops['Buyer'] = true; prefixClick($buyer, 30); $changed = prefixMenu($buyer);
+prefixCheck($state->balance('buyer') === $before && str_contains(implode(' ', $changed->getInventory()->getItem(22)->getLore()), 'equipar'), 'recibir OP durante confirmacion de compra refresca equipamiento sin cobrar');
+unset($server->ops['Buyer']); $buyer->removeCurrentWindow();
+
+$paged = []; for($i = 0; $i < 29; ++$i){$paged['tag_' . $i] = ['text' => '[Tag' . $i . ']', 'price' => 1];}
+$manager->applyConfiguration(PrefixManager::prepare(['prefixes' => $paged])); $manager->open($other); prefixMenu($other);
+prefixClick($other, 53); $pageTwo = prefixMenu($other);
+prefixCheck(str_contains($pageTwo->getInventory()->getItem(10)->getLore()[0], '[Tag28]') && $pageTwo->getInventory()->getItem(11)->isNull(), 'paginacion del catalogo con bordes muestra productos restantes sin duplicados');
+prefixClick($other, 10); $pageConfirm = prefixMenu($other);
+prefixCheck(str_contains($pageConfirm->getInventory()->getItem(22)->getLore()[0], '[Tag28]'), 'seleccion de segunda pagina confirma el producto correcto');
+prefixClick($other, 32); prefixMenu($other); prefixClick($other, 45); $firstPage = prefixMenu($other);
+prefixCheck(str_contains($firstPage->getInventory()->getItem(10)->getLore()[0], '[Tag0]'), 'cancelar conserva pagina y boton anterior regresa al comienzo');
+$manager->applyConfiguration($definitions); $other->removeCurrentWindow();
 prefixCheck($sql->waitCalls === 0, 'compras y seleccion no bloquean el hilo esperando SQLite');
 
 // The real SQLite transaction rolls back both ownership and debit on a partial failure.

@@ -29,3 +29,8 @@ nativePrefixCheck($caught, 'parser real de PocketMine RyzeMCBE rechaza un icono 
 $command = yaml_parse_file(__DIR__ . '/../plugin.yml');
 nativePrefixCheck($command['permissions']['hardcorefactions.prefix.use']['default'] === true &&
     $command['commands']['prefix']['permission'] === 'hardcorefactions.prefix.use', 'comando de prefijos accesible con permiso general predeterminado');
+$instance = (new ReflectionClass(PrefixManager::class))->newInstanceWithoutConstructor();
+$frame = (new ReflectionMethod($instance, 'frame'))->invoke($instance);
+nativePrefixCheck($frame[0]->getBlock()->getColor() === \pocketmine\block\utils\DyeColor::MAGENTA &&
+    $frame[1]->getBlock()->getColor() === \pocketmine\block\utils\DyeColor::BLACK && $frame[0]->getCustomName() === ' ', 'marco de GUI usa cristales reales negros y morados del fork');
+foreach(['lime_dye', 'red_dye'] as $name){nativePrefixCheck(!StringToItemParser::getInstance()->parse($name)->isNull(), 'boton de confirmacion usa item nativo ' . $name);}

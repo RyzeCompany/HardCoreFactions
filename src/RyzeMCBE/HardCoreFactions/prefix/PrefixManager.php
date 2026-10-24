@@ -17,6 +17,7 @@ use RyzeMCBE\HardCoreFactions\storage\StateStore;
 
 /** Cosmetic chat tags. Paid ownership and the current selection are acknowledged only after COMMIT. */
 final class PrefixManager{
+    private const PRODUCT_SLOTS = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43];
     private array $definitions;
     private array $records;
     private array $pending = [];
@@ -83,7 +84,7 @@ final class PrefixManager{
     public function shutdown() : void{$this->npc->shutdown();}
 
     private function available(Player $player) : bool{
-        if(!$player->hasPermission('hardcorefactions.prefix.use')){$this->message($player, 'command_no_permission'); return false;}
+        if(!$this->isOperator($player) && !$player->hasPermission('hardcorefactions.prefix.use')){$this->message($player, 'command_no_permission'); return false;}
         if(!$this->core->isReady() || !$player->isConnected() || !$player->isAlive()){return false;}
         if(isset($this->pending[FactionManager::uuid($player)]) || $this->core->staffPending($player) ||
             $this->core->getLoggerManager()->isPending($player) || $this->core->getDeliveryManager()->pending($player)){
@@ -107,7 +108,14 @@ final class PrefixManager{
 
     public function canUse(Player $player, string $id) : bool{
         $definition = $this->definition($id);
-        return $definition !== null && ($this->owns($player, $id) || $player->hasPermission($definition['permission']));
+        return $definition !== null && ($this->isOperator($player) || $this->owns($player, $id) || $player->hasPermission($definition['permission']));
+    }
+
+    private function isOperator(Player $player) : bool{return $this->core->getServer()->isOp($player->getName());}
+
+    private function accessState(Player $player, string $id) : string{
+        if($this->isOperator($player)){return 'prefix_state_op';}
+        return $this->owns($player, $id) ? 'prefix_state_owned' : 'prefix_state_permission';
     }
 
     /** Used only by public chat; never changes ranks, permission attachments or nametags. */
@@ -123,54 +131,78 @@ final class PrefixManager{
             ->setCustomName($this->core->getMessages()->get('prefix_item_name', ['prefix' => $definition['text']]));
     }
 
+    private function frame() : array{
+        $black = StringToItemParser::getInstance()->parse('black_stained_glass_pane')->setCustomName(' ');
+        $purple = StringToItemParser::getInstance()->parse('magenta_stained_glass_pane')->setCustomName(' ');
+        $icons = [];
+        for($slot = 0; $slot < 54; ++$slot){
+            if($slot < 9 || $slot > 44 || $slot % 9 === 0 || $slot % 9 === 8){
+                $icons[$slot] = clone (in_array($slot, [0, 4, 8, 45, 53], true) ? $purple : $black);
+            }
+        }
+        return $icons;
+    }
+
     public function open(Player $player, int $page = 0) : void{
         if(!$this->available($player)){return;}
         $entries = array_filter($this->definitions, static fn(array $definition) : bool => $definition['enabled']);
-        $ids = array_keys($entries); $pages = max(1, (int) ceil(count($ids) / 45));
-        $page = max(0, min($page, $pages - 1)); $icons = []; $revision = $this->revision;
-        foreach(array_slice($ids, $page * 45, 45) as $slot => $id){
+        $ids = array_keys($entries); $size = count(self::PRODUCT_SLOTS); $pages = max(1, (int) ceil(count($ids) / $size));
+        $page = max(0, min($page, $pages - 1)); $icons = $this->frame(); $revision = $this->revision;
+        $icons[4] = VanillaItems::NAME_TAG()->setCustomName($this->core->getMessages()->get('prefix_menu_header'))
+            ->setLore([$this->core->getMessages()->get('prefix_menu_hint')]);
+        foreach(array_slice($ids, $page * $size, $size) as $index => $id){
             $definition = $entries[$id]; $accessible = $this->canUse($player, $id);
             $state = $accessible ? ($this->record($player)['selected'] === $id ? 'prefix_state_selected' :
-                ($this->owns($player, $id) ? 'prefix_state_owned' : 'prefix_state_permission')) :
+                $this->accessState($player, $id)) :
                 ($definition['price'] === null ? 'prefix_state_locked' : 'prefix_state_buy');
-            $lore = [$this->core->getMessages()->get('prefix_item_preview', ['prefix' => $definition['text']])];
+            $lore = [$this->core->getMessages()->get('prefix_item_preview', ['prefix' => $definition['text']]), ''];
             if(!$accessible){$lore[] = $this->core->getMessages()->get($definition['price'] === null ? 'prefix_permission_only' : 'prefix_item_price', ['price' => $definition['price']]);}
             $lore[] = $this->core->getMessages()->get($state);
-            $icons[$slot] = $this->icon($definition)->setLore($lore);
+            $icons[self::PRODUCT_SLOTS[$index]] = $this->icon($definition)->setLore($lore);
         }
         if($ids === []){$icons[22] = VanillaItems::PAPER()->setCustomName($this->core->getMessages()->get('prefix_empty'));}
         if($page > 0){$icons[45] = VanillaItems::ARROW()->setCustomName($this->core->getMessages()->get('prefix_previous'));}
         if($page + 1 < $pages){$icons[53] = VanillaItems::ARROW()->setCustomName($this->core->getMessages()->get('prefix_next'));}
-        $icons[46] = VanillaItems::PAPER()->setCustomName($this->core->getMessages()->get('prefix_balance', [
+        $icons[46] = VanillaItems::GOLD_INGOT()->setCustomName($this->core->getMessages()->get('prefix_balance', [
             'balance' => $this->core->getFactionManager()->state()->balance(FactionManager::uuid($player))]));
         $icons[48] = VanillaItems::PAPER()->setCustomName($this->core->getMessages()->get('prefix_remove'));
         $icons[49] = VanillaItems::PAPER()->setCustomName($this->core->getMessages()->get('prefix_close'));
         $this->core->getMenuManager()->catalogue($player, $this->core->getMessages()->get('prefix_title', ['page' => $page + 1, 'pages' => $pages]), $icons,
-            function(Player $viewer, int $slot) use ($ids, $page, $revision) : void{
+            function(Player $viewer, int $slot) use ($ids, $page, $pages, $size, $revision) : void{
                 if(!$this->available($viewer)){return;}
                 if($revision !== $this->revision){$this->message($viewer, 'prefix_catalogue_changed'); $this->open($viewer, $page); return;}
-                if($slot === 45 || $slot === 53){$this->open($viewer, $page + ($slot === 45 ? -1 : 1)); return;}
+                if(($slot === 45 && $page > 0) || ($slot === 53 && $page + 1 < $pages)){$this->open($viewer, $page + ($slot === 45 ? -1 : 1)); return;}
                 if($slot === 48){$this->equip($viewer, null, $revision, $page); return;}
-                if($slot < 0 || $slot >= 45 || !isset($ids[$page * 45 + $slot])){return;}
-                $id = $ids[$page * 45 + $slot];
-                if($this->canUse($viewer, $id)){$this->equip($viewer, $id, $revision, $page);}
-                elseif($this->definition($id)['price'] !== null){$this->confirm($viewer, $id, $revision, $page);}
-                else{$this->message($viewer, 'prefix_no_access');}
+                $index = array_search($slot, self::PRODUCT_SLOTS, true);
+                if($index === false || !isset($ids[$page * $size + $index])){return;}
+                $this->confirm($viewer, $ids[$page * $size + $index], $revision, $page);
             });
     }
 
     private function confirm(Player $player, string $id, int $revision, int $page) : void{
+        if(!$this->available($player)){return;}
         $definition = $this->definition($id);
-        if($definition === null || $definition['price'] === null){return;}
-        $icons = [
-            22 => $this->icon($definition)->setLore([$this->core->getMessages()->get('prefix_item_price', ['price' => $definition['price']])]),
-            30 => VanillaItems::EMERALD()->setCustomName($this->core->getMessages()->get('prefix_confirm_buy', ['price' => $definition['price']])),
-            32 => VanillaItems::ARROW()->setCustomName($this->core->getMessages()->get('prefix_back')),
+        $equip = $this->canUse($player, $id);
+        if($definition === null || (!$equip && $definition['price'] === null)){$this->message($player, 'prefix_no_access'); return;}
+        $lore = [$this->core->getMessages()->get('prefix_item_preview', ['prefix' => $definition['text']]), '',
+            $this->core->getMessages()->get($equip ? $this->accessState($player, $id) : 'prefix_item_price', ['price' => $definition['price']]), '',
+            $this->core->getMessages()->get($equip ? 'prefix_confirm_question_equip' : 'prefix_confirm_question_buy')];
+        $icons = array_replace($this->frame(), [
+            22 => $this->icon($definition)->setLore($lore),
+            30 => StringToItemParser::getInstance()->parse('lime_dye')->setCustomName($this->core->getMessages()->get($equip ? 'prefix_confirm_equip' : 'prefix_confirm_buy', ['price' => $definition['price']])),
+            32 => StringToItemParser::getInstance()->parse('red_dye')->setCustomName($this->core->getMessages()->get('prefix_confirm_cancel')),
             49 => VanillaItems::PAPER()->setCustomName($this->core->getMessages()->get('prefix_close'))
-        ];
-        $this->core->getMenuManager()->catalogue($player, $this->core->getMessages()->get('prefix_confirm_title'), $icons,
-            function(Player $buyer, int $slot) use ($id, $revision, $page) : void{
-                if($slot === 30){$this->buy($buyer, $id, $revision, $page);}
+        ]);
+        $this->core->getMenuManager()->catalogue($player, $this->core->getMessages()->get($equip ? 'prefix_confirm_equip_title' : 'prefix_confirm_title'), $icons,
+            function(Player $buyer, int $slot) use ($id, $revision, $page, $equip) : void{
+                if(!$this->available($buyer)){return;}
+                if($revision !== $this->revision){$this->message($buyer, 'prefix_catalogue_changed'); $this->open($buyer, $page); return;}
+                if($slot === 30){
+                    // An old equip confirmation must never become a purchase, or vice versa.
+                    if($this->canUse($buyer, $id) !== $equip){$this->confirm($buyer, $id, $revision, $page); return;}
+                    if($equip){$this->equip($buyer, $id, $revision, $page);}
+                    else{$this->buy($buyer, $id, $revision, $page);}
+                }
                 elseif($slot === 32){$this->open($buyer, $page);}
             });
     }

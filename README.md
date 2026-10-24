@@ -1,8 +1,10 @@
-# HardCoreFactions — 0.1.0-beta.44
+# HardCoreFactions — 0.1.0-beta.45
 
 **Base actual: el fork PocketMine-MP de RyzeMCBE para 1.26.52.** Los 59 comandos usan Commando y SimplePacketHandler incluidos y aislados en el PHAR. Se conservan los comandos, permisos, datos y prefijos decorativos. [Migracion, dependencias y pruebas de beta.43](docs/POCKETMINE_COMMANDO.md).
 
 Los apartados beta.41 y anteriores documentan el historial de desarrollo previo a esta migracion.
+
+Beta.45 mejora la GUI de prefijos con bordes negros y morados, catalogo centrado y una confirmacion compartida para compra o equipamiento. OP puede equipar cualquier prefijo habilitado sin dinero ni permisos; el acceso OP no se convierte en compra. Cada confirmacion valida de nuevo el acceso. Añade `/money give|take <jugador> <cantidad>` para OP y consola, sobre el saldo personal de jugadores conectados, con confirmacion despues del COMMIT. Guias: [prefijos](docs/PREFIXES.md) y [economia](docs/ECONOMY.md).
 
 Beta.44 añade el NPC opcional de prefijos mediante el `NpcService` existente. `/prefix npc spawn` lo coloca con tu skin; al interactuar abre la misma tienda InvMenu de `/prefix`. Posicion y efectos persisten en SQLite; administracion con `hardcorefactions.prefix.npc.admin` (OP). Comandos y configuracion: [docs/PREFIXES.md](docs/PREFIXES.md).
 

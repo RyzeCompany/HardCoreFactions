@@ -44,7 +44,7 @@ $manager->execute($admin, ['npc', 'spawn']); $sql->drain();
 prefixNpcCheck($npcs->get('prefixes:shop') === $npc && str_contains(end($admin->messages), 'Ya existe'), 'solo hay una colocacion global del NPC de prefijos');
 $buyer->x = $admin->x; $buyer->y = $admin->y; $buyer->z = $admin->z;
 $npc->onInteract($buyer, new Vector3(0, 0, 0)); $menu = prefixNpcMenu($buyer);
-prefixNpcCheck($menu->getInventory()->getSize() === 54 && count($menu->getInventory()->getContents()) === 4, 'tocar NPC abre el catalogo real de prefijos en InvMenu');
+prefixNpcCheck($menu->getInventory()->getSize() === 54 && str_contains($menu->getInventory()->getItem(10)->getLore()[0], '[Star]'), 'tocar NPC abre el catalogo real de prefijos en InvMenu');
 prefixNpcCheck($state->balance('buyer') === 100 && !$manager->owns($buyer, 'star') && $manager->chatText($buyer) === '', 'abrir por NPC no compra, equipa ni descuenta dinero');
 $opens = $buyer->opens; $buyer->removeCurrentWindow(); $buyer->permissionOverrides['hardcorefactions.prefix.use'] = false;
 $npc->onInteract($buyer, new Vector3(0, 0, 0));

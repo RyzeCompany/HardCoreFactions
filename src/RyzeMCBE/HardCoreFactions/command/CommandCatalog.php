@@ -48,7 +48,11 @@ final class CommandCatalog{
             'setparticle' => $s([$a('type', 'enum', false, ['kills', 'kdr', 'ftop', 'balance']), $a('particle', 'npc_particle', true)]),
             'list' => $s([$a('category', 'enum', true, ['emotes', 'particles'])])
         ], op: true);
-        foreach(["money", "god", "logout", "gkit", "endplayers", "netherplayers", "near", "tl", "feed", "autofeed", "craft", "enderchest", "brewer", "geffects", "clearentitys"] as $name){$definitions[$name] = $root(op: in_array($name, ["god", "geffects", "clearentitys"], true));}
+        $definitions['money'] = $root(subs: [
+            'give' => $s([$a('player', 'online'), $a('amount', 'amount')], player: false, op: true),
+            'take' => $s([$a('player', 'online'), $a('amount', 'amount')], player: false, op: true)
+        ], ingame: false);
+        foreach(["god", "logout", "gkit", "endplayers", "netherplayers", "near", "tl", "feed", "autofeed", "craft", "enderchest", "brewer", "geffects", "clearentitys"] as $name){$definitions[$name] = $root(op: in_array($name, ["god", "geffects", "clearentitys"], true));}
         $definitions["abilities"] = $root(subs: [
             "giveall" => $s([$a("player", "online_all", true), $a("count", "key_amount", true)], permission: "hardcorefactions.abilities.admin", player: false),
             "give" => $s([$a("ability", "ability"), $player, $a("count", "key_amount", true)], permission: "hardcorefactions.abilities.admin", player: false),

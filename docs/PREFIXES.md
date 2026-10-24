@@ -1,8 +1,25 @@
 # Prefijos decorativos del chat
 
-`/prefix` abre un cofre doble de InvMenu. El jugador puede comprar un prefijo,
-equipar uno disponible, cambiarlo o retirarlo. La compra tiene una segunda GUI de
-confirmacion y utiliza su balance personal del nucleo.
+`/prefix` abre un cofre doble de InvMenu, con bordes negros y morados, un catalogo
+centrado de hasta 28 prefijos por pagina y controles inferiores para saldo,
+paginas, quitar y cerrar. El jugador puede comprar un prefijo, equipar uno
+disponible, cambiarlo o retirarlo.
+
+La misma GUI de confirmacion sirve para comprar o equipar. Si no tiene acceso y
+el producto esta a la venta, pregunta si quiere comprarlo e indica su precio.
+Si ya lo compro, tiene el permiso o es OP, pregunta si quiere equiparlo y no cobra.
+El boton verde confirma y el rojo cancela, volviendo a la pagina del catalogo.
+La compra utiliza el balance personal del nucleo y solo desbloquea el prefijo;
+para usarlo se confirma su equipamiento.
+
+OP permite usar cualquier prefijo habilitado sin saldo ni permisos, incluso si
+`hardcorefactions.prefix.use` esta denegado. Este acceso no registra una compra
+permanente: si pierde OP, necesita su permiso o una compra previa. Los productos
+deshabilitados siguen ocultos y no se pueden equipar.
+
+Cada confirmacion vuelve a validar acceso y revision. Si cambian sus permisos o
+su estado OP, se muestra la confirmacion correspondiente al nuevo acceso sin
+convertir automaticamente una confirmacion de equipamiento en un cobro.
 
 ## NPC de la tienda
 
