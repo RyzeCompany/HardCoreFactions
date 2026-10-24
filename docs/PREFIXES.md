@@ -19,7 +19,7 @@ golpearlo desde cerca. Respeta el permiso `hardcorefactions.prefix.use`.
 | `/prefix npc setparticle [particula]` | Configura una particula o muestra las disponibles. |
 | `/prefix npc list [emotes\|particles]` | Lista los efectos del registro compartido. |
 
-La administracion requiere `hardcorefactions.prefix.admin` (OP por defecto).
+La administracion requiere `hardcorefactions.prefix.npc.admin` (OP por defecto).
 `none` desactiva el efecto correspondiente. Posicion, mundo, orientacion, skin,
 capa, geometria y efectos se guardan en SQLite y se restauran tras reiniciar.
 Crear, mover o eliminar el NPC espera el COMMIT antes de modificar la entidad.

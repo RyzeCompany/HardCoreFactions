@@ -26,7 +26,7 @@ final class PrefixNpcManager{
 
     public function execute(Player $player, array $args) : void{
         try{
-            if(!$player->hasPermission('hardcorefactions.prefix.admin') && !$this->core->getServer()->isOp($player->getName())){
+            if(!$player->hasPermission('hardcorefactions.prefix.npc.admin') && !$this->core->getServer()->isOp($player->getName())){
                 throw new DomainException('command_no_permission');
             }
             if($this->stopped || !$this->core->isReady() || !$player->isConnected()){return;}

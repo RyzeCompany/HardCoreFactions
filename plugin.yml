@@ -206,7 +206,7 @@ commands:
 permissions:
   hardcorefactions.prefix.use:
     default: true
-  hardcorefactions.prefix.admin:
+  hardcorefactions.prefix.npc.admin:
     default: op
   hardcorefactions.ceshop:
     default: true

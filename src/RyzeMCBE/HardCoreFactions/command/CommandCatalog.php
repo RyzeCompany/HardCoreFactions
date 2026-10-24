@@ -19,7 +19,7 @@ final class CommandCatalog{
         $definitions = [];
         foreach(['staff','staffbuild','settings','scoreboard'] as $name){$definitions[$name]=$root();}
         $definitions['prefix'] = $root(subs: [
-            'npc' => $s([$a('action', 'enum', false, ['spawn', 'despawn', 'tp', 'teleport', 'setemote', 'setparticle', 'list']), $a('value', 'string', true)], permission: 'hardcorefactions.prefix.admin') + [
+            'npc' => $s([$a('action', 'enum', false, ['spawn', 'despawn', 'tp', 'teleport', 'setemote', 'setparticle', 'list']), $a('value', 'string', true)], permission: 'hardcorefactions.prefix.npc.admin') + [
                 'variants' => [
                     [$a('action', 'enum', false, ['spawn', 'despawn', 'tp', 'teleport'])],
                     [$a('action', 'enum', false, ['setemote']), $a('emote', 'npc_emote', true)],

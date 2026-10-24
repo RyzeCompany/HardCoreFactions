@@ -33,6 +33,9 @@ $manager->applyConfiguration(PrefixManager::prepare(['prefixes' => ['star' => ['
 $state->adjustBalance('buyer', 100); $core->getFactionManager()->flush(); $sql->drain();
 $manager->execute($buyer, ['npc', 'spawn']); $sql->drain();
 prefixNpcCheck($store->collection('prefix-npc') === [] && $npcs->get('prefixes:shop') === null, 'jugador sin permiso administrativo no coloca el NPC');
+$buyer->permissionOverrides['hardcorefactions.prefix.admin'] = true;
+$manager->execute($buyer, ['npc', 'spawn']); $sql->drain();
+prefixNpcCheck($store->collection('prefix-npc') === [], 'permiso cosmetico del prefijo admin no concede administracion de NPC');
 $manager->execute($admin, ['npc', 'spawn']); $manager->execute($admin, ['npc', 'spawn']);
 prefixNpcCheck($npcs->get('prefixes:shop') === null && str_contains(end($admin->messages), 'confirme'), 'spawn espera COMMIT y bloquea doble solicitud');
 $sql->drain(); $npc = $npcs->get('prefixes:shop'); $record = $store->collection('prefix-npc')['npc'];

@@ -62,7 +62,7 @@ commandCheck(str_contains(implode('\n',$a->messages),'No existe')&&$store->colle
 $b->messages=[];$map->dispatch($b,'tops setparticle balance heart');
 commandCheck($store->collection('top-npcs')===[]&&str_contains(implode('\n',$b->messages),'permissions'),'edicion de efectos mantiene restriccion OP en parser nativo');
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
-$b->permissionOverrides['hardcorefactions.prefix.admin'] = false;
+$b->permissionOverrides['hardcorefactions.prefix.npc.admin'] = false;
 $a->messages = []; $map->dispatch($a, 'prefix npc list emotes');
 commandCheck(str_contains(implode('\n', $a->messages), 'wave') && !str_contains(implode('\n', $a->messages), 'flame'), 'prefix npc usa subcomando Commando real y conserva categoria');
 $a->messages = []; $map->dispatch($a, 'prefix npc setparticle heart');
