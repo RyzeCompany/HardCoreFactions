@@ -73,3 +73,63 @@ prefixes:
 #     text: '&d[Exclusivo]'
 #     price: null
 #     permission: hardcorefactions.prefix.exclusivo
+
+# Presentacion del catalogo y las confirmaciones. Acepta colores con & o §.
+# Variables: {prefix}, {price}, {status}, {store}. Cada lista reemplaza su lore completo.
+# Los titulos y nombres de los botones se mantienen en messages.yml.
+menu:
+  store: 'store.kirosmc.cc'
+  states:
+    locked: '&cLOCK'
+    unlocked: '&aUNLOCK'
+  lore:
+    locked:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - '&7Precio: &6${price}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&e» Clic para comprar'
+    permission-only:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - '&7Exclusivo por permiso.'
+      - ''
+      - '&7Tienda: &d{store}'
+    unlocked:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&e» Clic para equipar'
+    equipped:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&aActualmente equipado'
+  confirmation:
+    buy:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - '&7Precio: &6${price}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&e¿Quieres comprar este prefijo?'
+    equip:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&e¿Quieres equipar este prefijo?'

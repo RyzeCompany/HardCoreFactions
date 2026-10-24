@@ -24,6 +24,7 @@ final class ConfigSnapshot{
         $all['special-items.yml']['items']=$raw['special-items.yml']['items'] ?? [];
         $all['classes.yml']['classes']=$raw['classes.yml']['classes'] ?? [];
         $all['ranks.yml']=$raw['ranks.yml'];
+        $all['prefixes.yml']['prefixes']=$raw['prefixes.yml']['prefixes'] ?? [];
         $h=$all['hcf.yml'];new \RyzeMCBE\HardCoreFactions\faction\FactionState([], (int)$h['dtr-recovery-seconds'],(float)$h['dtr-loss-on-death'],(float)$h['minimum-dtr'],(float)$h['dtr-per-member'],(float)$h['maximum-faction-dtr'],(int)$h['maximum-faction-members']);
         foreach(['pvp-timer-seconds','combat-tag-seconds','logout-seconds'] as $key){if($h[$key]<1){throw new RuntimeException('hcf.yml: '.$key.' debe ser positivo.');}}
         foreach($all['messages.yml'] as $key=>$value){if(!is_string($value)){throw new RuntimeException('messages.yml: '.$key.' debe ser texto.');}}
@@ -45,8 +46,8 @@ final class ConfigSnapshot{
         return $all;
     }
     private static function types(array $data,array $defaults,string $path) : void{
-        // Nullable prices have their own positive-integer/map validation above.
-        if($path === 'enchants.yml.shop.prices'){return;}
+        // Catalogue-specific validators accept nullable prices and dynamic keys.
+        if(in_array($path, ['enchants.yml.shop.prices', 'prefixes.yml.prefixes'], true)){return;}
         foreach($data as $key=>$value){
             if(!array_key_exists($key,$defaults)){continue;}$default=$defaults[$key];$at=$path.'.'.$key;
             $valid=is_array($default)?is_array($value):(is_int($default)?is_int($value):(is_float($default)?(is_int($value)||is_float($value)):gettype($default)===gettype($value)));

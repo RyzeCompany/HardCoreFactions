@@ -29,6 +29,8 @@ $config['airdrops.yml']['fall-ticks']=20;
 $config['presentation.yml']['welcome-hologram']=['&aNEW HOLOGRAM'];
 $config['ranks.yml']['vip']['prefix']='VIP RELOADED ';
 $config['prefixes.yml']['prefixes']=['reloaded'=>['text'=>'&c[Reloaded]','price'=>123]];
+$config['prefixes.yml']['menu']['store']='reload.example';
+$config['prefixes.yml']['menu']['lore']['locked']=['{prefix} {status} {price} {store}'];
 $config['special-items.yml']['items']['stormbreaker']['lore']=['&bCharges {uses}'];
 $config['special-items.yml']['menu']['title']='&dNEW MENU';$config['special-items.yml']['npc']['hologram']['lines']=['&dNEW NPC'];
 $config['special-items.yml']['npc']['effects']=['emote'=>['interval-ticks'=>80],'particle'=>['interval-ticks'=>8]];
@@ -50,6 +52,9 @@ reloadCheck(reloadProperty($core->getCustomEnchantmentManager(),'settings')['imp
 reloadCheck(reloadProperty($core->getConquestManager(),'rules')['capture-seconds']===45,'Conquest carga reglas para proximos eventos');
 reloadCheck(reloadProperty($core->getAirDropManager(),'settings')['fall-ticks']===20,'AirDrop recarga configuracion para proximos despliegues');
 reloadCheck(reloadProperty($core->getPrefixManager(),'definitions')['reloaded']['price']===123,'catalogo de prefijos se recarga en el gestor existente');
+reloadCheck(array_keys(reloadProperty($core->getPrefixManager(),'definitions'))===['reloaded'],'recarga respeta el catalogo configurado sin restaurar prefijos predeterminados eliminados');
+reloadCheck(reloadProperty($core->getPrefixManager(),'menu')['store']==='reload.example' &&
+    reloadProperty($core->getPrefixManager(),'menu')['lore']['locked']===['{prefix} {status} {price} {store}'],'recarga aplica tienda y plantilla de lore en el mismo gestor');
 reloadCheck(reloadProperty($core->getHologramManager(),'lines')===['&aNEW HOLOGRAM'],'holograma de bienvenida recarga sus lineas');
 reloadCheck(reloadProperty($core->getAbilityManager(),'settings')['menu']['title']==='&dNEW MENU' && reloadProperty($core->getAbilityManager(),'settings')['hologram']['lines']===['&dNEW NPC'],'menu y holograma NPC se recargan juntos');
 reloadCheck(reloadProperty($core->getAbilityManager(),'settings')['effects']['emote']['interval-ticks']===80&&reloadProperty($core->getAbilityManager(),'settings')['effects']['particle']['interval-ticks']===8,'hcf reload aplica intervalos nuevos del NPC');
@@ -59,6 +64,8 @@ $config['messages.yml']['command_no_permission']='SHOULD NOT APPLY';file_put_con
 $tests=[['classes.yml',"classes: [\n",'classes.yml'],['hcf.yml',array_replace($config['hcf.yml'],['maximum-faction-members'=>0]),'DTR'],['special-items.yml',array_replace_recursive($config['special-items.yml'],['items'=>['stormbreaker'=>['item'=>'invalid_item']]]),'items.stormbreaker.item'],['ranks.yml',['default'=>['prefix'=>'','suffix'=>'','inherits'=>['default'],'permissions'=>[]]],'circular']];
 $tests[]=['airdrops.yml',array_replace($config['airdrops.yml'],['clearance-blocks'=>1]),'airdrops.yml'];
 $tests[]=['prefixes.yml',['prefixes'=>['invalid'=>['text'=>'[Invalid]','price'=>0]]],'prefixes.yml'];
+$tests[]=['prefixes.yml',['menu'=>['states'=>['locked'=>"bad\nstate"]]],'menu.states.locked'];
+$tests[]=['prefixes.yml',['menu'=>['confirmation'=>['equip'=>[123]]]],'menu.confirmation.equip'];
 foreach([['emote',0],['emote',72001],['particle',1],['particle',1201],['particle',2.5]] as [$kind,$interval]){
     $tests[]=['special-items.yml',array_replace_recursive($config['special-items.yml'],['npc'=>['effects'=>[$kind=>['interval-ticks'=>$interval]]]]),'npc.effects.'.$kind.'.interval-ticks'];
 }
@@ -72,4 +79,8 @@ $config['messages.yml']['command_no_permission']='&cRELOADED';file_put_contents(
 $core->dispatchHcfCommand($b,'hcf',['reload']);reloadCheck(str_contains(end($b->messages),'RELOADED'),'hcf reload rechaza jugadores sin permiso');
 $core->dispatchHcfCommand($a,'hcf',['reload']);$sql->drain();reloadCheck(str_contains(end($a->messages),'13 archivos'),'hcf reload confirma la recarga completa al administrador');
 reloadCheck(count($server->listeners)===$listeners,'recargar no duplica listeners');
+$config['prefixes.yml']['prefixes']=['vip'=>['text'=>'[Permission]','price'=>null]];
+file_put_contents($folder.'/prefixes.yml',yaml_emit($config['prefixes.yml']));$core->reloadConfiguration();
+reloadCheck(array_keys(reloadProperty($core->getPrefixManager(),'definitions'))===['vip'] &&
+    reloadProperty($core->getPrefixManager(),'definitions')['vip']['price']===null,'precio null sigue admitido y el catalogo no hereda los otros productos por defecto');
 reloadCheck($sql->waitCalls===0,'recarga no espera transacciones SQLite');$server->players=[];$store->close();unlink($db);foreach(glob($folder.'/*') as $file){unlink($file);}rmdir($folder);

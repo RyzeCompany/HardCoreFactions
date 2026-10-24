@@ -13,7 +13,7 @@ use RyzeMCBE\HardCoreFactions\libs\invmenu\transaction\InvMenuTransaction;
 use RyzeMCBE\HardCoreFactions\libs\invmenu\transaction\InvMenuTransactionResult;
 function chestCheck(bool $ok,string $label):void{if(!$ok){throw new RuntimeException($label);}echo 'OK: '.$label.PHP_EOL;}
 function chestFinish($p){$session=InvMenuHandler::getPlayerManager()->get($p);$session->dispatcher?->finish();return $session->current->menu??null;}
-function chestClick($p,int $slot):void{
+function chestClick($core, $p,int $slot):void{
  $menu=chestFinish($p);$tx=new class($p,$slot) implements InvMenuTransaction{
     public function __construct(private \pocketmine\player\Player $p,private int $slot){}
     public function getPlayer():\pocketmine\player\Player{return $this->p;}
@@ -24,6 +24,7 @@ function chestClick($p,int $slot):void{
     public function continue():InvMenuTransactionResult{return new InvMenuTransactionResult(false);}public function discard():InvMenuTransactionResult{return new InvMenuTransactionResult(true);}
  };
  $result=($menu->getListener())($tx);chestCheck($result->cancelled,'boton del menu nunca extrae su icono');if($result->post_transaction_callback!==null){($result->post_transaction_callback)($p);}
+ runMenuTasks($core);
 }
 $db=tempnam(sys_get_temp_dir(),'hcf-chest-');$folder=sys_get_temp_dir().'/hcf-chest-'.bin2hex(random_bytes(5));mkdir($folder);
 [$core,$sql,$store,$server,$world]=flowCore($db,$folder);$p=new HcfPlayer('Alice',$world);$server->players=['Alice'=>$p];$core->getFactionManager()->observe($p);
@@ -41,8 +42,8 @@ $sale=$shops->entries('sell')[0];$shops->trade($p,'sell',$sale,1);$shops->trade(
 chestCheck($state->balance('alice')===95&&$p->getInventory()->getItem(0)->getLore()===['custom gear']&&$p->getInventory()->getItem(1)->getCount()===2,'venta cobra una vez y conserva objetos con NBT diferente aunque esten primero');
 $before=$state->balance('alice');$shops->trade($p,'shop',array_replace($entry,['price'=>1]),1);$shops->trade($p,'shop',$entry,999);$sql->drain();chestCheck($state->balance('alice')===$before,'catalogo rechaza precio manipulado y revision caducada');
 $admin=new MenuPlayer('Admin',$world,$core->getMenuManager());$admin->permission=true;$server->players['Admin']=$admin;$admin->getInventory()->setItem(0,new Item('diamond'));
-$shops->execute($admin,'shop',['edit']);chestFinish($admin);$server->tick+=20;chestClick($admin,2);chestFinish($admin);$server->tick+=20;chestClick($admin,16);chestFinish($admin);$server->tick+=20;chestClick($admin,34);chestFinish($admin);$server->tick+=20;chestClick($admin,40);$sql->drain();chestFinish($admin);
+$shops->execute($admin,'shop',['edit']);chestFinish($admin);$server->tick+=20;chestClick($core, $admin,2);chestFinish($admin);$server->tick+=20;chestClick($core, $admin,16);chestFinish($admin);$server->tick+=20;chestClick($core, $admin,34);chestFinish($admin);$server->tick+=20;chestClick($core, $admin,40);$sql->drain();chestFinish($admin);
 $added=$shops->entries('shop')[2];chestCheck($added['price']===101&&$added['quantity']===2&&ItemCodec::decode($added['item'])->kind==='diamond','editor de cofre crea producto y cambia precio y cantidad sin comandos extra');
-$server->tick+=20;chestClick($admin,2);chestFinish($admin);$admin->permission=false;$server->tick+=20;chestClick($admin,42);$sql->drain();chestCheck(count($shops->entries('shop'))===3,'retirar permiso durante la edicion impide guardar o eliminar');
+$server->tick+=20;chestClick($core, $admin,2);chestFinish($admin);$admin->permission=false;$server->tick+=20;chestClick($core, $admin,42);$sql->drain();chestCheck(count($shops->entries('shop'))===3,'retirar permiso durante la edicion impide guardar o eliminar');
 chestCheck($sql->waitCalls===0,'tienda y edicion nunca esperan el worker SQL');$server->players=[];$store->close();unlink($db);foreach(glob($folder.'/*') as $f){unlink($f);}rmdir($folder);
 }

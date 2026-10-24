@@ -48,8 +48,9 @@ rango, sus permisos, el nametag ni el scoreboard, y no otorgan ventajas.
 
 ## Catalogo
 
-Edita `plugin_data/HardCoreFactions/prefixes.yml`. El catalogo inicial esta vacio;
-los ejemplos del archivo estan comentados para que definas los textos y precios.
+Edita `plugin_data/HardCoreFactions/prefixes.yml`. El catalogo predeterminado incluye
+los nueve prefijos del servidor, con sus colores, permisos y precio de 1000.
+Puedes editarlo o quitar productos; una recarga no restaura los que hayas retirado.
 
 ```yaml
 prefixes:
@@ -97,10 +98,36 @@ costado en memoria. No hace falta borrar los datos existentes ni sobrescribir un
 configuracion personalizada. El color del nombre establecido por el rango se
 conserva y no se altera el formato del chat de faccion ni del staff.
 
-Los textos de la GUI y las respuestas se configuran en `messages.yml` con las
-claves `prefix_*`. `/hcf reload` recarga el catalogo y los mensajes. Los menus
+El lore se configura en `prefixes.yml`, dentro de `menu`:
+
+| Opcion | Uso |
+| --- | --- |
+| `store` | Direccion de la tienda; por defecto `store.kirosmc.cc`. |
+| `states.locked` / `states.unlocked` | Textos y colores de LOCK y UNLOCK. |
+| `lore.locked` | Prefijo bloqueado que se puede comprar; muestra su precio. |
+| `lore.permission-only` | Prefijo bloqueado con `price: null`. |
+| `lore.unlocked` | Prefijo comprado, por permiso u OP; sin precio ni referencia a OP. |
+| `lore.equipped` | Prefijo seleccionado; indica que ya esta equipado. |
+| `confirmation.buy` / `confirmation.equip` | Lore del producto en cada confirmacion. |
+
+Cada lore es una lista de lineas, con colores `&` o `§` y variables `{prefix}`,
+`{price}`, `{status}` y `{store}`. Una lista personalizada sustituye toda su
+plantilla, incluso si esta vacia. Cada linea restablece el formato para evitar
+la cursiva predeterminada. Los titulos, botones y respuestas siguen en
+`messages.yml`, con las claves `prefix_*`.
+
+`/hcf reload` valida y aplica catalogo, lore, tienda, estados y mensajes juntos.
+Si una opcion es invalida, conserva la configuracion anterior. Los menus
 anteriores no pueden confirmar compras con precios obsoletos. Deshabilitar o
 retirar un producto del catalogo lo oculta sin borrar las compras registradas.
+
+Una instalacion con un `prefixes.yml` anterior recibe el lore nuevo sin que se
+sobrescriba su catalogo. Para personalizarlo, copia el bloque `menu` del archivo
+predeterminado. No hace falta borrar compras, base de datos ni plugin_data.
+
+Las selecciones del menu se ejecutan en el tick siguiente al callback de red de
+InvMenu. El cambio entre catalogo y confirmacion conserva su cola de ACKs; cerrar,
+desconectarse o cambiar de mundo invalida una seleccion pendiente.
 
 El cobro y la propiedad se guardan en la misma transaccion asincrona. El jugador
 recibe la confirmacion cuando SQLite confirma el COMMIT. Despues puede pulsar el

@@ -35,6 +35,7 @@ final class MenuManager implements Listener{
     private array $sessions = [];
     private array $enderMenus = [];
     private array $catalogues = [];
+    private array $catalogueSelections = [];
     private array $editors = [];
     /** Double-chest editor with a per-transaction authorization check and an optimistic save callback. */
     public function editDoubleChest(Player $player,string $title,array $items,Closure $allowed,Closure $save) : void{
@@ -65,22 +66,37 @@ final class MenuManager implements Listener{
     }
     public function catalogue(Player $player, string $title, array $items, ?Closure $select = null) : void{
         if(!$this->core->isReady()){return;}
-        $this->replace($player); $uuid = FactionManager::uuid($player);
+        $uuid = FactionManager::uuid($player); $previous = $this->catalogues[$uuid] ?? null;
+        // InvMenu::send owns the normal close/open handshake between catalogues.
+        // Full session finalization here would discard its network ACK queue.
+        if($previous === null || $player->getCurrentWindow() !== $previous->getInventory()){$this->replace($player);}
+        unset($this->catalogueSelections[$uuid]);
         $menu = InvMenu::create(InvMenu::TYPE_DOUBLE_CHEST); $menu->setName($title);
         $menu->getInventory()->setContents($items); $this->catalogues[$uuid] = $menu;
         $menu->setListener(function(InvMenuTransaction $transaction) use ($menu, $select) : InvMenuTransactionResult{
-            $result = $transaction->discard();
-            if($transaction->getAction()->getSlot() === 49){$result->then(static function(Player $p) use ($menu) : void{if($p->getCurrentWindow() === $menu->getInventory()){$p->removeCurrentWindow();}});}
-            elseif($select!==null){
-                $slot=$transaction->getAction()->getSlot();
+            $result = $transaction->discard(); $slot = $transaction->getAction()->getSlot();
+            if($slot === 49 || $select !== null){
                 $result->then(function(Player $p) use($menu,$select,$slot):void{
-                    if($this->core->isReady() && $p->isConnected() && $p->isAlive() && ($this->catalogues[FactionManager::uuid($p)]??null)===$menu && $p->getCurrentWindow()===$menu->getInventory()){$select($p,$slot);}
+                    $uuid = FactionManager::uuid($p);
+                    if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || isset($this->catalogueSelections[$uuid]) ||
+                        ($this->catalogues[$uuid] ?? null) !== $menu || $p->getCurrentWindow() !== $menu->getInventory()){return;}
+                    $this->catalogueSelections[$uuid] = $menu; $world = $p->getWorld();
+                    // then() still runs inside PlayerNetwork::processCurrent().
+                    // Escape that callback before closing or sending an inventory.
+                    $this->core->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use($p,$uuid,$world,$menu,$select,$slot):void{
+                        if(($this->catalogueSelections[$uuid] ?? null) !== $menu){return;}
+                        unset($this->catalogueSelections[$uuid]);
+                        if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || $p->getWorld() !== $world ||
+                            ($this->catalogues[$uuid] ?? null) !== $menu || $p->getCurrentWindow() !== $menu->getInventory()){return;}
+                        if($slot === 49){$p->removeCurrentWindow();}
+                        elseif($select !== null){$select($p,$slot);}
+                    }), 1);
                 });
             }
             return $result;
         });
         $menu->setInventoryCloseListener(function(Player $p, Inventory $inventory) use ($menu) : void{
-            $id = FactionManager::uuid($p); if(($this->catalogues[$id] ?? null) === $menu){unset($this->catalogues[$id]);}
+            $id = FactionManager::uuid($p); if(($this->catalogues[$id] ?? null) === $menu){unset($this->catalogues[$id], $this->catalogueSelections[$id]);}
             $menu->setInventory(null);
         });
         $menu->send($player, callback: function(bool $success) use ($player, $uuid, $menu) : void{
@@ -90,6 +106,7 @@ final class MenuManager implements Listener{
     }
     private function closeCatalogue(Player $player) : void{
         $uuid = FactionManager::uuid($player); $menu = $this->catalogues[$uuid] ?? null;
+        unset($this->catalogueSelections[$uuid]);
         if($menu === null){return;} unset($this->catalogues[$uuid]);
         if($player->getCurrentWindow() === $menu->getInventory()){$player->removeCurrentWindow();}
         // Same dispatcher is owned by shaded HCF InvMenu; cancel pending sends too.

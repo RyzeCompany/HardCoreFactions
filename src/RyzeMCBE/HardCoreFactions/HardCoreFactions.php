@@ -332,6 +332,7 @@ final class HardCoreFactions extends PluginBase{
         $airdrops=\RyzeMCBE\HardCoreFactions\airdrop\AirDropConfig::validate($c['airdrops.yml']);
         $ranks=$this->rankManager->prepareConfiguration($c['ranks.yml']);
         $prefixes=\RyzeMCBE\HardCoreFactions\prefix\PrefixManager::prepare($c['prefixes.yml']);
+        $prefixMenu=\RyzeMCBE\HardCoreFactions\prefix\PrefixManager::prepareMenu($c['prefixes.yml']);
         $conquest=\RyzeMCBE\HardCoreFactions\conquest\ConquestState::rules($c['conquest.yml']);
         $this->messages->applyConfiguration($messages);
         $this->staffManager->applyConfiguration($c['staff.yml']);
@@ -341,7 +342,7 @@ final class HardCoreFactions extends PluginBase{
         $this->classManager->applyConfiguration($classes);$this->specialItemManager->applyConfiguration($special);
         $this->customEnchantmentManager->applyConfiguration($c['enchants.yml']);$this->conquestManager->applyConfiguration($conquest);
         $this->enchantmentShopManager->applyConfiguration($enchantPrices);
-        $this->prefixManager->applyConfiguration($prefixes);
+        $this->prefixManager->applyConfiguration($prefixes,$prefixMenu);
         $this->crateManager->applyConfiguration($c['crates.yml']);$this->presentationManager->applyConfiguration($c['presentation.yml']);
         $this->hologramManager->applyConfiguration($c['presentation.yml'],$c['hcf.yml']);$this->abilityManager->configure($ability);
         $this->rankManager->applyConfiguration($ranks);$this->airDropManager->applyConfiguration($airdrops);

@@ -19,6 +19,7 @@ use RyzeMCBE\HardCoreFactions\storage\StateStore;
 final class PrefixManager{
     private const PRODUCT_SLOTS = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43];
     private array $definitions;
+    private array $menu;
     private array $records;
     private array $pending = [];
     private int $revision = 0;
@@ -26,7 +27,11 @@ final class PrefixManager{
 
     public function __construct(private HardCoreFactions $core, private StateStore $store){
         $core->saveResource('prefixes.yml');
-        $this->definitions = self::prepare((new Config($core->getDataFolder() . 'prefixes.yml', Config::YAML))->getAll());
+        $configuration = (new Config($core->getDataFolder() . 'prefixes.yml', Config::YAML))->getAll();
+        $this->definitions = self::prepare($configuration);
+        $resource = $core->getResource('prefixes.yml');
+        try{$defaults = yaml_parse(stream_get_contents($resource));}finally{fclose($resource);}
+        $this->menu = self::prepareMenu($configuration, $defaults);
         $this->records = $store->collection('prefixes');
         $this->npc = new PrefixNpcManager($core, $store);
         foreach($this->records as $uuid => $record){
@@ -62,9 +67,37 @@ final class PrefixManager{
         return $result;
     }
 
-    /** Receives the fully validated catalogue, before any running settings are changed. */
-    public function applyConfiguration(array $definitions) : void{
+    /** Merge missing presentation fields, replacing each supplied lore list as a whole. */
+    public static function prepareMenu(array $config, array $defaults = []) : array{
+        $menu = array_key_exists('menu', $config) ? $config['menu'] : [];
+        if(!is_array($menu)){throw new DomainException('prefixes.yml: menu debe ser un mapa.');}
+        $base = $defaults['menu'] ?? []; $menu += $base;
+        foreach(['states', 'lore', 'confirmation'] as $section){
+            if(!is_array($menu[$section] ?? null)){throw new DomainException('prefixes.yml: menu.' . $section . ' debe ser un mapa.');}
+            $menu[$section] += ($base[$section] ?? []);
+        }
+        foreach(['store' => $menu['store'] ?? null, 'states.locked' => $menu['states']['locked'] ?? null,
+            'states.unlocked' => $menu['states']['unlocked'] ?? null] as $key => $value){
+            if(!is_string($value) || trim($value) === '' || strpbrk($value, "\r\n") !== false){
+                throw new DomainException('prefixes.yml: menu.' . $key . ' debe ser texto de una linea.');
+            }
+        }
+        foreach(['lore' => ['locked', 'permission-only', 'unlocked', 'equipped'], 'confirmation' => ['buy', 'equip']] as $section => $templates){
+            foreach($templates as $template){
+                $lines = $menu[$section][$template] ?? null; $path = 'prefixes.yml: menu.' . $section . '.' . $template;
+                if(!is_array($lines) || !array_is_list($lines)){throw new DomainException($path . ' debe ser una lista de textos.');}
+                foreach($lines as $line){
+                    if(!is_string($line) || strpbrk($line, "\r\n") !== false){throw new DomainException($path . ' debe contener textos de una linea.');}
+                }
+            }
+        }
+        return $menu;
+    }
+
+    /** Receives the fully validated catalogue and presentation before applying either. */
+    public function applyConfiguration(array $definitions, ?array $menu = null) : void{
         $this->definitions = $definitions;
+        if($menu !== null){$this->menu = $menu;}
         ++$this->revision;
     }
 
@@ -113,11 +146,6 @@ final class PrefixManager{
 
     private function isOperator(Player $player) : bool{return $this->core->getServer()->isOp($player->getName());}
 
-    private function accessState(Player $player, string $id) : string{
-        if($this->isOperator($player)){return 'prefix_state_op';}
-        return $this->owns($player, $id) ? 'prefix_state_owned' : 'prefix_state_permission';
-    }
-
     /** Used only by public chat; never changes ranks, permission attachments or nametags. */
     public function chatText(Player $player) : string{
         if(!$this->core->isReady()){return '';}
@@ -128,7 +156,17 @@ final class PrefixManager{
 
     private function icon(array $definition) : Item{
         return StringToItemParser::getInstance()->parse($definition['icon'])->setCount(1)
-            ->setCustomName($this->core->getMessages()->get('prefix_item_name', ['prefix' => $definition['text']]));
+            ->setCustomName('§r' . $this->core->getMessages()->get('prefix_item_name', ['prefix' => $definition['text']]));
+    }
+
+    private function itemLore(Player $player, string $id, ?string $confirmation = null) : array{
+        $definition = $this->definitions[$id]; $accessible = $this->canUse($player, $id);
+        $template = $confirmation ?? ($accessible ? ($this->record($player)['selected'] === $id ? 'equipped' : 'unlocked') :
+            ($definition['price'] === null ? 'permission-only' : 'locked'));
+        $fields = ['{prefix}' => $definition['text'], '{price}' => (string) ($definition['price'] ?? ''),
+            '{status}' => $this->menu['states'][$accessible ? 'unlocked' : 'locked'], '{store}' => $this->menu['store']];
+        return array_map(static fn(string $line) : string => '§r' . str_replace('&', '§', strtr($line, $fields)),
+            $this->menu[$confirmation === null ? 'lore' : 'confirmation'][$template]);
     }
 
     private function frame() : array{
@@ -151,14 +189,7 @@ final class PrefixManager{
         $icons[4] = VanillaItems::NAME_TAG()->setCustomName($this->core->getMessages()->get('prefix_menu_header'))
             ->setLore([$this->core->getMessages()->get('prefix_menu_hint')]);
         foreach(array_slice($ids, $page * $size, $size) as $index => $id){
-            $definition = $entries[$id]; $accessible = $this->canUse($player, $id);
-            $state = $accessible ? ($this->record($player)['selected'] === $id ? 'prefix_state_selected' :
-                $this->accessState($player, $id)) :
-                ($definition['price'] === null ? 'prefix_state_locked' : 'prefix_state_buy');
-            $lore = [$this->core->getMessages()->get('prefix_item_preview', ['prefix' => $definition['text']]), ''];
-            if(!$accessible){$lore[] = $this->core->getMessages()->get($definition['price'] === null ? 'prefix_permission_only' : 'prefix_item_price', ['price' => $definition['price']]);}
-            $lore[] = $this->core->getMessages()->get($state);
-            $icons[self::PRODUCT_SLOTS[$index]] = $this->icon($definition)->setLore($lore);
+            $icons[self::PRODUCT_SLOTS[$index]] = $this->icon($entries[$id])->setLore($this->itemLore($player, $id));
         }
         if($ids === []){$icons[22] = VanillaItems::PAPER()->setCustomName($this->core->getMessages()->get('prefix_empty'));}
         if($page > 0){$icons[45] = VanillaItems::ARROW()->setCustomName($this->core->getMessages()->get('prefix_previous'));}
@@ -184,11 +215,8 @@ final class PrefixManager{
         $definition = $this->definition($id);
         $equip = $this->canUse($player, $id);
         if($definition === null || (!$equip && $definition['price'] === null)){$this->message($player, 'prefix_no_access'); return;}
-        $lore = [$this->core->getMessages()->get('prefix_item_preview', ['prefix' => $definition['text']]), '',
-            $this->core->getMessages()->get($equip ? $this->accessState($player, $id) : 'prefix_item_price', ['price' => $definition['price']]), '',
-            $this->core->getMessages()->get($equip ? 'prefix_confirm_question_equip' : 'prefix_confirm_question_buy')];
         $icons = array_replace($this->frame(), [
-            22 => $this->icon($definition)->setLore($lore),
+            22 => $this->icon($definition)->setLore($this->itemLore($player, $id, $equip ? 'equip' : 'buy')),
             30 => StringToItemParser::getInstance()->parse('lime_dye')->setCustomName($this->core->getMessages()->get($equip ? 'prefix_confirm_equip' : 'prefix_confirm_buy', ['price' => $definition['price']])),
             32 => StringToItemParser::getInstance()->parse('red_dye')->setCustomName($this->core->getMessages()->get('prefix_confirm_cancel')),
             49 => VanillaItems::PAPER()->setCustomName($this->core->getMessages()->get('prefix_close'))

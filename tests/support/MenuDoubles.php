@@ -73,6 +73,13 @@ namespace pocketmine\event\inventory{
     }
 }
 namespace {
+    function runMenuTasks(\pocketmine\plugin\PluginBase $core) : void{
+        $scheduler = $core->getScheduler(); $pending = $scheduler->delayed; $scheduler->delayed = [];
+        foreach($pending as [$ticks, $task]){
+            if($ticks === 1){($task->closure)();}
+            else{$scheduler->delayed[] = [$ticks, $task];}
+        }
+    }
     class MenuNetwork{
         public array $sent = [], $receipts = [];
         public function __construct(private object $nativeDouble){}
@@ -133,8 +140,10 @@ namespace RyzeMCBE\HardCoreFactions\libs\invmenu{
                 public function get(\pocketmine\player\Player $player) : object{
                     return $this->sessions[spl_object_id($player)] ??= new class($player){
                         public ?object $dispatcher = null, $current = null;
+                        public ?object $network = null;
                         public function __construct(public \pocketmine\player\Player $player){}
                         public function finalize() : void{
+                            $this->network?->finalize();
                             $this->dispatcher?->finalize();
                             if($this->current !== null){$this->player->removeCurrentWindow(); $this->current = null;}
                         }
@@ -145,6 +154,7 @@ namespace RyzeMCBE\HardCoreFactions\libs\invmenu{
                     $session = $this->getNullable($player);
                     if($session?->current !== null && $session->current->menu->getInventory() === $inventory){
                         $menu = $session->current->menu; $session->current = null; $menu->onClose($player);
+                        $session->network?->wait(0, static fn(bool $success) : bool => false);
                     }
                 }
             };
@@ -156,7 +166,11 @@ namespace RyzeMCBE\HardCoreFactions\libs\invmenu\session{
         public ?array $after_finalization = null;
         private array $callbacks = [];
         private bool $finished = false;
-        public function __construct(public object $session, public InvMenuInfo $info){}
+        public function __construct(public object $session, public InvMenuInfo $info){
+            // The regression test attaches InvMenu's actual PlayerNetwork. Double
+            // chests wait for animation/ACKs before exposing their inventory.
+            $session->network?->waitUntil(1, 1, function(bool $success) : bool{$this->finish($success); return false;});
+        }
         public function addCallback(\Closure $callback) : void{$this->callbacks[] = $callback;}
         public function finish(bool $success = true) : void{
             if($this->finished){return;}

@@ -27,6 +27,7 @@ $make=function(int $slot) use($p):InvMenuTransaction{return new class($p,$slot) 
     public function continue():InvMenuTransactionResult{return new InvMenuTransactionResult(false);}public function discard():InvMenuTransactionResult{return new InvMenuTransactionResult(true);}
 };};
 foreach([0,$abilities['stormbreaker'],45,49] as $slot){$result=($menu->getListener())($make($slot));catalogueCheck($result->cancelled,'transaccion de muestra descartada en espacio '.$slot);if($slot===49){($result->post_transaction_callback)($p);}}
+runMenuTasks($core);
  catalogueCheck($p->window===null && $p->getInventory()->getContents()===[] && $store->collection('deliveries')===[],'cerrar catalogo no entrega objetos ni conserva ventana');
 $server->tick+=20;$core->getAbilityManager()->open($p);$queued=$session->dispatcher;$core->getMenuManager()->closeCatalogues();$queued->finish();
  catalogueCheck($p->window===null,'cerrar catalogos cancela tambien aperturas pendientes de red');
