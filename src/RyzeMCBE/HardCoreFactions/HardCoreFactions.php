@@ -204,7 +204,7 @@ final class HardCoreFactions extends PluginBase{
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->factionManager, $this->staffManager, $this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->abilityManager, $this->enchantmentShopManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
+                $this->abilityManager, $this->enchantmentShopManager, $this->prefixManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->customEnchantmentManager, $this->presentationManager, $this->hologramService] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -231,6 +231,7 @@ final class HardCoreFactions extends PluginBase{
         if(isset($this->airDropManager)){$this->airDropManager->shutdown();}
         if(isset($this->abilityManager)){$this->abilityManager->shutdown();}
         if(isset($this->enchantmentShopManager)){$this->enchantmentShopManager->shutdown();}
+        if(isset($this->prefixManager)){$this->prefixManager->shutdown();}
         if(isset($this->leaderboardManager)){$this->leaderboardManager->shutdown();}
         if(isset($this->menuManager)){$this->menuManager->shutdown();}
         if(isset($this->crateManager)){$this->crateManager->shutdown();}

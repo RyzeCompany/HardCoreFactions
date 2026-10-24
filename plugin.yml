@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.43
+version: 0.1.0-beta.44
 api: [5.41.0]
 author: RyzeMCBE
 description: Nucleo HCF para PocketMine-MP de RyzeMCBE (desarrollo)
@@ -206,6 +206,8 @@ commands:
 permissions:
   hardcorefactions.prefix.use:
     default: true
+  hardcorefactions.prefix.admin:
+    default: op
   hardcorefactions.ceshop:
     default: true
   hardcorefactions.ceshop.admin:

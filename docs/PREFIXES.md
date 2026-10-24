@@ -4,6 +4,28 @@
 equipar uno disponible, cambiarlo o retirarlo. La compra tiene una segunda GUI de
 confirmacion y utiliza su balance personal del nucleo.
 
+## NPC de la tienda
+
+El NPC es opcional; no se coloca automaticamente. Comparte `NpcService` con los
+demas NPC del nucleo y abre exactamente la misma GUI de `/prefix` al tocarlo o
+golpearlo desde cerca. Respeta el permiso `hardcorefactions.prefix.use`.
+
+| Comando | Accion |
+| --- | --- |
+| `/prefix npc spawn` | Coloca el unico NPC de prefijos en tu posicion, con tu skin. |
+| `/prefix npc tp` | Mueve el NPC a tu posicion actual; `teleport` es equivalente. |
+| `/prefix npc despawn` | Elimina el NPC y su colocacion guardada. |
+| `/prefix npc setemote [emote]` | Configura un emote o muestra los disponibles. |
+| `/prefix npc setparticle [particula]` | Configura una particula o muestra las disponibles. |
+| `/prefix npc list [emotes\|particles]` | Lista los efectos del registro compartido. |
+
+La administracion requiere `hardcorefactions.prefix.admin` (OP por defecto).
+`none` desactiva el efecto correspondiente. Posicion, mundo, orientacion, skin,
+capa, geometria y efectos se guardan en SQLite y se restauran tras reiniciar.
+Crear, mover o eliminar el NPC espera el COMMIT antes de modificar la entidad.
+Solo existe una colocacion global de este NPC; no se guarda en los chunks.
+El holograma usa `messages.yml:prefix_npc_title`, recargable con `/hcf reload`.
+
 Los prefijos solo se muestran en el chat publico, junto al rango. No cambian el
 rango, sus permisos, el nametag ni el scoreboard, y no otorgan ventajas.
 

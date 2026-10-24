@@ -1,8 +1,10 @@
-# HardCoreFactions — 0.1.0-beta.43
+# HardCoreFactions — 0.1.0-beta.44
 
 **Base actual: el fork PocketMine-MP de RyzeMCBE para 1.26.52.** Los 59 comandos usan Commando y SimplePacketHandler incluidos y aislados en el PHAR. Se conservan los comandos, permisos, datos y prefijos decorativos. [Migracion, dependencias y pruebas de beta.43](docs/POCKETMINE_COMMANDO.md).
 
 Los apartados beta.41 y anteriores documentan el historial de desarrollo previo a esta migracion.
+
+Beta.44 añade el NPC opcional de prefijos mediante el `NpcService` existente. `/prefix npc spawn` lo coloca con tu skin; al interactuar abre la misma tienda InvMenu de `/prefix`. Posicion y efectos persisten en SQLite; administracion con `hardcorefactions.prefix.admin` (OP). Comandos y configuracion: [docs/PREFIXES.md](docs/PREFIXES.md).
 
 Beta.41 incorpora `/ceshop`, tienda en cofre de los 14 custom enchants existentes con el balance del nucleo. Todos los libros se compran en nivel I; los precios se configuran en `enchants.yml:shop.prices` y se recargan con `/hcf reload`. Los valores iniciales son `null` (sin venta hasta configurar un precio). Un unico NPC persistente abre la tienda y comparte las particulas, emotes, skins y ciclo de vida de `NpcService`. Los libros se aplican sobre piezas compatibles en el inventario normal, o se combinan con otro libro del mismo enchant y nivel: I+I=II, II+II=III, hasta su maximo. Speed y Jump Boost escalan I/II, Rage concede fuerza I/II durante 10 s y Gears velocidad I/II/III durante 30 s al matar; Fire Resistance, Invisibility y Night Vision tienen maximo I. Guia de configuracion, comandos y pruebas: [docs/ENCHANT_SHOP.md](docs/ENCHANT_SHOP.md).
 

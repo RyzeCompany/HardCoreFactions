@@ -62,6 +62,24 @@ commandCheck(str_contains(implode('\n',$a->messages),'No existe')&&$store->colle
 $b->messages=[];$map->dispatch($b,'tops setparticle balance heart');
 commandCheck($store->collection('top-npcs')===[]&&str_contains(implode('\n',$b->messages),'permissions'),'edicion de efectos mantiene restriccion OP en parser nativo');
 $definitions=CommandCatalog::definitions();$manifest=yaml_parse_file(__DIR__."/../plugin.yml")["commands"];
+$b->permissionOverrides['hardcorefactions.prefix.admin'] = false;
+$a->messages = []; $map->dispatch($a, 'prefix npc list emotes');
+commandCheck(str_contains(implode('\n', $a->messages), 'wave') && !str_contains(implode('\n', $a->messages), 'flame'), 'prefix npc usa subcomando Commando real y conserva categoria');
+$a->messages = []; $map->dispatch($a, 'prefix npc setparticle heart');
+commandCheck(str_contains(implode('\n', $a->messages), '/prefix npc spawn'), 'parser de prefix npc conserva accion y valor originales');
+$b->messages = []; $map->dispatch($b, 'prefix npc spawn');
+commandCheck($store->collection('prefix-npc') === [] && str_contains(implode('\n', $b->messages), 'permissions'), 'Commando bloquea administracion de NPC de prefijos sin permiso');
+$prefixOptions = [];
+foreach($map->getCommand('prefix')->getNetworkOverloads($a) as $overload){
+    $p = $overload->getParameters();
+    if((($p[0] ?? null)?->enum?->getValues() ?? []) === ['npc']){
+        $actions = ($p[1] ?? null)?->enum?->getValues() ?? [];
+        if(count($actions) === 1){$prefixOptions[$actions[0]] = $p;}
+    }
+}
+commandCheck(($prefixOptions['setemote'][2]->enum?->getValues() ?? []) === \RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::emotes() &&
+    ($prefixOptions['setparticle'][2]->enum?->getValues() ?? []) === \RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::particles(), 'prefix npc autocompleta el catalogo compartido segun la accion');
+commandCheck(count($map->getCommand('prefix')->getNetworkOverloads($b)) === 1, 'jugador conserva /prefix publico y no ve variantes administrativas');
 commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===59,"los 59 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");

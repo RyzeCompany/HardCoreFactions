@@ -21,11 +21,13 @@ final class PrefixManager{
     private array $records;
     private array $pending = [];
     private int $revision = 0;
+    private PrefixNpcManager $npc;
 
     public function __construct(private HardCoreFactions $core, private StateStore $store){
         $core->saveResource('prefixes.yml');
         $this->definitions = self::prepare((new Config($core->getDataFolder() . 'prefixes.yml', Config::YAML))->getAll());
         $this->records = $store->collection('prefixes');
+        $this->npc = new PrefixNpcManager($core, $store);
         foreach($this->records as $uuid => $record){
             if(!is_string($uuid) || !is_array($record) || !is_array($record['owned'] ?? null) ||
                 !array_is_list($record['owned']) || !array_key_exists('selected', $record) ||
@@ -67,6 +69,7 @@ final class PrefixManager{
 
     public function execute(CommandSender $sender, array $args) : bool{
         if(!$sender instanceof Player){$this->message($sender, 'command_requires_player'); return true;}
+        if(($args[0] ?? '') === 'npc'){$this->npc->execute($sender, array_slice($args, 1)); return true;}
         if($args !== []){$this->message($sender, 'prefix_usage'); return true;}
         $this->open($sender);
         return true;
@@ -75,6 +78,9 @@ final class PrefixManager{
     private function message(CommandSender $sender, string $key, array $fields = []) : void{
         $sender->sendMessage($this->core->getMessages()->get($key, $fields));
     }
+
+    public function tick() : void{$this->npc->tick();}
+    public function shutdown() : void{$this->npc->shutdown();}
 
     private function available(Player $player) : bool{
         if(!$player->hasPermission('hardcorefactions.prefix.use')){$this->message($player, 'command_no_permission'); return false;}
