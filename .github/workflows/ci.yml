@@ -1,0 +1,156 @@
+name: Verificar PHP y manifiestos
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: libasynql fijado para empaquetado
+        uses: actions/checkout@v4
+        with:
+          repository: poggit/libasynql
+          ref: 0cb1cb8451513d9fd2e903f7652083fe7b7d6717
+          path: .build-deps/libasynql
+          persist-credentials: false
+      - name: InvMenu fijado para Ender Chest
+        uses: actions/checkout@v4
+        with:
+          repository: Muqsit/InvMenu
+          ref: 1035fd9eca0b1ebdd38fc166deb7955406d299e5
+          path: .build-deps/invmenu
+          persist-credentials: false
+      - name: Commando fijado para todos los comandos
+        uses: actions/checkout@v4
+        with:
+          repository: CortexPE/Commando
+          ref: 62db2be0ef4b5d509ee2832de876fdb4da401b6e
+          path: .build-deps/commando
+          persist-credentials: false
+      - name: SimplePacketHandler fijado para Commando
+        uses: actions/checkout@v4
+        with:
+          repository: Muqsit/SimplePacketHandler
+          ref: 4e7b399c61f2def3c088ecde96e15d1f9858914f
+          path: .build-deps/simplepackethandler
+          persist-credentials: false
+      - name: API del fork fijada para contrastar los registros
+        uses: actions/checkout@v4
+        with:
+          repository: RyzeMCBE/PocketMine-MP
+          ref: 5811e51546a1001bb28576067c0d72135449e9b0
+          path: .build-deps/pocketmine
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          extensions: yaml, sqlite3, mbstring
+          coverage: none
+      - name: NBT real de la dependencia fijada por PocketMine de RyzeMCBE
+        uses: actions/checkout@v4
+        with:
+          repository: pmmp/NBT
+          ref: 51b8d6a97065fb93e0b4f660b65164b6e1ed2fff
+          path: .build-deps/nbt
+          persist-credentials: false
+      - name: BinaryUtils fijado por PocketMine de RyzeMCBE
+        uses: actions/checkout@v4
+        with:
+          repository: pmmp/BinaryUtils
+          ref: 14c044afa33cb581b4a6d1ea04a87e0bc99e824b
+          path: .build-deps/binaryutils
+          persist-credentials: false
+      - name: Sintaxis PHP
+        run: find src scripts tests -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Validar JSON y YAML
+        run: |
+          php -r 'json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);'
+          php -r 'foreach (array_merge(["plugin.yml"], glob("resources/*.yml")) as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
+      - name: Empaquetar PHAR para pruebas
+        run: php -dphar.readonly=0 scripts/build-phar.php
+      - name: Bateria completa portable, sin SKIP
+        run: php scripts/test.php portable
+      - name: Publicar PHAR para la integracion nativa
+        uses: actions/upload-artifact@v4
+        with:
+          name: HardCoreFactions-beta45
+          path: build/HardCoreFactions.phar
+          if-no-files-found: error
+          retention-days: 14
+
+  native:
+    name: PocketMine RyzeMCBE nativo y arranque real
+    needs: syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pmmp/setup-php-action@3.2.0
+        with:
+          php-version: '8.4'
+          install-path: ./bin
+          pm-version-major: 5
+      - name: API publica del fork PocketMine de RyzeMCBE fijada
+        uses: actions/checkout@v4
+        with:
+          repository: RyzeMCBE/PocketMine-MP
+          ref: 5811e51546a1001bb28576067c0d72135449e9b0
+          path: .build-deps/pocketmine
+          persist-credentials: false
+      - name: Instalar dependencias fijadas por PocketMine de RyzeMCBE
+        working-directory: .build-deps/pocketmine
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+      - uses: actions/download-artifact@v4
+        with:
+          name: HardCoreFactions-beta45
+          path: build
+      - name: Preparar dependencias y PHAR nativo
+        shell: bash
+        run: |
+          set -euo pipefail
+          ln -s "$GITHUB_WORKSPACE/.build-deps/pocketmine/vendor/pocketmine/nbt" .build-deps/nbt
+          ln -s "$GITHUB_WORKSPACE/.build-deps/pocketmine/vendor/pocketmine/binaryutils" .build-deps/binaryutils
+          cd .build-deps/pocketmine
+          composer dump-autoload --no-dev --classmap-authoritative
+          php -dphar.readonly=0 build/server-phar.php --out="$GITHUB_WORKSPACE/build/PocketMine-MP.phar"
+      - name: Todas las pruebas nativas, sin SKIP
+        run: php scripts/test.php native --keep-going
+        env:
+          POCKETMINE_API_ROOT: ${{ github.workspace }}/.build-deps/pocketmine
+          POCKETMINE_NATIVE_PHAR: ${{ github.workspace }}/build/PocketMine-MP.phar
+      - name: Arranque real con HCF, SQLite y libasynql
+        shell: bash
+        run: |
+          set -euo pipefail
+          smoke_root="$RUNNER_TEMP/hcf-boot"
+          mkdir -p "$smoke_root/plugins"
+          cp build/HardCoreFactions.phar "$smoke_root/plugins/"
+          cp .build-deps/pocketmine/resources/pocketmine.yml "$smoke_root/pocketmine.yml"
+          sed -i 's/enable-dev-builds: false/enable-dev-builds: true/' "$smoke_root/pocketmine.yml"
+          php -dphar.readonly=0 scripts/build-boot-smoke.php "$smoke_root/plugins/HcfBootSmoke.phar"
+          timeout 120s php build/PocketMine-MP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
+          cat "$RUNNER_TEMP/hcf-boot.log"
+          if grep -Eiq 'Fatal error|Uncaught|CRITICAL|EMERGENCY|HCF_BOOT_FAILED' "$RUNNER_TEMP/hcf-boot.log"; then exit 1; fi
+          grep -q 'HCF_BOOT_OK roots=59' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_COMMANDO_OK roots=59 shaded=1 hook=1' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_PREFIX_OK manager=1 config=1' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_ENCHANT_SHOP_OK books=14 combine=1 apply=1 reload=1' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_HOLOGRAM_API_OK fixed=1 attached=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_NPC_EFFECTS_OK emotes=18 particles=26' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_TOPS_OK categories=4 native-skin=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_SHARED_NPC_API_OK duplicate=1 effects=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_AIRDROP_OK slots=9 sql-loot=1 cosmetic=1' "$RUNNER_TEMP/hcf-boot.log"
+      - name: Guardar log de arranque
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HCF-beta45-native-log
+          path: ${{ runner.temp }}/hcf-boot.log
+          if-no-files-found: ignore
+

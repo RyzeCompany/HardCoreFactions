@@ -1,0 +1,311 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RyzeMCBE\HardCoreFactions\ui;
+
+use Closure;
+use pocketmine\inventory\Inventory;
+use pocketmine\block\inventory\CraftingTableInventory;
+use pocketmine\block\VanillaBlocks;
+use pocketmine\event\Listener;
+use pocketmine\event\entity\EntityTeleportEvent;
+use pocketmine\event\inventory\InventoryCloseEvent;
+use pocketmine\event\inventory\InventoryTransactionEvent;
+use pocketmine\event\player\PlayerPostChunkSendEvent;
+use pocketmine\event\player\PlayerQuitEvent;
+use pocketmine\inventory\transaction\action\SlotChangeAction;
+use pocketmine\nbt\tag\CompoundTag;
+use pocketmine\network\mcpe\protocol\BlockActorDataPacket;
+use pocketmine\network\mcpe\protocol\UpdateBlockPacket;
+use pocketmine\network\mcpe\protocol\types\BlockPosition;
+use pocketmine\network\mcpe\protocol\types\CacheableNbt;
+use pocketmine\player\Player;
+use pocketmine\promise\Promise;
+use pocketmine\scheduler\ClosureTask;
+use pocketmine\world\Position;
+use RyzeMCBE\HardCoreFactions\faction\FactionManager;
+use RyzeMCBE\HardCoreFactions\HardCoreFactions;
+use RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenu;
+use RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler;
+use RyzeMCBE\HardCoreFactions\libs\invmenu\transaction\InvMenuTransaction;
+use RyzeMCBE\HardCoreFactions\libs\invmenu\transaction\InvMenuTransactionResult;
+
+final class MenuManager implements Listener{
+    private array $sessions = [];
+    private array $enderMenus = [];
+    private array $catalogues = [];
+    private array $catalogueSelections = [];
+    private array $editors = [];
+    /** Double-chest editor with a per-transaction authorization check and an optimistic save callback. */
+    public function editDoubleChest(Player $player,string $title,array $items,Closure $allowed,Closure $save) : void{
+        if(!$this->core->isReady() || !$allowed($player)){return;}
+        $this->replace($player);$id=FactionManager::uuid($player);
+        $menu=InvMenu::create(InvMenu::TYPE_DOUBLE_CHEST);$menu->setName($title);$menu->getInventory()->setContents($items);
+        $this->editors[$id]=$menu;
+        $menu->setListener(fn(InvMenuTransaction $tx):InvMenuTransactionResult=>
+            $this->core->isReady() && $allowed($tx->getPlayer()) ? $tx->continue() : $tx->discard());
+        $menu->setInventoryCloseListener(function(Player $p,Inventory $inventory) use($menu,$allowed,$save):void{
+            $id=FactionManager::uuid($p);
+            if(($this->editors[$id]??null)!==$menu){return;}
+            unset($this->editors[$id]);$items=$inventory->getContents();$menu->setInventory(null);
+            if($this->core->isReady() && $allowed($p)){$save($p,$items);}
+        });
+        $menu->send($player,callback:function(bool $success) use($player,$id,$menu):void{
+            if(!$success && ($this->editors[$id]??null)===$menu){unset($this->editors[$id]);$menu->setInventory(null);}
+            elseif($success && !$this->core->isReady()){$this->closeEditor($player);}
+        });
+    }
+    private function closeEditor(Player $player) : void{
+        $id=FactionManager::uuid($player);$menu=$this->editors[$id]??null;if($menu===null){return;}
+        unset($this->editors[$id]);
+        if($player->getCurrentWindow()===$menu->getInventory()){$player->removeCurrentWindow();}
+        $session=InvMenuHandler::getPlayerManager()->getNullable($player);
+        if($session?->dispatcher!==null){$queued=$session->dispatcher->after_finalization;$session->dispatcher->after_finalization=null;if($queued!==null && $queued[2]!==null){$queued[2](false);}}
+        $session?->finalize();$menu->setInventory(null);
+    }
+    public function catalogue(Player $player, string $title, array $items, ?Closure $select = null) : void{
+        if(!$this->core->isReady()){return;}
+        $uuid = FactionManager::uuid($player); $previous = $this->catalogues[$uuid] ?? null;
+        // InvMenu::send owns the normal close/open handshake between catalogues.
+        // Full session finalization here would discard its network ACK queue.
+        if($previous === null || $player->getCurrentWindow() !== $previous->getInventory()){$this->replace($player);}
+        unset($this->catalogueSelections[$uuid]);
+        $menu = InvMenu::create(InvMenu::TYPE_DOUBLE_CHEST); $menu->setName($title);
+        $menu->getInventory()->setContents($items); $this->catalogues[$uuid] = $menu;
+        $menu->setListener(function(InvMenuTransaction $transaction) use ($menu, $select) : InvMenuTransactionResult{
+            $result = $transaction->discard(); $slot = $transaction->getAction()->getSlot();
+            if($slot === 49 || $select !== null){
+                $result->then(function(Player $p) use($menu,$select,$slot):void{
+                    $uuid = FactionManager::uuid($p);
+                    if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || isset($this->catalogueSelections[$uuid]) ||
+                        ($this->catalogues[$uuid] ?? null) !== $menu || $p->getCurrentWindow() !== $menu->getInventory()){return;}
+                    $this->catalogueSelections[$uuid] = $menu; $world = $p->getWorld();
+                    // then() still runs inside PlayerNetwork::processCurrent().
+                    // Escape that callback before closing or sending an inventory.
+                    $this->core->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use($p,$uuid,$world,$menu,$select,$slot):void{
+                        if(($this->catalogueSelections[$uuid] ?? null) !== $menu){return;}
+                        unset($this->catalogueSelections[$uuid]);
+                        if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || $p->getWorld() !== $world ||
+                            ($this->catalogues[$uuid] ?? null) !== $menu || $p->getCurrentWindow() !== $menu->getInventory()){return;}
+                        if($slot === 49){$p->removeCurrentWindow();}
+                        elseif($select !== null){$select($p,$slot);}
+                    }), 1);
+                });
+            }
+            return $result;
+        });
+        $menu->setInventoryCloseListener(function(Player $p, Inventory $inventory) use ($menu) : void{
+            $id = FactionManager::uuid($p); if(($this->catalogues[$id] ?? null) === $menu){unset($this->catalogues[$id], $this->catalogueSelections[$id]);}
+            $menu->setInventory(null);
+        });
+        $menu->send($player, callback: function(bool $success) use ($player, $uuid, $menu) : void{
+            if(!$success && ($this->catalogues[$uuid] ?? null) === $menu){unset($this->catalogues[$uuid]); $menu->setInventory(null);}
+            elseif($success && !$this->core->isReady()){$this->closeCatalogue($player);}
+        });
+    }
+    private function closeCatalogue(Player $player) : void{
+        $uuid = FactionManager::uuid($player); $menu = $this->catalogues[$uuid] ?? null;
+        unset($this->catalogueSelections[$uuid]);
+        if($menu === null){return;} unset($this->catalogues[$uuid]);
+        if($player->getCurrentWindow() === $menu->getInventory()){$player->removeCurrentWindow();}
+        // Same dispatcher is owned by shaded HCF InvMenu; cancel pending sends too.
+        $session = InvMenuHandler::getPlayerManager()->getNullable($player);
+        if($session?->dispatcher !== null){$queued = $session->dispatcher->after_finalization; $session->dispatcher->after_finalization = null; if($queued !== null && $queued[2] !== null){$queued[2](false);}}
+        $session?->finalize(); $menu->setInventory(null);
+    }
+    public function closeCatalogues() : void{foreach($this->core->getServer()->getOnlinePlayers() as $p){$this->closeCatalogue($p);}}
+    public function __construct(private HardCoreFactions $core){}
+
+    public function show(Player $player, string $title, array $items, ?Closure $select = null, ?Closure $save = null) : void{
+        if(!$this->core->isReady()){return;}
+        $this->replace($player);
+        $position = $player->getPosition(); $world = $position->getWorld();
+        $p = new Position($position->getFloorX(), max($world->getMinY(), min($world->getMaxY() - 1, $position->getFloorY() + 3)), $position->getFloorZ(), $world);
+        $inventory = new ChestMenuInventory($p);
+        $inventory->setContents($items);
+        $this->sessions[FactionManager::uuid($player)] = ["inventory" => $inventory, "title" => $title, "select" => $select, "save" => $save, "editable" => $save !== null, "admin" => true, "craft" => false];
+        $this->prepare($player, $inventory);
+    }
+
+    public function owns(Inventory $inventory) : bool{
+        foreach($this->editors as $menu){if($menu->getInventory()===$inventory){return true;}}
+        foreach($this->catalogues as $menu){if($menu->getInventory() === $inventory){return true;}}
+        foreach($this->sessions as $session){if($session["inventory"] === $inventory){return true;}}
+        foreach($this->enderMenus as $menu){if($menu->getInventory() === $inventory){return true;}}
+        return false;
+    }
+    public function portable(Player $player, bool $craft = false) : void{
+        if(!$this->core->isReady()){return;}
+        $this->replace($player);
+        if(!$craft){$this->enderChest($player); return;}
+        $position = $player->getPosition(); $world = $player->getWorld();
+        $p = new Position($position->getFloorX(), min($world->getMaxY() - 1, $position->getFloorY() + 3), $position->getFloorZ(), $world);
+        $inventory = new CraftingTableInventory($p);
+        $this->sessions[FactionManager::uuid($player)] = ["inventory" => $inventory, "title" => $craft ? "Crafting" : "Ender Chest", "select" => null, "save" => null, "editable" => true, "admin" => false, "craft" => $craft];
+        $this->prepare($player, $inventory);
+    }
+    private function enderChest(Player $player) : void{
+        // InvMenu synchronizes both ways while the menu is open. Native player
+        // autosaves see every accepted edit, without waiting for a close event.
+        $menu = InvMenu::create(InvMenu::TYPE_CHEST, $player->getEnderInventory());
+        $menu->setName("Ender Chest");
+        $uuid = FactionManager::uuid($player);
+        $this->enderMenus[$uuid] = $menu;
+        $menu->setListener(fn(InvMenuTransaction $transaction) : InvMenuTransactionResult =>
+            $this->core->isReady() ? $transaction->continue() : $transaction->discard());
+        $menu->setInventoryCloseListener(function(Player $owner, Inventory $inventory) use ($menu) : void{
+            $uuid = FactionManager::uuid($owner);
+            if(($this->enderMenus[$uuid] ?? null) === $menu){unset($this->enderMenus[$uuid]);}
+            $menu->setInventory(null);
+        });
+        $menu->send($player, callback: function(bool $success) use ($player, $menu, $uuid) : void{
+            if($success && !$this->core->isReady() && ($this->enderMenus[$uuid] ?? null) === $menu){$this->closeEnder($player); return;}
+            if(!$success){
+                if(($this->enderMenus[$uuid] ?? null) === $menu){
+                    unset($this->enderMenus[$uuid]);
+                    if($player->isConnected()){$player->sendMessage("§cNo se pudo abrir el Ender Chest. Intentalo de nuevo.");}
+                }
+                $menu->setInventory(null);
+            }
+        });
+    }
+    private function closeEnder(Player $player) : void{
+        $uuid = FactionManager::uuid($player); $menu = $this->enderMenus[$uuid] ?? null;
+        if($menu === null){return;}
+        unset($this->enderMenus[$uuid]);
+        // This shaded InvMenu instance belongs only to HCF. Cancel its queued
+        // dispatch before finalizing, so an old /ec cannot reopen after travel.
+        $session = InvMenuHandler::getPlayerManager()->getNullable($player);
+        if($session?->dispatcher !== null){
+            $queued = $session->dispatcher->after_finalization;
+            $session->dispatcher->after_finalization = null;
+            if($queued !== null && $queued[2] !== null){$queued[2](false);}
+        }
+        $session?->finalize();
+        if($player->getCurrentWindow() === $menu->getInventory()){$player->removeCurrentWindow();}
+        $menu->setInventory(null);
+    }
+    public function closeFor(Player $player) : void{$this->replace($player);}
+    private function replace(Player $player) : void{
+        $this->closeEditor($player);
+        $this->closeCatalogue($player);
+        $this->closeEnder($player);
+        $player->removeCurrentWindow();
+        $session = $this->sessions[FactionManager::uuid($player)] ?? null;
+        if($session !== null){$this->close($player, $session["inventory"], false);}
+    }
+
+    private function prepare(Player $player, Inventory $inventory) : void{
+        $uuid = FactionManager::uuid($player);
+        $this->sessions[$uuid]["opened"] = false;
+        $receipt = $this->sendBlock($player, true);
+        if($receipt === null){$this->close($player, $inventory, false); return;}
+        // RakLib confirms transport delivery, not rendering. Leave five game
+        // ticks after delivery for the client's block/actor update to settle.
+        $receipt->onCompletion(function() use ($player, $inventory) : void{
+            $this->core->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use ($player, $inventory) : void{
+                $uuid = FactionManager::uuid($player); $session = $this->sessions[$uuid] ?? null;
+                if($session === null || $session["inventory"] !== $inventory){return;}
+                $holder = $inventory->getHolder();
+                if(!$this->core->isReady() || !$player->isConnected() || !$player->isAlive() ||
+                    $player->getWorld() !== $holder->getWorld() || $player->getPosition()->distanceSquared($holder) > 64 ||
+                    $player->getCurrentWindow() !== null || ($session["admin"] && $session["editable"] && !$this->core->getServer()->isOp($player->getName()))){
+                    $this->close($player, $inventory, false); return;
+                }
+                if(!$player->setCurrentWindow($inventory)){$this->close($player, $inventory, false); return;}
+                $this->sessions[$uuid]["opened"] = true;
+            }), 5);
+        }, function() use ($player, $inventory) : void{$this->close($player, $inventory, false);});
+        $this->core->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use ($player, $inventory) : void{
+            $session = $this->sessions[FactionManager::uuid($player)] ?? null;
+            if($session !== null && $session["inventory"] === $inventory && !$session["opened"]){
+                $this->close($player, $inventory, false);
+                if($player->isConnected()){$player->sendMessage("§cNo se pudo abrir el inventario. Intentalo de nuevo.");}
+            }
+        }), 200);
+    }
+
+    private function sendBlock(Player $player, bool $receipt = false) : ?Promise{
+        $session = $this->sessions[FactionManager::uuid($player)] ?? null;
+        if($session === null){return null;}
+        $p = $session["inventory"]->getHolder();
+        if($player->getWorld() !== $p->getWorld()){return null;}
+        $network = $player->getNetworkSession();
+        $id = $network->getTypeConverter()->getBlockTranslator()->internalIdToNetworkId(($session["craft"] ? VanillaBlocks::CRAFTING_TABLE() : VanillaBlocks::CHEST())->getStateId());
+        $block = UpdateBlockPacket::create(BlockPosition::fromVector3($p), $id,
+            UpdateBlockPacket::FLAG_NETWORK, UpdateBlockPacket::DATA_LAYER_NORMAL);
+        if($session["craft"]){
+            if($receipt){return $network->sendDataPacketWithReceipt($block);}
+            $network->sendDataPacket($block); return null;
+        }
+        $network->sendDataPacket($block);
+        $nbt = CompoundTag::create()->setString("id", "Chest")->setInt("x", $p->getFloorX())->setInt("y", $p->getFloorY())
+            ->setInt("z", $p->getFloorZ())->setString("CustomName", $session["title"]);
+        $actor = BlockActorDataPacket::create(BlockPosition::fromVector3($p), new CacheableNbt($nbt));
+        if($receipt){return $network->sendDataPacketWithReceipt($actor);}
+        $network->sendDataPacket($actor); return null;
+    }
+
+    private function close(Player $player, Inventory $inventory, bool $save) : void{
+        $uuid = FactionManager::uuid($player); $session = $this->sessions[$uuid] ?? null;
+        if($session === null || $session["inventory"] !== $inventory){return;}
+        unset($this->sessions[$uuid]);
+        $p = $inventory->getHolder(); $world = $p->getWorld();
+        if($player->isConnected() && $player->getWorld() === $world && $world->isChunkLoaded($p->getFloorX() >> 4, $p->getFloorZ() >> 4)){
+            foreach($world->createBlockUpdatePackets([$p]) as $packet){$player->getNetworkSession()->sendDataPacket($packet);}
+        }
+        if($save && $session["opened"] && $this->core->isReady() && $session["save"] !== null){($session["save"])($player, $inventory->getContents());}
+    }
+
+    /** @priority HIGHEST */
+    public function onTransaction(InventoryTransactionEvent $event) : void{
+        $player = $event->getTransaction()->getSource(); $session = $this->sessions[FactionManager::uuid($player)] ?? null;
+        if($session === null){return;}
+        if($session["editable"]){
+            if($session["admin"] && !$this->core->getServer()->isOp($player->getName())){$event->cancel(); $player->removeCurrentWindow();}
+            return;
+        }
+        foreach($event->getTransaction()->getActions() as $action){
+            if($action instanceof SlotChangeAction && $action->getInventory() === $session["inventory"]){
+                $event->cancel();
+                if($session["select"] !== null && $this->core->isReady()){($session["select"])($player, $action->getSlot());}
+                return;
+            }
+        }
+    }
+
+    public function onClose(InventoryCloseEvent $event) : void{
+        if($this->owns($event->getInventory())){$this->close($event->getPlayer(), $event->getInventory(), true);}
+    }
+    public function onQuit(PlayerQuitEvent $event) : void{
+        $this->closeEditor($event->getPlayer());
+        $this->closeCatalogue($event->getPlayer());
+        $this->closeEnder($event->getPlayer());
+        $session = $this->sessions[FactionManager::uuid($event->getPlayer())] ?? null;
+        if($session !== null){$this->close($event->getPlayer(), $session["inventory"], true);}
+    }
+    /** @priority MONITOR */
+    public function onTeleport(EntityTeleportEvent $event) : void{
+        $player = $event->getEntity();
+        if($event->isCancelled() || !$player instanceof Player || $event->getFrom()->getWorld() === $event->getTo()->getWorld()){return;}
+        if(!isset($this->sessions[FactionManager::uuid($player)]) && !isset($this->enderMenus[FactionManager::uuid($player)]) && !isset($this->catalogues[FactionManager::uuid($player)]) && !isset($this->editors[FactionManager::uuid($player)])){return;}
+        $this->replace($player);
+    }
+    public function onChunk(PlayerPostChunkSendEvent $event) : void{
+        $session = $this->sessions[FactionManager::uuid($event->getPlayer())] ?? null;
+        if($session !== null){
+            $p = $session["inventory"]->getHolder();
+            if(($p->getFloorX() >> 4) === $event->getChunkX() && ($p->getFloorZ() >> 4) === $event->getChunkZ()){$this->sendBlock($event->getPlayer());}
+        }
+    }
+    public function shutdown() : void{
+        $this->closeCatalogues();
+        foreach($this->core->getServer()->getOnlinePlayers() as $player){
+            $this->closeEditor($player);
+            $this->closeEnder($player);
+            $session = $this->sessions[FactionManager::uuid($player)] ?? null;
+            if($session !== null){$player->removeCurrentWindow(); $this->close($player, $session["inventory"], false);}
+        }
+    }
+}

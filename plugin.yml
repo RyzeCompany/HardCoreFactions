@@ -1,0 +1,312 @@
+name: HardCoreFactions
+main: RyzeMCBE\HardCoreFactions\HardCoreFactions
+version: 0.1.0-beta.45
+api: [5.41.0]
+author: RyzeMCBE
+description: Nucleo HCF para PocketMine-MP de RyzeMCBE (desarrollo)
+website: https://github.com/RyzeMCBE/HardCoreFactions
+commands:
+  staff:
+    description: Activa o desactiva staff mode
+    permission: hardcorefactions.staff
+  staffbuild:
+    description: Construccion durante staff mode
+    permission: hardcorefactions.staff.build
+  freeze:
+    description: Congela o descongela un jugador
+    permission: hardcorefactions.staff.freeze
+  sc:
+    description: Canal privado del staff
+    permission: hardcorefactions.staff.chat
+    aliases: [staffchat]
+  settings:
+    description: Preferencias personales
+    permission: hardcorefactions.preferences
+  scoreboard:
+    description: Color del scoreboard
+    permission: hardcorefactions.preferences
+  shop:
+    description: Tienda en cofre
+    permission: hardcorefactions.shop
+  sell:
+    description: Venta en cofre
+    permission: hardcorefactions.shop
+  prefix:
+    description: Compra y selecciona prefijos decorativos para el chat
+    permission: hardcorefactions.prefix.use
+  ceshop:
+    description: Tienda de libros de custom enchants
+    permission: hardcorefactions.ceshop
+  leaderboard:
+    description: Clasificacion de kills, KDR y balance
+    permission: hardcorefactions.leaderboard.use
+  tops:
+    description: Administra los NPC de clasificaciones
+    permission: hardcorefactions.tops.admin
+    aliases: [top]
+  airdrops:
+    description: Administracion de AirDrops
+    permission: airdrops.command
+    aliases: [airdrop]
+  holo:
+    description: Mueve el holograma de bienvenida
+    permission: hardcorefactions.items.admin
+  abilities:
+    description: Catalogo y administracion de abilities
+    permission: hardcorefactions.abilities.use
+  hcf:
+    description: Administracion del nucleo HCF
+    permission: hardcorefactions.reload
+  spawn:
+    description: spawn HCF
+    permission: hardcorefactions.utility.use
+  tpa:
+    description: tpa HCF
+    permission: hardcorefactions.utility.use
+  players:
+    description: players HCF
+    permission: hardcorefactions.utility.use
+  endplayers:
+    description: endplayers HCF
+    permission: hardcorefactions.utility.use
+  netherplayers:
+    description: netherplayers HCF
+    permission: hardcorefactions.utility.use
+  near:
+    description: near HCF
+    permission: hardcorefactions.utility.use
+  tl:
+    description: tl HCF
+    permission: hardcorefactions.utility.use
+  feed:
+    description: feed HCF
+    permission: hardcorefactions.utility.use
+  autofeed:
+    description: autofeed HCF
+    permission: hardcorefactions.utility.use
+  fix:
+    description: fix HCF
+    permission: hardcorefactions.utility.use
+  rename:
+    description: rename HCF
+    permission: hardcorefactions.utility.use
+  craft:
+    description: craft HCF
+    permission: hardcorefactions.utility.use
+  enderchest:
+    description: enderchest HCF
+    permission: hardcorefactions.utility.use
+    aliases: [ec]
+  brewer:
+    description: brewer HCF
+    permission: hardcorefactions.utility.use
+  geffects:
+    description: geffects HCF
+    permission: hardcorefactions.utility.use
+  clearentitys:
+    description: clearentitys HCF
+    permission: hardcorefactions.utility.use
+  rb:
+    description: rb HCF
+    permission: hardcorefactions.utility.use
+  reclaim:
+    description: Reclama recompensas de rango
+    permission: hardcorefactions.reclaim.use
+  sotw:
+    description: Administra el evento SOTW
+    permission: hardcorefactions.events.admin
+  eotw:
+    description: Administra el evento EOTW
+    permission: hardcorefactions.events.admin
+  keyall:
+    description: Administra el evento KEYALL
+    permission: hardcorefactions.events.admin
+  koth:
+    description: Administra y consulta eventos KOTH
+    permission: hardcorefactions.koth.use
+  conquest:
+    description: Administra y consulta Conquest de cuatro zonas
+    permission: hardcorefactions.conquest.use
+  kit:
+    description: Administra kits con el inventario actual
+    permission: hardcorefactions.kit.admin
+  gkit:
+    description: Abre el selector de kits
+    permission: hardcorefactions.kit.use
+  crate:
+    description: Administra crates y recompensas
+    permission: hardcorefactions.crate.admin
+  key:
+    description: Entrega llaves de crates
+    permission: hardcorefactions.crate.admin
+  logout:
+    description: Salir de forma segura tras esperar sin moverse
+    usage: "/logout"
+    permission: hardcorefactions.logout.use
+  pvp:
+    description: Desactiva tu PvP Timer
+    usage: "/pvp enable"
+    permission: hardcorefactions.pvp.use
+  opclaim:
+    description: Selecciona y registra una zona administrativa
+    usage: "/opclaim [nombre]"
+    permission: faction.command.use
+  god:
+    description: Activa el modo god de administracion
+    usage: "/god"
+    permission: hardcorefactions.god
+  money:
+    description: Consulta tu saldo; OP y consola pueden dar o retirar dinero
+    usage: "/money [give|take <jugador> <cantidad>]"
+    permission: hardcorefactions.economy.use
+  pay:
+    description: Paga a un jugador conectado
+    usage: "/pay <jugador> <cantidad>"
+    permission: hardcorefactions.economy.use
+  f:
+    description: Gestiona las facciones HCF
+    usage: "/f <create|invite|invites|accept|join|deny|info|leave|kick|promote|demote|disband|list|claim|unclaim|map|deposit|withdraw>"
+    aliases: [faction, fac]
+    permission: hardcorefactions.faction.use
+  rank:
+    description: Consulta el rango global
+    usage: "/rank [jugador]"
+    permission: hardcorefactions.rank.view
+  listranks:
+    description: Lista los rangos globales
+    permission: hardcorefactions.rank.view
+  setrank:
+    description: Cambia el rango de un jugador
+    usage: "/setrank <jugador> <rango>"
+    permission: hardcorefactions.rank.admin
+  addrank:
+    description: Crea un rango global
+    usage: "/addrank <rango> [prefijo]"
+    permission: hardcorefactions.rank.admin
+  delrank:
+    description: Elimina un rango global
+    usage: "/delrank <rango>"
+    permission: hardcorefactions.rank.admin
+  setgperm:
+    description: Establece un permiso de grupo
+    usage: "/setgperm <rango> <permiso> <true|false>"
+    permission: hardcorefactions.rank.admin
+  unsetgperm:
+    description: Elimina un permiso asignado a un grupo
+    usage: "/unsetgperm <rango> <permiso>"
+    permission: hardcorefactions.rank.admin
+  setuperm:
+    description: Establece un permiso individual
+    usage: "/setuperm <jugador> <permiso> <true|false>"
+    permission: hardcorefactions.rank.admin
+  unsetuperm:
+    description: Elimina un permiso individual
+    usage: "/unsetuperm <jugador> <permiso>"
+    permission: hardcorefactions.rank.admin
+permissions:
+  hardcorefactions.prefix.use:
+    default: true
+  hardcorefactions.prefix.npc.admin:
+    default: op
+  hardcorefactions.ceshop:
+    default: true
+  hardcorefactions.ceshop.admin:
+    default: op
+  hardcorefactions.staff:
+    default: op
+  hardcorefactions.staff.build:
+    default: op
+  hardcorefactions.staff.freeze:
+    default: op
+  hardcorefactions.staff.freeze.bypass:
+    default: op
+  hardcorefactions.staff.chat:
+    default: op
+  hardcorefactions.staff.see:
+    default: op
+  hardcorefactions.shop.admin:
+    default: op
+  hardcorefactions.preferences:
+    default: true
+  hardcorefactions.shop:
+    default: true
+  hardcorefactions.leaderboard.use:
+    default: true
+  hardcorefactions.tops.admin:
+    default: op
+  airdrops.command:
+    default: op
+  hardcorefactions.abilities.use:
+    default: true
+  hardcorefactions.abilities.admin:
+    default: op
+  hardcorefactions.reload:
+    default: op
+  hardcorefactions.items.admin:
+    default: op
+  use.egg.item:
+    default: false
+  hardcorefactions.utility.use:
+    default: true
+  endplayers.command.use:
+    default: op
+  netherplayers.command.use:
+    default: op
+  near.command.use:
+    default: op
+  feed.command.use:
+    default: op
+  autofeed.command.use:
+    default: op
+  rename.command.use:
+    default: op
+  craft.command.use:
+    default: op
+  rb.command.use:
+    default: op
+  fixall.command.use:
+    default: op
+  fixhand.command.use:
+    default: op
+  fixallother.command.use:
+    default: op
+  hardcorefactions.reclaim.use:
+    default: true
+  hardcorefactions.koth.use:
+    default: true
+  hardcorefactions.conquest.use:
+    default: true
+  koth.start:
+    default: op
+  hardcorefactions.events.admin:
+    default: op
+  hardcorefactions.kit.admin:
+    default: op
+  hardcorefactions.kit.use:
+    default: true
+  hardcorefactions.crate.admin:
+    default: op
+  hardcorefactions.logout.use:
+    default: true
+  hardcorefactions.pvp.use:
+    default: true
+    description: Desactivar la proteccion PvP propia
+  faction.command.use:
+    default: op
+    description: Administrar zonas y datos de facciones
+  hardcorefactions.god:
+    default: op
+    description: Modo god; requiere OP
+  hardcorefactions.economy.use:
+    default: true
+    description: Consulta de saldo y pagos
+  hardcorefactions.faction.use:
+    default: true
+    description: Acceso al sistema de facciones
+  hardcorefactions.rank.view:
+    default: true
+    description: Consultar rangos
+  hardcorefactions.rank.admin:
+    default: op
+    description: Administrar rangos y permisos
+

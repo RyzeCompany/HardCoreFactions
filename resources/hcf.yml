@@ -1,0 +1,20 @@
+# Parametros experimentales de esta beta.
+# Las reglas definitivas se contrastaran con los ZIP HCF.
+dtr-recovery-seconds: 1800
+dtr-loss-on-death: 1.0
+minimum-dtr: -1.0
+dtr-per-member: 1.0
+maximum-faction-dtr: 5.0
+
+
+# Protecciones territoriales.
+end-world: End
+spread-water: true
+
+# Una hora al entrar por primera vez y al reaparecer; pausa en zonas seguras.
+pvp-timer-seconds: 3600
+combat-tag-seconds: 25
+logout-seconds: 30
+
+maximum-faction-members: 8
+nether-world: Nether

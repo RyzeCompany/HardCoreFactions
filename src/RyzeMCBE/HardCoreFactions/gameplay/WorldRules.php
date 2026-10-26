@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RyzeMCBE\HardCoreFactions\gameplay;
+
+use pocketmine\block\BlockTypeIds;
+use pocketmine\block\tile\MonsterSpawner;
+use pocketmine\event\Listener;
+use pocketmine\event\block\BlockBreakEvent;
+use pocketmine\event\block\BlockPlaceEvent;
+use pocketmine\event\player\PlayerInteractEvent;
+use pocketmine\event\player\PlayerMoveEvent;
+use pocketmine\event\entity\EntityTeleportEvent;
+use pocketmine\item\ItemTypeIds;
+use pocketmine\player\Player;
+use pocketmine\scheduler\ClosureTask;
+use pocketmine\utils\Config;
+use pocketmine\world\Position;
+use RyzeMCBE\HardCoreFactions\HardCoreFactions;
+
+final class WorldRules implements Listener{
+    private array $settings;
+    public function applyConfiguration(array $settings) : void{$this->settings=$settings;}
+    public function __construct(private HardCoreFactions $core){$this->settings = (new Config($core->getDataFolder() . "gameplay.yml", Config::YAML))->getAll();}
+    public function nearBorder(Position $p,int $radius) : bool{
+        $limit=(int)($this->settings['border-limit']??1200);
+        return $limit>0&&max(abs($p->getFloorX()),abs($p->getFloorZ()))+$radius>$limit;
+    }
+    public function inside(Position $p) : bool{
+        $limit = (int) ($this->settings["border-limit"] ?? 1200);
+        return $limit <= 0 || (abs($p->getFloorX()) <= $limit && abs($p->getFloorZ()) <= $limit);
+    }
+    /** @priority HIGHEST */
+    public function onMove(PlayerMoveEvent $event) : void{if(!$this->inside($event->getTo()) && ($this->inside($event->getFrom()) || max(abs($event->getTo()->x),abs($event->getTo()->z)) >= max(abs($event->getFrom()->x),abs($event->getFrom()->z)))){$event->cancel(); $event->getPlayer()->sendTip("§cWorld border");}}
+    /** @priority HIGHEST */
+    public function onTeleport(EntityTeleportEvent $event) : void{if($event->getEntity() instanceof Player && !$this->inside($event->getTo())){$event->cancel();}}
+    /** @priority MONITOR */
+    public function onBreak(BlockBreakEvent $event) : void{
+        if(!$this->core->isReady() || $event->isCancelled() || !($this->settings["auto-pickup-block-drops"] ?? true)){return;}
+        $left = [];
+        foreach($event->getDrops() as $item){array_push($left, ...$event->getPlayer()->getInventory()->addItem($item));}
+        $event->setDrops($left);
+    }
+    /** @priority HIGHEST */
+    public function onInteract(PlayerInteractEvent $event) : void{
+        if(!$this->core->isReady()){return;}
+        if(($this->settings["block-tnt-and-flint-steel"] ?? true) && ($event->getItem()->getTypeId() === ItemTypeIds::FLINT_AND_STEEL || $event->getItem()->getBlock()->getTypeId() === BlockTypeIds::TNT)){$event->cancel();}
+    }
+    /** @priority MONITOR */
+    public function onPlace(BlockPlaceEvent $event) : void{
+        if(!$this->core->isReady() || $event->isCancelled()){return;}
+        $world = $event->getPlayer()->getWorld(); $type = strtolower(trim($event->getItem()->getCustomName()));
+        if($type === ""){return;}
+        $type = str_starts_with($type, "minecraft:") ? $type : "minecraft:" . $type;
+        foreach($event->getTransaction()->getBlocks() as [$x,$y,$z,$block]){
+            if($block->getTypeId() !== BlockTypeIds::MONSTER_SPAWNER){continue;}
+            $this->core->getScheduler()->scheduleTask(new ClosureTask(function() use ($world,$x,$y,$z,$type) : void{
+                $tile=$world->getTileAt($x,$y,$z); if(!$tile instanceof MonsterSpawner){return;}
+                $nbt=$tile->saveNBT(); $delay=max(20,min(32767,(int)($this->settings["spawner-delay-ticks"]??400)));
+                $nbt->setString("EntityIdentifier",$type)->setShort("Delay",$delay)->setShort("MinSpawnDelay",$delay)->setShort("MaxSpawnDelay",$delay)->setShort("SpawnCount",1);
+                $tile->readSaveData($nbt); $tile->setEntityTypeId($type);
+            }));
+        }
+    }
+}

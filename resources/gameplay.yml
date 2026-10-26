@@ -1,0 +1,19 @@
+home-seconds: 25
+stuck-seconds: 35
+ender-pearl-seconds: 15
+golden-apple-seconds: 30
+enchanted-apple-seconds: 3600
+# Las crates deben existir antes de iniciar KeyAll.
+keyall-rewards:
+  Silver: 15
+  Hades: 8
+  Hermes: 5
+  Zeus: 4
+  Swox: 2
+  Summer: 2
+
+# Reglas del mundo; 0 desactiva el borde.
+border-limit: 1200
+auto-pickup-block-drops: true
+block-tnt-and-flint-steel: true
+spawner-delay-ticks: 400

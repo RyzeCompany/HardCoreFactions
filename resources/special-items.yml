@@ -1,0 +1,225 @@
+# Lore por item: lista de lineas, admite colores &, lineas vacias y lore: [].
+# Campos: {name}, {uses} (cargas restantes), {cooldown}, {global_cooldown} (segundos).
+# uses: 0 indica consumible por unidad; no significa usos ilimitados.
+# /hcf reload carga los cambios. Los items nuevos usan este lore; los existentes
+# lo actualizan al usarse. Los almacenados conservan su texto hasta actualizarse.
+global-cooldown-seconds: 15
+# Catalogo de muestra, de 54 espacios. Los botones no conceden objetos.
+menu:
+  title: '&6&lAbilities'
+  border:
+    item: black_stained_glass_pane
+    name: ' '
+  info:
+    item: book
+    name: '&6&lPartner Items'
+    lore: ['&7Descubre las habilidades del servidor.', '&7Los objetos de este menu son de muestra.']
+  close:
+    item: barrier
+    name: '&cCerrar'
+npc:
+  # Las selecciones de /abilities npc setemote y setparticle se guardan en SQLite.
+  # Los intervalos se comparten con los NPC de tops; las selecciones son independientes.
+  # Intervalos en ticks: 20 ticks = 1 segundo a 20 TPS. Los cambios usan /hcf reload.
+  effects:
+    emote:
+      interval-ticks: 160 # 8 segundos; entero entre 20 y 72000.
+    particle:
+      interval-ticks: 4 # 0.2 segundos; entero entre 2 y 1200.
+      # RGB: tres enteros entre 0 y 255. /hcf reload aplica los cambios.
+      colors:
+        dust: [170, 0, 255]
+        spell: [85, 170, 255]
+        instant_spell: [255, 85, 170]
+      # Solo efectos visuales: no rompen bloques ni consumen objetos.
+      block-break: gold_block
+      item-break: diamond
+  hologram:
+    height: 2.3
+    line-spacing: 0.22
+    lines:
+      - '&6&lABILITIES'
+      - ''
+      - '&7Conoce nuestros partner items'
+      - '&eToca para abrir el catalogo'
+items:
+  stormbreaker:
+    item: stone_axe
+    name: '&r&6StormBreaker'
+    uses: 5
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+      - '&eUses Left: &6{uses}'
+  antitrapper:
+    item: white_bed
+    name: '&r&6AntiTrapper'
+    uses: 5
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+      - '&eUses Left: &6{uses}'
+  ninjashear:
+    item: shears
+    name: '&r&6NinjaShear'
+    uses: 5
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+      - '&eUses Left: &6{uses}'
+  eggports:
+    item: egg
+    name: '&r&6EggPorts'
+    uses: 0
+    cooldown: 15
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  strength:
+    item: blaze_powder
+    name: '&r&6Strength 2'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  secondchance:
+    item: ghast_tear
+    name: '&r&6SecondChance'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  ragemode:
+    item: fire_charge
+    name: '&r&6RageMode'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  pocketbard:
+    item: ink_sac
+    name: '&r&6PocketBard'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  melonite:
+    item: glistering_melon
+    name: '&r&6Melonite'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  resistance:
+    item: iron_ingot
+    name: '&r&6Resistance 3'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  cocaina:
+    item: sugar
+    name: '&r&6Cocaina'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  potioncounter:
+    item: sponge
+    name: '&r&6PotionCounter'
+    uses: 5
+    cooldown: 90
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+      - '&eUses Left: &6{uses}'
+  firework:
+    item: feather
+    name: '&r&6Firework'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  prepearl:
+    item: ender_pearl
+    name: '&r&6PrePearl'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  timewarp:
+    item: feather
+    name: '&r&6TimeWarp'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  crowbar:
+    item: golden_hoe
+    name: '&r&6CrowBar'
+    uses: 0
+    cooldown: 0
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  invisible:
+    item: ink_sac
+    name: '&r&6Invisibility II'
+    uses: 0
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  portablebard:
+    item: zombie_spawn_egg
+    name: '&r&6Portable Bard'
+    uses: 0
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  guardian:
+    item: clock
+    name: '&r&6Angel Guardian'
+    uses: 0
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  scrambler:
+    item: stick
+    name: '&r&6HotBar Scrambler'
+    uses: 0
+    cooldown: 30
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  hunger:
+    item: rotten_flesh
+    name: '&r&6Hunger Stealer'
+    uses: 0
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'
+  debuff:
+    item: pufferfish
+    name: '&r&6Debuff'
+    uses: 0
+    cooldown: 120
+    lore:
+      - '&a&lRARE ITEM&r'
+      - '&7{name}'

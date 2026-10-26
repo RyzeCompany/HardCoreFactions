@@ -1,0 +1,135 @@
+# Prefijos decorativos: solo aparecen en el chat, junto al rango.
+# Cada id debe permanecer estable para conservar las compras guardadas por UUID.
+# price: entero positivo para venderlo; null para acceso exclusivo por permiso.
+# El permiso desbloquea sin pagar. Si se retira, una compra previa sigue siendo valida.
+# permission es opcional: por defecto se usa hardcorefactions.prefix.<id>.
+# text acepta colores con & o § y debe ocupar una sola linea.
+# Catalogo predeterminado: puedes configurar sus prefijos, precios y permisos.
+prefixes:
+  nigga:
+    enabled: true
+    text: '&7[&5NIGGA&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.nigga
+  vip:
+    enabled: true
+    text: '&7[&1VIP&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.vip
+  zeus:
+    enabled: true
+    text: '&7[&eZEUS&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.zeus
+  hacker:
+    enabled: true
+    text: '&7[&cHACKER&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.hacker
+  lunar:
+    enabled: true
+    text: '&7[&9LUNAR&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.lunar
+  vesper:
+    enabled: true
+    text: '&7[&4VESPER&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.vesper
+  killer:
+    enabled: true
+    text: '&7[&eKILLER&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.killer
+  only:
+    enabled: true
+    text: '&7[&6ONLY&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.only
+  pepitohcf:
+    enabled: true
+    text: '&7[&2PepitoHCF&7]'
+    icon: paper
+    price: 1000
+    permission: hardcorefactions.prefix.pepitohcf
+
+# Ejemplo de estructura (comentado; no crea productos):
+# prefixes:
+#   dragon:
+#     enabled: true
+#     text: '&c[Dragon]'
+#     icon: paper
+#     price: 5000
+#     permission: hardcorefactions.prefix.dragon
+#   exclusivo:
+#     text: '&d[Exclusivo]'
+#     price: null
+#     permission: hardcorefactions.prefix.exclusivo
+
+# Presentacion del catalogo y las confirmaciones. Acepta colores con & o §.
+# Variables: {prefix}, {price}, {status}, {store}. Cada lista reemplaza su lore completo.
+# Los titulos y nombres de los botones se mantienen en messages.yml.
+menu:
+  store: 'store.kirosmc.cc'
+  states:
+    locked: '&cLOCK'
+    unlocked: '&aUNLOCK'
+  lore:
+    locked:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - '&7Precio: &6${price}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&e» Clic para comprar'
+    permission-only:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - '&7Exclusivo por permiso.'
+      - ''
+      - '&7Tienda: &d{store}'
+    unlocked:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&e» Clic para equipar'
+    equipped:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&aActualmente equipado'
+  confirmation:
+    buy:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - '&7Precio: &6${price}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&e¿Quieres comprar este prefijo?'
+    equip:
+      - '&7Vista previa: &r{prefix}'
+      - ''
+      - '&7Estado: {status}'
+      - ''
+      - '&7Tienda: &d{store}'
+      - ''
+      - '&e¿Quieres equipar este prefijo?'

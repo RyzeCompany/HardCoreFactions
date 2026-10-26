@@ -1,0 +1,64 @@
+# Armaduras, energia y efectos de las clases. Amplificadores NBT: 0 = nivel I.
+# Ninja procede de AuraPvP. Las clases se activan por armadura, sin comandos.
+archer-mark-seconds: 10
+archer-mark-extra-damage: 2.0
+rogue-backstab-damage: 8.0
+rogue-cooldown-seconds: 6
+classes:
+  bard:
+    armor: [golden_helmet, golden_chestplate, golden_leggings, golden_boots]
+    max-energy: 120
+    passive: {speed: 1, regeneration: 1}
+    abilities:
+      sugar: {cost: 20, effect: speed, ticks: 200, amplifier: 2, targets: allies, radius-squared: 250}
+      iron_ingot: {cost: 30, effect: resistance, ticks: 200, amplifier: 2, targets: allies, radius-squared: 250}
+      blaze_powder: {cost: 40, effect: strength, ticks: 150, amplifier: 1, targets: allies, radius-squared: 250}
+      ghast_tear: {cost: 35, effect: regeneration, ticks: 150, amplifier: 2, targets: allies, radius-squared: 250}
+      feather: {cost: 30, effect: jump_boost, ticks: 200, amplifier: 5, targets: allies, radius-squared: 250}
+      dye: {cost: 30, effect: invisibility, ticks: 300, amplifier: 0, targets: allies, radius-squared: 250}
+      magma_cream: {cost: 25, effect: fire_resistance, ticks: 2500, amplifier: 1, targets: allies, radius-squared: 250}
+      spider_eye: {cost: 40, effect: wither, ticks: 140, amplifier: 1, targets: enemies, radius-squared: 250}
+    held:
+      sugar: {effect: speed, amplifier: 1}
+      iron_ingot: {effect: resistance, amplifier: 0}
+      blaze_powder: {effect: strength, amplifier: 0}
+      ghast_tear: {effect: regeneration, amplifier: 0}
+      feather: {effect: jump_boost, amplifier: 1}
+      dye: {effect: invisibility, amplifier: 0}
+      magma_cream: {effect: fire_resistance, amplifier: 1}
+  archer:
+    armor: [leather_helmet, leather_chestplate, leather_leggings, leather_boots]
+    max-energy: 60
+    passive: {regeneration: 1, speed: 2}
+    abilities:
+      sugar: {cost: 20, effect: speed, ticks: 200, amplifier: 3, targets: self}
+      feather: {cost: 30, effect: jump_boost, ticks: 200, amplifier: 3, targets: self}
+  rogue:
+    armor: [chainmail_helmet, chainmail_chestplate, chainmail_leggings, chainmail_boots]
+    passive: {resistance: 0, speed: 2, jump_boost: 0}
+  mage:
+    armor: [golden_helmet, chainmail_chestplate, chainmail_leggings, golden_boots]
+    max-energy: 120
+    passive: {resistance: 0, regeneration: 0, speed: 1}
+    abilities:
+      spider_eye: {cost: 40, effect: wither, ticks: 300, amplifier: 2, targets: enemies, radius-squared: 50}
+      coal: {cost: 30, effect: weakness, ticks: 700, amplifier: 2, targets: enemies, radius-squared: 50}
+      rotten_flesh: {cost: 40, effect: hunger, ticks: 200, amplifier: 2, targets: enemies, radius-squared: 50}
+      dye: {cost: 35, effect: poison, ticks: 300, amplifier: 2, targets: enemies, radius-squared: 50}
+      wheat_seeds: {cost: 30, effect: nausea, ticks: 500, amplifier: 2, targets: enemies, radius-squared: 50}
+      gold_nugget: {cost: 35, effect: slowness, ticks: 300, amplifier: 1, targets: enemies, radius-squared: 50}
+  miner:
+    armor: [iron_helmet, iron_chestplate, iron_leggings, iron_boots]
+    passive: {night_vision: 1, haste: 2, fire_resistance: 1}
+    # Se suman a passive, usando siempre el amplificador mayor (0 = nivel I).
+    progression:
+      50: {haste: 2}
+      100: {speed: 0}
+      125: {haste: 3}
+      250: {fire_resistance: 0}
+      400: {speed: 1}
+      600: {regeneration: 0}
+      1000: {resistance: 1}
+  ninja:
+    armor: [golden_helmet, leather_chestplate, leather_leggings, golden_boots]
+    passive: {resistance: 1, speed: 1}

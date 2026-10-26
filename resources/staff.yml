@@ -1,0 +1,3 @@
+# Se recupera primero cualquier sesion anterior antes de permitir jugar.
+auto-staff-on-join: false
+vanish-on-enable: true

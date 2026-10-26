@@ -1,0 +1,59 @@
+# Tokens de GreekRanks: {{prefix}}, {{suffix}}, {{rank}}, {{player}}, {{faction}},
+# {{separator}}, {{dtr}}, {{kills}}, {{msg}}. No dependen de otro plugin.
+# {{custom_prefix}}: prefijo decorativo seleccionado, disponible solo en chat.
+chat-format: '{{faction}}{{separator}}{{prefix}}{{custom_prefix}}{{player}}{{suffix}}&r&7: &f{{msg}}'
+nametag-format: "{{factionLine}}{{prefix}}{{player}}{{suffix}}"
+scoreboard:
+  title: '&l&6HCF&r &7[8-Man]'
+  # Claim mantiene visible el territorio actual, incluso sin contadores.
+  Claim: '&eClaim&r&7: {claim}'
+  Rally: '&eRally&7: &f{world} {x}, {y}, {z}'
+  base-lines: []
+  header: ['&7&7 ']
+  footer: ['&7&o ', '&7 greekmc.net', '&7 ']
+  CombatTag: '&c&lCombatTag&r&7: &c{time} '
+  EnderPearl: '&e&lEnderPearl&r&7: &c{time} '
+  Apple: '&6&lApple&r&7: &c{time}'
+  Gapple: '&6&lGapple&r&7: &c{time}'
+  SpecialItem: '&6&lSpecialItem&r&7: &c{time}'
+  AntiTrapperTarget: '&c&lAntiTrapper&r&7: &c{time}'
+  StormBreaker: '&6&lStormBreaker&r&7: &c{time}'
+  NinjaShear: '&6&lNinjaShear&r&7: &c{time}'
+  PotionCounter: '&6&lPotionCounter&r&7: &c{time}'
+  EggPort: '&6&lEggPort&r&7: &c{time}'
+  Logout: '&9&lLogout&r&7: &c{time} '
+  Home: '&b&lHome&r&7: &c{time} '
+  Stuck: '&4&lStuck&r&7: &c{time} '
+  SOTW: '&a&lSOTW ends in&r&7: &c{time} '
+  EOTW: '&e&lEOTW ends in&r&7: &c{time} '
+  KeyAll: '&c&lKeyAll&r&7: &c{time} '
+  KOTH: '&l&9{kothName}&r&7: &c{time} '
+  Conquest: '&6&lConquest&r &7[{target} pts]'
+  ConquestOwn: '&eTu faccion&7: &f{points}'
+  ConquestLeader: '&6{faction}&7: &f{points}'
+  ConquestZone: '{zone}&7: &f{faction} &7[{time}]'
+  Invincibility: '&a&lPvP Timer&r&7: &c{time} '
+  BardEnergy: '&b&lBardEnergy&r&7: &c{bardEnergy}.0'
+  ArcherEnergy: '&d&lArcherEnergy&r&7: &c{archerEnergy}.0'
+  RogueDelay: '&d&lRogueSword&r&7: &c{time}'
+  MageEnergy: '&9&lMageEnergy&r&7: &c{mageEnergy}.0'
+  factionFocus:
+    - '&l&6Faction&r&f: &f{factionName} '
+    - '&l&6Home&r&f: &f{factionHome} '
+    - '&l&6DTR&r&f: &f{factionDTR} '
+    - '&l&6Online&r&f: &f{onlinePlayers} '
+
+# Una linea flotante independiente por fila, centrada como las crates.
+# /holo tphere situa la fila inferior a la altura de tus ojos.
+# Tokens: {{player}}, {{online}}, {{max-members}}, {{sotw}}, {{eotw}}.
+# SOTW/EOTW muestran tiempo real restante o Inactivo; no son fechas programadas.
+welcome-hologram-line-spacing: 0.22
+welcome-hologram:
+  - '&b&lMAP INFO'
+  - '&7Bienvenido &f{{player}} &7a &6&lHCF'
+  - ''
+  - '&b&lSOTW&r&f: {{sotw}}'
+  - '&b&lEOTW&r&f: &e{{eotw}}'
+  - ''
+  - '&fMiembros por facción: &a{{max-members}}'
+  - '&fConectados: &a{{online}}'

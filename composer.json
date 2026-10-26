@@ -1,0 +1,48 @@
+{
+  "name": "ryzemcbe/hardcorefactions",
+  "description": "Nucleo HCF para el fork PocketMine-MP de RyzeMCBE (API 5)",
+  "type": "project",
+  "private": true,
+  "require": {
+    "php": "^8.1",
+    "ext-sqlite3": "*",
+    "ext-mbstring": "*"
+  },
+  "require-dev": {
+    "pocketmine/pocketmine-mp": "dev-update/bedrock-1.26.52 as 5.44.4",
+    "cortexpe/commando": "dev-master#62db2be0ef4b5d509ee2832de876fdb4da401b6e",
+    "muqsit/simple-packet-handler": "dev-master#4e7b399c61f2def3c088ecde96e15d1f9858914f"
+  },
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/RyzeMCBE/PocketMine-MP.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/CortexPE/Commando.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/Muqsit/SimplePacketHandler.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/RyzeMCBE/BedrockProtocol.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/RyzeMCBE/BedrockData.git"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "RyzeMCBE\\HardCoreFactions\\": "src/RyzeMCBE/HardCoreFactions/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "sort-packages": true
+  }
+}

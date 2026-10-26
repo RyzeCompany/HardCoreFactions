@@ -1,0 +1,7 @@
+# Plantilla de presentacion. Crates, recompensas y posiciones se guardan en SQLite.
+rewards-per-key: 3
+key-lore: '&7Given by {spawned}'
+hologram-lines:
+  - '{format}'
+  - '&7Left click for reward'
+  - '&7Right click to open'
