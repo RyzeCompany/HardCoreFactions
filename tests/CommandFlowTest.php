@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-$nativeRoot=getenv("POCKETMINE_API_ROOT") ?: __DIR__."/../.build-deps/pocketmine";
+$nativeRoot=getenv("POCKETMINE_API_ROOT") ?: __DIR__."/../vendor/ryzemcbe/ryzemp";
 if(!is_file($nativeRoot."/src/command/Command.php")){
-    echo "SKIP: set POCKETMINE_API_ROOT to the RyzeMCBE PocketMine fork.\n";exit(0);
+    echo "SKIP: set POCKETMINE_API_ROOT to the Composer-installed RyzeMP API.\n";exit(0);
 }
 require_once __DIR__."/support/FlowBootstrap.php";
 require_once __DIR__."/support/ClassDoubles.php";
@@ -13,8 +13,12 @@ require_once __DIR__."/support/AirDropDoubles.php";
 require_once $nativeRoot."/src/command/CommandMap.php";
 require_once __DIR__."/support/NativeCommandDoubles.php";
 spl_autoload_register(static function(string $class) use($nativeRoot) : void{
-    if($class === "pocketmine\\command\\Command"){
-        require_once $nativeRoot."/src/command/Command.php";
+    foreach(["pocketmine\\command\\" => "/src/command/", "CortexPE\\Commando\\" => "/lib/commando/src/CortexPE/Commando/"] as $prefix => $path){
+        if(str_starts_with($class, $prefix)){
+            $file = $nativeRoot . $path . str_replace("\\", "/", substr($class, strlen($prefix))) . ".php";
+            if(is_file($file)){require_once $file;}
+            return;
+        }
     }
 },true,true);
 
@@ -28,16 +32,18 @@ $db=tempnam(sys_get_temp_dir(),"hcf-commands-");$folder=sys_get_temp_dir()."/hcf
 [$core,$sql,$store,$server,$world]=flowCore($db,$folder);$a=new Player("Alice",$world);$b=new Player("Bob",$world);$server->players=["Alice"=>$a,"Bob"=>$b];$server->ops=["Alice"=>true];$a->permission=$b->permission=true;$b->permissionOverrides["faction.command.use"]=false;
 foreach($server->players as $p){$core->getFactionManager()->observe($p);$core->getCombatManager()->connect($p);}$sql->drain();
 $foreignPlugin=new \pocketmine\plugin\PluginBase($folder);
-$makeRoute=static fn($owner,string $name)=>new class($owner,$name) extends \RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand{
+$makeRoute=static fn($owner,string $name)=>new class($owner,$name) extends \CortexPE\Commando\BaseCommand{
     protected function prepare() : void{$this->setPermission("hardcorefactions.faction.use");}
     public function onRun(\pocketmine\command\CommandSender $sender,string $aliasUsed,array $args) : void{}
 };
 $foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsolete");$server->getCommandMap()->register("foreignplugin",$foreign);$server->getCommandMap()->register("hardcorefactions",$obsolete);
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
-commandCheck(str_starts_with((new ReflectionClass(\RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand::class))->getFileName(),"phar://"),"Commando real se carga desde el PHAR de HCF, no desde el servidor");
-$hook = new ReflectionMethod(\RyzeMCBE\HardCoreFactions\libs\commando\PacketHooker::class, 'generateOverloads');
-$hookParameters = $hook->invoke(null, $a, $map->getCommand('abilities'));
-commandCheck(count($hookParameters) === count($map->getCommand('abilities')->getNetworkOverloads($a)), "hook real de Commando conserva las variantes del catalogo HCF");
+commandCheck(realpath((new ReflectionClass(\CortexPE\Commando\BaseCommand::class))->getFileName()) === realpath($nativeRoot . "/lib/commando/src/CortexPE/Commando/BaseCommand.php"), "el parser real procede de RyzeMP instalado con Composer");
+$nativeOverloads = \pocketmine\command\CommandMetadata::forProtocol($map->getCommand('abilities'), $a, 2225);
+commandCheck(count($nativeOverloads) === count($map->getCommand('abilities')->getNetworkOverloads($a)), "la API nativa conserva las variantes del catalogo HCF");
+$currentType = $map->getCommand('sc')->getNetworkOverloads($a)[0]->getParameters()[0]->paramType;
+$legacyType = \pocketmine\command\CommandMetadata::forProtocol($map->getCommand('sc'), $a, 649)[0]->getParameters()[0]->paramType;
+commandCheck($legacyType === 58 && $currentType === 70 && $map->getCommand('sc')->getNetworkOverloads($a)[0]->getParameters()[0]->paramType === 70, "RyzeMP adapta tipos por protocolo sin mutar la definicion HCF");
 
 commandCheck($map->getCommand("foreign")===$foreign && $map->getCommand("obsolete")===null,"registro reemplaza solo rutas del propio nucleo y conserva otros plugins");
 $b->messages=[];$map->dispatch($b,'leaderboard balance');
@@ -176,8 +182,12 @@ $map=$server->getCommandMap();$registry=(new ReflectionProperty($core,"commandRe
 $sample=static fn(array $arg) : string=>match($arg["type"]){"enum"=>$arg["values"][0],"duration"=>"1m","integer","amount","amount_all","balance","key_amount","key_value"=>"1","number"=>"1.5","player"=>"Bob","faction","faction_player"=>"Alpha","key_target"=>"Silver",default=>"Sample"};
 foreach($definitions as $name=>$definition){$command=$map->getCommand($name);$args=array_map($sample,$definition["args"]);commandCheck($command->parseArguments($args,$a)["errors"]===[],"gramatica principal /".$name);foreach($definition["subs"] as $sub=>$data){$args=array_map($sample,$data["args"]);commandCheck($command->getSubCommands()[$sub]->parseArguments($args,$a)["errors"]===[],"gramatica /".$name." ".$sub);}}
 $sql->drain();(new ReflectionProperty($core,"ready"))->setValue($core,false);$map->dispatch($a,"f create Blocked");commandCheck(str_contains(end($a->messages),"disponibles"),"comandos nativos mantienen el bloqueo de datos no disponibles");(new ReflectionProperty($core,"ready"))->setValue($core,true);
+$core->enabled=false;
+$beforeDisabled=$core->getFactionManager()->state()->balance("bob");$map->dispatch($a,"money give Bob 10");
+commandCheck($map->getCommand("money")->getNetworkOverloads($a)===[] && $core->getFactionManager()->state()->balance("bob")===$beforeDisabled,"un plugin deshabilitado no anuncia ni ejecuta comandos");
+$core->enabled=true;
 $registry->shutdown();commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null&&$map->getCommand("foreign")===$foreign,"shutdown retira comandos y aliases de la API nativa");
 commandCheck($sql->waitCalls===0,"registro, sugerencias y comandos no esperan SQL");
 $server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
-echo "Comandos HCF verificados con el virion Commando empaquetado y la API de PocketMine RyzeMCBE y SQLite real; servidor/protocolo simulados.".PHP_EOL;
+echo "Comandos HCF verificados con la API de comandos de RyzeMP instalada con Composer y SQLite real; servidor/protocolo simulados.".PHP_EOL;
 

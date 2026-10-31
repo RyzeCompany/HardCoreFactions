@@ -25,7 +25,8 @@ function networkAckAll(PlayerNetwork $network) : void{
     $property = new ReflectionProperty($network, 'current');
     for($i = 0; ($entry = $property->getValue($network)) !== null; ++$i){
         if($i >= 20){throw new RuntimeException('La red no termino de procesar sus confirmaciones.');}
-        $entry->sent_at = microtime(true) * 1000 - 10;
+        // InvMenu measures elapsed time for the whole operation, not each ACK.
+        usleep(2000);
         $network->notify($entry->timestamp);
     }
 }

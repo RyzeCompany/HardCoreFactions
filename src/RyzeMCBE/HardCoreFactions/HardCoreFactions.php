@@ -85,8 +85,9 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\command\CommandRegistry $commandRegistry;
 
     protected function onLoad() : void{
-        if(!class_exists(\RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand::class)){
-            throw new \RuntimeException("HardCoreFactions requiere el virion Commando incluido en su PHAR.");
+        if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1 ||
+            !class_exists(\CortexPE\Commando\BaseCommand::class)){
+            throw new \RuntimeException("HardCoreFactions requiere la API nativa de comandos de RyzeMP (CommandMetadata API >= 1).");
         }
         \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::registerTile();
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
@@ -96,9 +97,6 @@ final class HardCoreFactions extends PluginBase{
     protected function onEnable() : void{
         $this->stopping = false;
         $this->messages = new Messages($this);
-        if(!\RyzeMCBE\HardCoreFactions\libs\commando\PacketHooker::isRegistered()){
-            \RyzeMCBE\HardCoreFactions\libs\commando\PacketHooker::register($this);
-        }
         $this->commandRegistry = new \RyzeMCBE\HardCoreFactions\command\CommandRegistry($this);
         if(!\RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler::isRegistered()){
             \RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler::register($this);

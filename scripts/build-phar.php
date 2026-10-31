@@ -12,10 +12,12 @@ $dependency = $root . "/.build-deps/libasynql";
 if(!is_file($dependency . "/libasynql/src/poggit/libasynql/libasynql.php")){
     throw new RuntimeException("Falta libasynql. Consulta README.md para preparar la dependencia fijada.");
 }
-$invmenu = $root . "/.build-deps/invmenu";
+$invmenu = $root . "/vendor/ryzecompany/invmenu";
 if(!is_file($invmenu . "/src/muqsit/invmenu/InvMenu.php")){
-    throw new RuntimeException("Falta InvMenu 4.7.4. Prepara la revision fijada en CI.");
+    throw new RuntimeException("Falta ryzecompany/invmenu. Ejecuta composer install.");
 }
+
+require_once $root . "/vendor/autoload.php";
 
 if(!is_dir(dirname($out)) && !mkdir(dirname($out), 0775, true) && !is_dir(dirname($out))){
     throw new RuntimeException("No se pudo crear el directorio de salida");
@@ -90,58 +92,19 @@ foreach($iterator as $file){
     $phar->addFromString("src/RyzeMCBE/HardCoreFactions/libs/invmenu/" . $relative, $code);
 }
 $phar->addFile($invmenu . "/LICENSE", "licenses/InvMenu-LICENSE");
-$phar->addFromString("licenses/InvMenu-NOTICE", "InvMenu 4.7.4, Muqsit, GPL-3.0.\n" .
-    "Source: https://github.com/Muqsit/InvMenu\nRevision: 1035fd9eca0b1ebdd38fc166deb7955406d299e5\n" .
-    "Namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\invmenu; original PocketMine block API retained.\n");
+$phar->addFromString("licenses/InvMenu-NOTICE", "InvMenu " . \Composer\InstalledVersions::getPrettyVersion("ryzecompany/invmenu") . ", Muqsit and RyzeCompany, GPL-3.0-only.\n" .
+    "Source: https://github.com/RyzeCompany/InvMenu\nRevision: " . \Composer\InstalledVersions::getReference("ryzecompany/invmenu") . "\n" .
+    "Installed with Composer; namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\invmenu during packaging.\n");
 
-// Pin and shade the real virions so HCF does not depend on server-provided Commando.
-$namespaces = [
-    'CortexPE\\Commando' => 'RyzeMCBE\\HardCoreFactions\\libs\\commando',
-    'muqsit\\simplepackethandler' => 'RyzeMCBE\\HardCoreFactions\\libs\\simplepackethandler'
-];
-foreach([
-    ['commando', 'CortexPE/Commando', 'CortexPE\\Commando', '62db2be0ef4b5d509ee2832de876fdb4da401b6e', 'https://github.com/CortexPE/Commando', 'Commando 3.3.0, LGPL-3.0-only'],
-    ['simplepackethandler', 'muqsit/simplepackethandler', 'muqsit\\simplepackethandler', '4e7b399c61f2def3c088ecde96e15d1f9858914f', 'https://github.com/Muqsit/SimplePacketHandler', 'SimplePacketHandler 0.1.6, GPL-3.0']
-] as [$folder, $path, $namespace, $revision, $url, $license]){
-    $dependency = $root . '/.build-deps/' . $folder;
-    $source = $dependency . '/src/' . $path;
-    if(!is_dir($source)){throw new RuntimeException('Falta el virion fijado: ' . $folder);}
-    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS)) as $file){
-        if(!$file->isFile() || $file->getExtension() !== 'php'){continue;}
-        $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($source) + 1));
-        $raw = file_get_contents($file->getPathname());
-        if($folder === 'commando' && $relative === 'BaseCommand.php'){
-            // Upstream inverts the non-empty permission-message condition. Keep HCF's denial text.
-            $raw = str_replace('elseif(empty($msg))', 'elseif(!empty($msg))', $raw, $count);
-            if($count !== 1){throw new RuntimeException('Commando: permission-message adapter no longer matches');}
-        }
-        if($folder === 'commando' && $relative === 'PacketHooker.php'){
-            // Retain correlated NPC variants and visible aliases, using HCF's own schema.
-            $needle = 'private static function generateOverloads(CommandSender $cs, BaseCommand $command): array {';
-            $raw = str_replace($needle, $needle . "\n\t\tif(\$command instanceof \\RyzeMCBE\\HardCoreFactions\\command\\HcfCommand){return \$command->getNetworkOverloads(\$cs);}", $raw, $count);
-            if($count !== 1){throw new RuntimeException('Commando: metadata adapter no longer matches');}
-        }
-        $code = '';
-        foreach(token_get_all($raw) as $token){
-            $code .= is_array($token) ? (in_array($token[0], [T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true) ?
-                str_replace(array_keys($namespaces), array_values($namespaces), $token[1]) : $token[1]) : $token;
-        }
-        $phar->addFromString('src/' . str_replace('\\', '/', $namespaces[$namespace]) . '/' . $relative, $code);
-    }
-    $phar->addFile($dependency . '/LICENSE', 'licenses/' . $folder . '-LICENSE');
-    $phar->addFromString('licenses/' . $folder . '-NOTICE', $license . "\nSource: " . $url . "\nRevision: " . $revision .
-        "\nPHP namespaces relocated during packaging." . ($folder === 'commando' ?
-        "\nHCF adapters: non-empty permission messages; metadata delegated to HcfCommand for existing aliases and NPC variants." : '') . "\n");
-}
-
+// Commando and native command metadata are provided by RyzeMP at runtime.
 $phar->stopBuffering();
 
 $check = new Phar($out);
 if(!isset($check["plugin.yml"]) || !isset($check["src/RyzeMCBE/HardCoreFactions/HardCoreFactions.php"]) ||
     !isset($check["src/RyzeMCBE/HardCoreFactions/libs/libasynql/libasynql.php"]) ||
     !isset($check["src/RyzeMCBE/HardCoreFactions/libs/invmenu/InvMenu.php"]) ||
-    !isset($check["src/RyzeMCBE/HardCoreFactions/libs/commando/PacketHooker.php"]) ||
-    !isset($check["src/RyzeMCBE/HardCoreFactions/libs/simplepackethandler/SimplePacketHandler.php"]) ||
+    isset($check["src/RyzeMCBE/HardCoreFactions/libs/commando/PacketHooker.php"]) ||
+    isset($check["src/RyzeMCBE/HardCoreFactions/libs/simplepackethandler/SimplePacketHandler.php"]) ||
     !isset($check["resources/sql/sqlite.sql"])){
     throw new RuntimeException("Estructura PHAR invalida");
 }

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace pocketmine\scheduler{
+    class TaskHandler{public function cancel() : void{}}
+}
 namespace pocketmine\promise{
     class Promise{
         private ?bool $state = null;
@@ -83,7 +86,7 @@ namespace {
     class MenuNetwork{
         public array $sent = [], $receipts = [];
         public function __construct(private object $nativeDouble){}
-        public function getTypeConverter() : object{return $this->nativeDouble->getTypeConverter();}
+        public function getTypeConverter() : \pocketmine\network\mcpe\convert\TypeConverter{return \pocketmine\network\mcpe\convert\TypeConverter::getInstance();}
         public function sendDataPacket(object $packet, bool $immediate = false) : bool{$this->sent[] = $packet; return true;}
         public function sendDataPacketWithReceipt(object $packet, bool $immediate = false) : \pocketmine\promise\Promise{
             $this->sent[] = $packet; $promise = new \pocketmine\promise\Promise(); $this->receipts[] = $promise; return $promise;
@@ -118,6 +121,11 @@ namespace {
 namespace RyzeMCBE\HardCoreFactions\libs\invmenu{
     class InvMenuHandler{
         public static function isRegistered() : bool{return true;}
+        public static function getRegistrant() : object{return new class{
+            public function getScheduler() : object{return new class{
+                public function scheduleDelayedTask(object $task, int $ticks) : \pocketmine\scheduler\TaskHandler{return new \pocketmine\scheduler\TaskHandler();}
+            };}
+        };}
         public static function getTypeRegistry() : object{return new class{
             public function get(string $id) : type\InvMenuType{return new class($id) implements type\InvMenuType{
                 public function __construct(private string $type){}
@@ -167,9 +175,11 @@ namespace RyzeMCBE\HardCoreFactions\libs\invmenu\session{
         private array $callbacks = [];
         private bool $finished = false;
         public function __construct(public object $session, public InvMenuInfo $info){
+        }
+        public function start() : void{
             // The regression test attaches InvMenu's actual PlayerNetwork. Double
             // chests wait for animation/ACKs before exposing their inventory.
-            $session->network?->waitUntil(1, 1, function(bool $success) : bool{$this->finish($success); return false;});
+            $this->session->network?->waitUntil(1, 1, function(bool $success) : bool{$this->finish($success); return false;});
         }
         public function addCallback(\Closure $callback) : void{$this->callbacks[] = $callback;}
         public function finish(bool $success = true) : void{

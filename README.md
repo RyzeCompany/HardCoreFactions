@@ -1,6 +1,6 @@
 # HardCoreFactions — 0.1.0-beta.45
 
-**Base actual: el fork PocketMine-MP de RyzeMCBE para 1.26.52.** Los 59 comandos usan Commando y SimplePacketHandler incluidos y aislados en el PHAR. Se conservan los comandos, permisos, datos y prefijos decorativos. [Migracion, dependencias y pruebas de beta.43](docs/POCKETMINE_COMMANDO.md).
+**Base actual: RyzeMP, instalado desde Composer (`ryzemcbe/ryzemp`).** Los 59 comandos usan la API nativa de comandos del servidor. InvMenu procede de `ryzecompany/invmenu` y se incluye aislado en el PHAR. [Dependencias, migracion y compilacion](docs/POCKETMINE_COMMANDO.md).
 
 Los apartados beta.41 y anteriores documentan el historial de desarrollo previo a esta migracion.
 
@@ -54,7 +54,7 @@ En `special-items.yml`, `npc.effects.emote.interval-ticks` es 160 por defecto (8
 
 Validación local de beta.31: 152 archivos PHP sin errores de sintaxis; 56 scripts y 1.421 comprobaciones, sin fallos ni SKIP. Incluye los 18 emotes mediante `Human::emote()`, broadcaster y paquetes reales de RyzeMP, los seis diseños, COMMIT/rollback, reinicio de SQLite, visibilidad, traslado entre mundos, limpieza y comandos/autocompletado nativos. CI exige además `HCF_NPC_EFFECTS_OK emotes=18 particles=6` al construir y mover el NPC sobre un servidor real. El aspecto y los recursos de animación de cada cliente Bedrock se revisan con `SERVER_TESTS.md`.
 
-Núcleo HCF para **RyzeMCBE/PocketMine-MP API 5**, con Commando incluido como virion. Las firmas, eventos y paquetes actuales se contrastan con el fork de PocketMine indicado en la guia de beta.43. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
+Núcleo HCF para **RyzeMP API 5**, con la API de comandos suministrada por el servidor. Las dependencias de desarrollo y de InvMenu se instalan con Composer y se fijan en `composer.lock`. Incluye facciones, territorio, combate, clases, eventos, recompensas y presentación configurables.
 
 Beta.30 introduce una API común de hologramas (`HologramService::API_VERSION = 1`) para welcome, crates, abilities y futuras entidades. Un servicio administra las líneas por sesión, chunks, movimiento, reenvíos, variables, salida y apagado. Los managers conservan sus datos SQLite y los textos siguen en sus YML actuales. Se mantiene el anclaje inferior de welcome/NPC y el superior de crates, junto con sus alturas y espaciados. `/hcf reload` conserva el servicio y los hologramas registrados por otros consumidores.
 
@@ -126,7 +126,7 @@ Beta.25 cierra los bloqueos de raids, entregas y eventos encontrados en la audit
 
 Las entregas y muertes de logger ya no toman `Player::save()` como confirmación suficiente. Una lectura por la API pública del proveedor de RyzeMP verifica un nonce nuevo y los datos críticos del personaje antes de avanzar SQL. Las nuevas entregas conservan evidencia del inventario en el recibo para detectar un guardado inconsistente después de reiniciar. Solo una transición nativa por propietario queda en vuelo; se bloquea daño y uso de inventario durante la confirmación. Si el proveedor cancela, falla o altera datos críticos, se conserva el outbox/tombstone y HCF permanece protegido. Reparar un proveedor que escribió NBT incorrecto puede requerir restaurar el último personaje válido; reiniciar por sí solo no autoriza un recibo inconsistente. Los recibos anteriores siguen siendo compatibles, pero no permiten reconstruir pérdidas históricas que nunca se registraron.
 
-`php scripts/test.php portable` ejecuta las pruebas de flujo; `php scripts/test.php native` usa `POCKETMINE_API_ROOT` y `POCKETMINE_NATIVE_PHAR` para comprobar el fork real y Commando empaquetado. Un fallo o SKIP falla la ejecucion. GitHub Actions construye PocketMine RyzeMCBE con su composer.lock publico y exige un arranque real con el hook de Commando, SQLite y libasynql; no requiere SUBMODULE_TOKEN.
+`php scripts/test.php portable` ejecuta las pruebas de flujo; `php scripts/test.php native` usa `POCKETMINE_API_ROOT` y `POCKETMINE_NATIVE_PHAR` para comprobar RyzeMP real y su API de comandos. Un fallo o SKIP falla la ejecucion. GitHub Actions instala RyzeMP e InvMenu desde `composer.lock`, construye el servidor y exige un arranque real con HCF, SQLite y libasynql.
 
 Validación de beta.25 (20 de octubre de 2026): 133 archivos PHP sin errores de sintaxis y 45 scripts con 1.035 comprobaciones locales, sin fallos ni SKIP. La CI pasó las 41 pruebas portables (820 comprobaciones), manifiestos y PHAR. En esa revisión el nuevo arranque real quedó bloqueado porque `SUBMODULE_TOKEN` no estaba disponible en HCF. El resultado de CI del último commit y la matriz de `SERVER_TESTS.md` determinan la validación actual antes de declarar una versión estable.
 
@@ -281,7 +281,7 @@ No son fechas programadas de apertura o fin del mapa. Los tamaños, rosters, ali
 
 ## Persistencia y límites
 
-SQLite con **libasynql 4.2.3 incluido y aislado** en el PHAR. `/ec` usa **InvMenu 4.7.4 incluido y aislado**, vinculado al inventario Ender nativo mediante su sincronizador de cambios. No hace falta instalar DEVirion ni un plugin adicional. Facciones, usuarios, rangos, combate, loggers, entregas, kits, crates, eventos, estadísticas y carteles se guardan por entidad en transacciones ordenadas. El trabajador SQL es dedicado; no usa el AsyncPool de RyzeMP. `waitAll()` solo se usa al apagar.
+SQLite con **libasynql 4.2.3 incluido y aislado** en el PHAR. `/ec` usa **InvMenu de RyzeCompany instalado con Composer e incluido y aislado**, vinculado al inventario Ender nativo mediante su sincronizador de cambios. No hace falta instalar DEVirion ni un plugin adicional. Facciones, usuarios, rangos, combate, loggers, entregas, kits, crates, eventos, estadísticas y carteles se guardan por entidad en transacciones ordenadas. El trabajador SQL es dedicado; no usa el AsyncPool de RyzeMP. `waitAll()` solo se usa al apagar.
 
 Las entregas se confirman en SQL antes de tocar inventarios y guardan recibos junto al NBT nativo del personaje. Una lectura de confirmación verifica el guardado nativo antes de acreditar o finalizar la entrega. El guardado/lectura del personaje usan las operaciones síncronas públicas de RyzeMP, únicamente durante transiciones críticas; SQL permanece en el trabajador dedicado, sin `waitAll()` durante el juego. Un fallo de persistencia conserva los listeners protectores, bloquea operaciones y nuevas conexiones HCF, y registra el error; no retira la protección de un servidor vivo.
 
@@ -329,8 +329,9 @@ Para la fase en servidor instala **un solo** `HardCoreFactions.phar` en el fork 
 del nucleo o acceso por permiso y muestra un solo prefijo junto al rango,
 unicamente en el chat. Configuracion y ejemplos: [docs/PREFIXES.md](docs/PREFIXES.md).
 
-## PocketMine RyzeMCBE y Commando (beta.43)
+## RyzeMP, InvMenu y Composer
 
-La base actual es el fork [RyzeMCBE/PocketMine-MP](https://github.com/RyzeMCBE/PocketMine-MP/tree/update/bedrock-1.26.52).
-Los 59 comandos usan el virion Commando incluido en el PHAR, conservando sus
-subcomandos, aliases y permisos. [Integracion y compilacion](docs/POCKETMINE_COMMANDO.md).
+Las dependencias son [`ryzemcbe/ryzemp`](https://github.com/RyzeCompany/RyzeMP) y
+[`ryzecompany/invmenu`](https://github.com/RyzeCompany/InvMenu).
+Los 59 comandos usan la API nativa de RyzeMP, conservando sus subcomandos,
+aliases, permisos y mensajes. [Integracion y compilacion](docs/POCKETMINE_COMMANDO.md).

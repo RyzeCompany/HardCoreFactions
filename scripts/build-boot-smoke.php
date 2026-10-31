@@ -51,15 +51,18 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $count=0;
                 foreach($core->getDescription()->getCommands() as $name=>$metadata){
                     $command=$server->getCommandMap()->getCommand('hardcorefactions:'.$name);
-                    if(!$command instanceof \RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand || $command->getOwningPlugin()!==$core){throw new \RuntimeException('Invalid HCF route '.$name);}
+                    if(!$command instanceof \CortexPE\Commando\BaseCommand || $command->getOwningPlugin()!==$core){throw new \RuntimeException('Invalid HCF route '.$name);}
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
                 if($count!==59){throw new \RuntimeException('Unexpected roots '.$count);}
                 if(!$core->getPrefixManager() instanceof \RyzeMCBE\HardCoreFactions\prefix\PrefixManager || !is_file($core->getDataFolder().'prefixes.yml')){throw new \RuntimeException('Prefix manager did not activate');}
                 $this->getLogger()->info('HCF_PREFIX_OK manager=1 config=1');
-                if(!\RyzeMCBE\HardCoreFactions\libs\commando\PacketHooker::isRegistered()){throw new \RuntimeException('Commando packet hook not registered');}
-                $this->getLogger()->info('HCF_COMMANDO_OK roots='.$count.' shaded=1 hook=1');
+                if(\pocketmine\command\CommandMetadata::API_VERSION < 1 ||
+                    str_contains((new \ReflectionClass(\CortexPE\Commando\BaseCommand::class))->getFileName(), 'HardCoreFactions.phar')){
+                    throw new \RuntimeException('RyzeMP native command API not loaded from server');
+                }
+                $this->getLogger()->info('HCF_COMMANDO_OK roots='.$count.' native=1 shaded=0');
                 $shop=$core->getEnchantmentShopManager();
                 if(!$shop instanceof \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager){throw new \RuntimeException('Enchant shop did not activate');}
                 $book=\RyzeMCBE\HardCoreFactions\item\EnchantmentBook::class;
