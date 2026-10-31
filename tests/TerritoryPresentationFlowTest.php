@@ -39,7 +39,7 @@ $presentation->onJoin(new PlayerJoinEvent($player)); $presentation->tick();
 territoryCheck($core->getCombatManager()->pvpRemaining($player) === 0 && str_contains(lastClaim($player), "Warzone"), "Claim mantiene la sidebar visible sin temporizadores y con presentation.yml antiguo");
 $core->getGameplayManager()->setCooldown($player,"EnderPearl",15); $presentation->tick();
 $allRows = []; foreach($player->getNetworkSession()->sent as $packet){if($packet instanceof SetScorePacket){foreach($packet->entries as $entry){$allRows[] = $entry->customName;}}}
-territoryCheck(str_contains(lastClaim($player),"Warzone") && str_contains(implode("\n",$allRows),"EnderPearl"), "la linea Claim convive con los contadores activos");
+territoryCheck(str_contains(lastClaim($player),"Warzone") && str_contains(implode("\n",$allRows),"Ender Pearl"), "la linea Claim convive con los contadores activos");
 territoryCheck(count($player->messages)===1 && str_contains($player->messages[0], "Now Entering:") && str_contains($player->messages[0], "Warzone"), "ingreso anuncia el territorio actual sin Leaving Unknown");
 $before=count($player->messages); territoryMove($presentation,$player,new Position(500,100,0,$world)); $presentation->tick();
 territoryCheck(count($player->messages)===$before+2 && str_contains($player->messages[$before],"Warzone") && str_contains($player->messages[$before+1],"Wilderness") && str_contains(lastClaim($player),"Wilderness"), "salir de Warzone anuncia salida/entrada y actualiza Claim a Wilderness");

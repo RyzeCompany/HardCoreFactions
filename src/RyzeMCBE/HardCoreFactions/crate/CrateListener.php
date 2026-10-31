@@ -17,7 +17,7 @@ final class CrateListener implements Listener{
         if(!$this->core->isReady()){return;}
         if(\RyzeMCBE\HardCoreFactions\claim\ClaimManager::isTool($event->getItem())){return;}
         if($this->core->getCrateManager()->interact($event->getPlayer(), $event->getBlock()->getPosition(), $event->getItem(),
-            $event->getAction() === PlayerInteractEvent::RIGHT_CLICK_BLOCK)){$event->cancel();}
+            $event->getAction() === PlayerInteractEvent::LEFT_CLICK_BLOCK)){$event->cancel();}
     }
     /** @priority LOW
      * @handleCancelled

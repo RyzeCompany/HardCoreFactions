@@ -1,6 +1,14 @@
-# HardCoreFactions — 0.1.0-beta.45
+# HardCoreFactions — 0.1.0-beta.48
 
-**Base actual: RyzeMP, instalado desde Composer (`ryzemcbe/ryzemp`).** Los 59 comandos usan la API nativa de comandos del servidor. InvMenu procede de `ryzecompany/invmenu` y se incluye aislado en el PHAR. [Dependencias, migracion y compilacion](docs/POCKETMINE_COMMANDO.md).
+Beta.48 incluye [56 efectos animados de crates](docs/CRATE_EFFECTS.md), los 21 emotes
+y las 26 particulas de NPC de HCF Java, con renderizado nativo y limites de emision.
+
+Beta.47 corrige el autocompletado de `/crate edit`, cambia la retirada a
+`/crate remove <namecrate>` y adapta el [diseno de scoreboard de HCF Java](docs/SCOREBOARD.md).
+
+**Base actual: RyzeMP, instalado desde Composer (`ryzemcbe/ryzemp`).** Los 62 comandos usan la API nativa de comandos del servidor. InvMenu procede de `ryzecompany/invmenu` y se incluye aislado en el PHAR. [Dependencias, migracion y compilacion](docs/POCKETMINE_COMMANDO.md).
+
+Beta.46 incorpora como defaults los 17 kits, 4 categorias y 6 crates de HCF, con 84 premios, 15 abilities y Partner Packages. Cada crate tiene una sola ubicacion activa; el catalogo se instala una vez en SQLite y conserva las ediciones posteriores. [Catalogo, comandos y guardado](docs/CRATES_KITS.md).
 
 Los apartados beta.41 y anteriores documentan el historial de desarrollo previo a esta migracion.
 
@@ -333,5 +341,5 @@ unicamente en el chat. Configuracion y ejemplos: [docs/PREFIXES.md](docs/PREFIXE
 
 Las dependencias son [`ryzemcbe/ryzemp`](https://github.com/RyzeCompany/RyzeMP) y
 [`ryzecompany/invmenu`](https://github.com/RyzeCompany/InvMenu).
-Los 59 comandos usan la API nativa de RyzeMP, conservando sus subcomandos,
+Los 62 comandos usan la API nativa de RyzeMP, conservando sus subcomandos,
 aliases, permisos y mensajes. [Integracion y compilacion](docs/POCKETMINE_COMMANDO.md).

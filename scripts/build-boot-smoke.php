@@ -55,7 +55,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
-                if($count!==59){throw new \RuntimeException('Unexpected roots '.$count);}
+                if($count!==62){throw new \RuntimeException('Unexpected roots '.$count);}
                 if(!$core->getPrefixManager() instanceof \RyzeMCBE\HardCoreFactions\prefix\PrefixManager || !is_file($core->getDataFolder().'prefixes.yml')){throw new \RuntimeException('Prefix manager did not activate');}
                 $this->getLogger()->info('HCF_PREFIX_OK manager=1 config=1');
                 if(\pocketmine\command\CommandMetadata::API_VERSION < 1 ||
@@ -63,6 +63,36 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     throw new \RuntimeException('RyzeMP native command API not loaded from server');
                 }
                 $this->getLogger()->info('HCF_COMMANDO_OK roots='.$count.' native=1 shaded=0');
+                $console=new \pocketmine\console\ConsoleCommandSender($server,$server->getLanguage());
+                $crateCommand=$server->getCommandMap()->getCommand('hardcorefactions:crate');
+                $protocol=\pocketmine\network\mcpe\protocol\ProtocolInfo::CURRENT_PROTOCOL;
+                $overloads=\pocketmine\command\CommandMetadata::forProtocol($crateCommand,$console,$protocol);
+                $packet=\pocketmine\network\mcpe\protocol\serializer\AvailableCommandsPacketAssembler::assemble([
+                    new \pocketmine\network\mcpe\protocol\types\command\CommandData('crate','',0,1,null,$overloads,[])
+                ],[],[]);
+                $writer=new \pmmp\encoding\ByteBufferWriter();$packet->encode($writer,$protocol);
+                $decoded=new \pocketmine\network\mcpe\protocol\AvailableCommandsPacket();
+                $decoded->decode(new \pmmp\encoding\ByteBufferReader($writer->getData()),$protocol);
+                $commands=\pocketmine\network\mcpe\protocol\serializer\AvailableCommandsPacketDisassembler::disassemble($decoded)->commandData;
+                $fields=[];$remove=false;
+                foreach($commands[0]->getOverloads() as $overload){
+                    $p=$overload->getParameters();$actions=($p[0]??null)?->enum?->getValues()??[];
+                    if($actions===['edit']){
+                        if($p[1]->enum===null || $p[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum || $p[2]->isOptional || !in_array('King',$p[2]->enum?->getValues()??[],true)){throw new \RuntimeException('Invalid crate edit packet');}
+                        array_push($fields,...$p[1]->enum->getValues());
+                        if(in_array('effect',$p[1]->enum->getValues(),true) && ($p[3]->enum?->getValues()??[])!==\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS){throw new \RuntimeException('Incomplete crate effect autocomplete');}
+                    }elseif($actions===['remove']){$remove=count($p)===2 && $p[1]->paramName==='namecrate' && !$p[1]->isOptional;}
+                }
+                sort($fields);
+                if($fields!==['content','effect','hologram','keyitem','rewards'] || !$remove){throw new \RuntimeException('Incomplete crate command packet');}
+                $this->getLogger()->info('HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate packet=1');
+                $presentation=(new \ReflectionProperty($core,'presentationManager'))->getValue($core);
+                $boardSettings=(new \ReflectionProperty($presentation,'settings'))->getValue($presentation)['scoreboard'];
+                if($presentation->updatePeriod()!==5 || $boardSettings['title']!=='&l&5LegendsMC&r &7[&cEvil&7]' ||
+                    \RyzeMCBE\HardCoreFactions\presentation\ScoreRows::styled('&6| &6Claim: §cEnemy','b','&5','{accent}&l|&r ')!=='§b§l|§r §bClaim: §cEnemy'){
+                    throw new \RuntimeException('HCF Java scoreboard design was not loaded');
+                }
+                $this->getLogger()->info('HCF_SCOREBOARD_OK java-design=1 period=5 migration=1');
                 $shop=$core->getEnchantmentShopManager();
                 if(!$shop instanceof \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager){throw new \RuntimeException('Enchant shop did not activate');}
                 $book=\RyzeMCBE\HardCoreFactions\item\EnchantmentBook::class;
@@ -76,6 +106,18 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 if($holograms!==$earlyService || $holograms->get('smoke:early')!==$earlyHologram){throw new \RuntimeException('Early hologram registration was lost');}
                 $earlyHologram->remove();
                 if($world===null){throw new \RuntimeException('No world for hologram API smoke');}
+                $kits=$core->getKitManager();$crates=$core->getCrateManager();
+                if(count($kits->kits())!==17 || count($kits->categories())!==4 || count($crates->definitions())!==6 || count($core->getRewardAbilityManager()->names())!==15 || count($core->getPartnerPackageManager()->entries())!==15){throw new \RuntimeException('Default catalogue incomplete');}
+                $lightning=new \RyzeMCBE\HardCoreFactions\item\RewardLightning(\pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world));$lightning->spawnToAll();$lightning->close();
+                $bard=new \RyzeMCBE\HardCoreFactions\item\PortableBardEntity(\pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world),'smoke-owner');$bard->setScale(.5);$bard->spawnToAll();$bard->close();
+                $core->installDefaultCatalogue();
+                if(count($kits->kits())!==17 || count($crates->definitions())!==6){throw new \RuntimeException('Repeated default installation changed catalogue');}
+                $this->getLogger()->info('HCF_CATALOGUE_OK kits=17 categories=4 crates=6 abilities=15 packages=15');
+                $oldEffect=$crates->definitions()['king']['effect'];
+                $server->dispatchCommand($console,'crate edit effect King RAINBOW_HELIX');
+                if($crates->definitions()['king']['effect']!=='RAINBOW_HELIX' || count(\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS)!==57){throw new \RuntimeException('Crate effect command did not apply');}
+                $crates->tickEffects();$server->dispatchCommand($console,'crate edit effect King '.$oldEffect);
+                $this->getLogger()->info('HCF_CRATE_EFFECTS_OK original=8 extra=48 native=1');
                 $fixed=$holograms->createAt('smoke:fixed',$world->getSpawnLocation(),['Smoke','']);
                 $fixed->setLines(['Changed'])->setSpacing(0.3);$holograms->tick();$fixed->remove();
                 $entity=new \pocketmine\entity\Villager(\pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world));
@@ -103,7 +145,8 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 if($abilityHologram->getPosition()?->x!==$abilityNpc->getPosition()->x){throw new \RuntimeException('Ability NPC hologram did not follow teleport');}
                 $abilityNpc->close();$holograms->syncVisibility();
                 if(!$abilityHologram->isRemoved()){throw new \RuntimeException('Ability NPC hologram was not removed');}
-                $this->getLogger()->info('HCF_NPC_EFFECTS_OK emotes=18 particles=26');
+                if(count(\RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::emotes())!==22){throw new \RuntimeException('Java NPC emote catalogue incomplete');}
+                $this->getLogger()->info('HCF_NPC_EFFECTS_OK emotes=21 particles=26');
                 $topSkin=new \pocketmine\entity\Skin('hcf-top-smoke',str_repeat("\x80",8192));
                 $topNpc=new \RyzeMCBE\HardCoreFactions\leaderboard\TopNpc(
                     \pocketmine\entity\Location::fromObject($world->getSpawnLocation(),$world),$topSkin,

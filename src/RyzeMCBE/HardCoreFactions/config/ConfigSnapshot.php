@@ -39,9 +39,11 @@ final class ConfigSnapshot{
             foreach($effects as $effect){$method=strtoupper($effect);try{VanillaEffects::$method();}catch(\Throwable){throw new RuntimeException('classes.yml: efecto invalido en '.$id.': '.$effect);}}
         }
         $p=$all['presentation.yml'];
+        $all['presentation.yml']['scoreboard']=\RyzeMCBE\HardCoreFactions\presentation\ScoreboardConfig::prepare($p['scoreboard'],$p['scoreboard']);
         if($p['welcome-hologram-line-spacing']<=0 || $p['welcome-hologram-line-spacing']>5){throw new RuntimeException('presentation.yml: welcome-hologram-line-spacing invalido.');}
         foreach(['base-lines','header','footer','factionFocus'] as $key){foreach($p['scoreboard'][$key] ?? [] as $line){if(!is_string($line)){throw new RuntimeException('presentation.yml: scoreboard.'.$key.' debe contener textos.');}}}
         if($all['crates.yml']['rewards-per-key']<1 || $all['crates.yml']['rewards-per-key']>27){throw new RuntimeException('crates.yml: rewards-per-key fuera de 1..27.');}
+        $all['crates.yml']['effects']=\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::prepareSettings($all['crates.yml']['effects']??[]);
         \RyzeMCBE\HardCoreFactions\item\EnchantmentShopManager::prepare($all['enchants.yml']);
         return $all;
     }

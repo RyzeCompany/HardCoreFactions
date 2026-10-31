@@ -1,6 +1,6 @@
 name: HardCoreFactions
 main: RyzeMCBE\HardCoreFactions\HardCoreFactions
-version: 0.1.0-beta.45
+version: 0.1.0-beta.48
 api: [5.41.0]
 author: RyzeMCBE
 description: Nucleo HCF para PocketMine-MP de RyzeMCBE (desarrollo)
@@ -128,17 +128,31 @@ commands:
     description: Administra y consulta Conquest de cuatro zonas
     permission: hardcorefactions.conquest.use
   kit:
-    description: Administra kits con el inventario actual
-    permission: hardcorefactions.kit.admin
+    description: Abre, previsualiza o reclama kits
+    permission: hardcorefactions.kit.use
   gkit:
     description: Abre el selector de kits
     permission: hardcorefactions.kit.use
+    aliases: [kits]
+  kitadmin:
+    description: Administra kits, categorias, cooldowns y menus
+    permission: hardcorefactions.kit.admin
   crate:
     description: Administra crates y recompensas
     permission: hardcorefactions.crate.admin
+    aliases: [crates]
   key:
     description: Entrega llaves de crates
     permission: hardcorefactions.crate.admin
+    aliases: [cratekey]
+  crateitem:
+    description: Prepara los objetos del editor de crates
+    permission: hardcorefactions.crate.admin
+    aliases: [citem]
+  ppackage:
+    description: Administra Partner Packages y sus premios
+    permission: hardcorefactions.crate.admin
+    aliases: [pp, partnerpackage]
   logout:
     description: Salir de forma segura tras esperar sin moverse
     usage: "/logout"

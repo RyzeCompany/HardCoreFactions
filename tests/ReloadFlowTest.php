@@ -63,6 +63,8 @@ $sql->drain();reloadCheck(!$core->getDeliveryManager()->pending($b) && count($b-
 $config['messages.yml']['command_no_permission']='SHOULD NOT APPLY';file_put_contents($folder.'/messages.yml',yaml_emit($config['messages.yml']));
 $tests=[['classes.yml',"classes: [\n",'classes.yml'],['hcf.yml',array_replace($config['hcf.yml'],['maximum-faction-members'=>0]),'DTR'],['special-items.yml',array_replace_recursive($config['special-items.yml'],['items'=>['stormbreaker'=>['item'=>'invalid_item']]]),'items.stormbreaker.item'],['ranks.yml',['default'=>['prefix'=>'','suffix'=>'','inherits'=>['default'],'permissions'=>[]]],'circular']];
 $tests[]=['airdrops.yml',array_replace($config['airdrops.yml'],['clearance-blocks'=>1]),'airdrops.yml'];
+$tests[]=['crates.yml',array_replace_recursive($config['crates.yml'],['effects'=>['interval-ticks'=>1]]),'effects.interval-ticks'];
+$tests[]=['crates.yml',array_replace_recursive($config['crates.yml'],['effects'=>['max-points-per-tick'=>0]]),'effects.max-points-per-tick'];
 $tests[]=['prefixes.yml',['prefixes'=>['invalid'=>['text'=>'[Invalid]','price'=>0]]],'prefixes.yml'];
 $tests[]=['prefixes.yml',['menu'=>['states'=>['locked'=>"bad\nstate"]]],'menu.states.locked'];
 $tests[]=['prefixes.yml',['menu'=>['confirmation'=>['equip'=>[123]]]],'menu.confirmation.equip'];

@@ -25,7 +25,6 @@ use pocketmine\world\particle\LavaDripParticle;
 use pocketmine\world\particle\LavaParticle;
 use pocketmine\world\particle\Particle;
 use pocketmine\world\particle\PortalParticle;
-use pocketmine\world\particle\RedstoneParticle;
 use pocketmine\world\particle\SmokeParticle;
 use pocketmine\world\particle\SnowballPoofParticle;
 use pocketmine\world\particle\SporeParticle;
@@ -79,7 +78,7 @@ final class NpcParticleDesign{
             'flame' => new FlameParticle(), 'heart' => new HeartParticle(),
             'portal' => new EndermanTeleportParticle(), 'enchant' => new EnchantmentTableParticle(),
             'critical' => new CriticalParticle(), 'villager' => new HappyVillagerParticle(),
-            'smoke' => new SmokeParticle(), 'redstone' => new RedstoneParticle(),
+            'smoke' => new SmokeParticle(), 'redstone' => new DustParticle(self::color([255,0,0])),
             'dust' => new DustParticle(self::color($settings['colors']['dust'] ?? self::COLORS['dust'])),
             'dust_purple', 'dust_blue', 'dust_red' => new DustParticle(self::color(self::PRESETS[$name])),
             'rainbow' => new DustParticle(self::rainbow($tick)),

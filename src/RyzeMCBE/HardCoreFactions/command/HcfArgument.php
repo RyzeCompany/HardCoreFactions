@@ -39,6 +39,17 @@ final class HcfArgument extends RawStringArgument{
         if($this->spec["type"] === "enum"){
             return CommandParameter::enum($this->name, new CommandHardEnum("hcf:" . $this->name . ":" . substr(hash("sha256", implode("\0", $this->spec["values"])), 0, 12), $this->spec["values"]), 0, $this->optional);
         }
+        // Bedrock sometimes treats a soft enum as a free text slot and does not
+        // offer values for the next parameter. Use a hard enum for known crates
+        // in nested edit/remove routes; refreshes still follow registry changes.
+        if($this->spec["type"] === "crate_choice"){
+            $values = $this->registry->suggestions("crate", $sender);
+            if($values !== []){
+                $id = substr(hash("sha256", implode("\0", $values)), 0, 12);
+                return CommandParameter::enum($this->name, new CommandHardEnum("hcf:crate_choice:" . $id, $values), 0, $this->optional);
+            }
+            return CommandParameter::standard($this->name, $this->getNetworkType(), 0, $this->optional);
+        }
         $values = $this->registry->suggestions($this->spec["type"], $sender);
         if($values !== []){
             return CommandParameter::softEnum($this->name, new CommandSoftEnum("hcf:" . $this->spec["type"], $values), 0, $this->optional);

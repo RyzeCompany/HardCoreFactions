@@ -17,7 +17,8 @@ final class CommandCatalog{
         $player = $a("player", "player"); $faction = $a("faction", "faction"); $crate = $a("crate", "crate"); $kit = $a("kit", "kit"); $rank = $a("rank", "rank");
         $root = static fn(array $args = [], array $subs = [], bool $ingame = true, bool $op = false) : array => ["args" => $args, "subs" => $subs, "player" => $ingame, "op" => $op];
         $definitions = [];
-        foreach(['staff','staffbuild','settings','scoreboard'] as $name){$definitions[$name]=$root();}
+        foreach(['staff','staffbuild','settings'] as $name){$definitions[$name]=$root();}
+        $definitions['scoreboard']=$root(subs:['reload'=>$s(permission:'hardcorefactions.reload',player:false)],ingame:false);
         $definitions['prefix'] = $root(subs: [
             'npc' => $s([$a('action', 'enum', false, ['spawn', 'despawn', 'tp', 'teleport', 'setemote', 'setparticle', 'list']), $a('value', 'string', true)], permission: 'hardcorefactions.prefix.npc.admin') + [
                 'variants' => [
@@ -93,13 +94,69 @@ final class CommandCatalog{
         $definitions["unsetgperm"] = $root([$rank, $a("permission", "permission")], ingame: false);
         $definitions["setuperm"] = $root([$player, $a("permission", "permission"), $bool], ingame: false);
         $definitions["unsetuperm"] = $root([$player, $a("permission", "permission")], ingame: false);
-        $definitions["kit"] = $root(subs: [
-            "create" => $s([$a("name"), $a("permission", "permission"), $a("format", "text")]),
-            "delete" => $s([$kit]), "edit" => $s([$kit, $a("field", "enum", false, ["items", "permission", "format"]), $a("value", "text", true)])
-        ], op: true);
-        $definitions["crate"] = $root(subs: ["create" => $s(), "list" => $s(), "place" => $s([$crate]), "delete" => $s([$crate]),
-            "items" => $s([$crate]), "info" => $s([$crate]), "edit" => $s([$crate, $a("field", "enum", false, ["items", "keyId", "keyFormat", "format"]), $a("value", "text", true)])], op: true);
-        $definitions["key"] = $root(subs: ["give" => $s([$a("player_or_crate", "key_target"), $a("crate_or_amount", "key_value"), $a("amount", "key_amount", true)], player: false)], ingame: false);
+        $category = $a('category','category');
+        $kitPublic=$root([$a('kit_or_category','kit_choice',true)],subs:[
+            'preview'=>$s([$kit]),'cooldowns'=>$s()
+        ]);
+        $definitions['gkit']=$kitPublic;
+        $definitions['kit']=$kitPublic;
+        $definitions['kit']['subs'] += [
+            'create'=>$s([$a('name'),$a('permission','permission'),$a('format','text')],permission:'hardcorefactions.kit.admin',op:true),
+            'delete'=>$s([$kit],permission:'hardcorefactions.kit.admin',op:true),
+            'edit'=>$s([$kit,$a('field','enum',false,['items','permission','format']),$a('value','text',true)],permission:'hardcorefactions.kit.admin',op:true)
+        ];
+        $admin=[
+            'create'=>$s([$a('name'),$category,$a('seconds','integer'),$a('permission','permission')]),
+            'list'=>$s([$a('category','category',true)],player:false),
+            'setcooldown'=>$s([$kit,$a('seconds','integer')],player:false),
+            'setcategory'=>$s([$kit,$category],player:false),
+            'setpermission'=>$s([$kit,$a('permission','permission')],player:false),
+            'setdisplay'=>$s([$kit,$a('text','text')],player:false),
+            'setdescription'=>$s([$kit,$a('text','text')],player:false),
+            'resetcooldowns'=>$s([$player],player:false),'layout'=>$s([$category]),
+            'setsize'=>$s([$category,$a('rows','enum',false,['3','6'])],player:false),
+            'settitle'=>$s([$category,$a('title','text')],player:false),'refresh'=>$s(player:false),
+            'category'=>$s([$a('action','enum',false,['create','edit','delete','list','seticon','enable','disable','layout','setsize','settitle']),$a('value','text',true)],player:false)+[
+                'variants'=>[
+                    [$a('action','enum',false,['create']),$a('name'),$a('title','text')],
+                    [$a('action','enum',false,['edit','delete','seticon','enable','disable']),$category],
+                    [$a('action','enum',false,['list','layout'])],
+                    [$a('action','enum',false,['setsize']),$a('rows','enum',false,['3','6'])],
+                    [$a('action','enum',false,['settitle']),$a('title','text')]
+                ]
+            ]
+        ];
+        foreach(['save','edit','delete','seticon','enable','disable','resetglobal'] as $action){$admin[$action]=$s([$kit],player:!in_array($action,['enable','disable','resetglobal'],true));}
+        foreach(['give','giveforce','resetcooldown'] as $action){$admin[$action]=$s([$player,$kit],player:false);}
+        $definitions['kitadmin']=$root(subs:$admin,ingame:false,op:true);
+        $definitions['crate']=$root(subs:[
+            'create'=>$s([$a('name','string',true),$a('color','string',true),$a('rewards','integer',true),$a('menu','enum',true,['HOPPER','CHEST','DOUBLE_CHEST','1','2','3'])]),
+            'list'=>$s(player:false),'effects'=>$s(player:false),'place'=>$s([$crate]),'remove'=>$s([$a('namecrate','crate_choice')],player:false),'delete'=>$s([$crate],player:false),
+            'preview'=>$s([$crate]),'items'=>$s([$crate]),'info'=>$s([$crate],player:false),
+            'probability'=>$s([$a('weight','number')]),'set_chance'=>$s([$a('weight','number')]),'reload'=>$s(player:false),
+            'edit'=>$s([$a('field','crate_field'),$a('namecrate','crate_choice'),$a('value','text',true)],player:false)+[
+                'variants'=>[
+                    [$a('field','enum',false,['content','keyitem']),$a('namecrate','crate_choice')],
+                    [$a('field','enum',false,['rewards']),$a('namecrate','crate_choice'),$a('amount','integer')],
+                    [$a('field','enum',false,['hologram']),$a('namecrate','crate_choice'),$a('lines','text')],
+                    [$a('field','enum',false,['effect']),$a('namecrate','crate_choice'),$a('effect','enum',false,\RyzeMCBE\HardCoreFactions\crate\CrateManager::EFFECTS)]
+                ]
+            ]
+        ],ingame:false,op:true);
+        $definitions['crateitem']=$root(subs:[
+            'setname'=>$s([$a('name','text')]),'setlore'=>$s([$a('lore','text')]),
+            'setcommand'=>$s([$a('mode','enum',false,['PLAYER','CONSOLE']),$a('command','text')]),
+            'clearcommands'=>$s(),'setdecorative'=>$s(),'clearflags'=>$s()
+        ],op:true);
+        $definitions['key']=$root(subs:[
+            'give'=>$s([$a('crate_or_player','key_target'),$a('amount_or_crate','key_value'),$a('player_or_amount','string',true)],player:false)+[
+                'variants'=>[[$crate,$a('amount','key_amount'),$player],[$a('player','online_all'),$crate,$a('amount','key_amount')],[$crate,$a('amount','key_amount')]]
+            ],'giveall'=>$s([$crate,$a('amount','key_amount',true)],player:false)
+        ],ingame:false);
+        $definitions['ppackage']=$root(subs:[
+            'give'=>$s([$player,$a('amount','key_amount',true)],player:false),'giveall'=>$s([$a('amount','key_amount',true)],player:false),
+            'edit'=>$s(),'preview'=>$s(),'probability'=>$s([$a('weight','number')])
+        ],ingame:false,op:true);
         $definitions["reclaim"] = $root(subs: ["create" => $s(op: true), "list" => $s(op: true), "delete" => $s([$a("reclaim", "reclaim")], op: true), "get" => $s([$a("reclaim", "reclaim")], op: true), "info" => $s([$a("reclaim", "reclaim")], op: true)]);
         $definitions["koth"] = $root(subs: ["create" => $s([$a("name", "string", true)], op: true),
             "list" => $s(player: false), "start" => $s([$a("koth", "koth"), $a("time", "duration", true)], permission: "koth.start", player: false),
