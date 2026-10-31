@@ -29,6 +29,7 @@ namespace pocketmine\world\particle{
     class InstantEnchantParticle extends DustParticle{}
     class SnowballPoofParticle extends EffectParticle{}
     class WaterDripParticle extends EffectParticle{}
+    class SplashParticle extends EffectParticle{}
     class LavaDripParticle extends EffectParticle{}
     class LavaParticle extends EffectParticle{}
     class AngryVillagerParticle extends EffectParticle{}

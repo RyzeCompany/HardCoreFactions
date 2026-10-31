@@ -70,13 +70,19 @@ final class SpecialItemManager implements Listener{
         }unset($data);
         $this->eggs = new \WeakMap();
     }
-    public function names() : array{return array_keys($this->settings["items"]);}
+    public function names() : array{return array_values(array_unique([...array_keys($this->settings["items"]),...$this->core->getRewardAbilityManager()->names()]));}
     public function settings() : array{return $this->settings;}
     /** @notHandler */
     public function applyConfiguration(self $candidate) : void{$this->settings = $candidate->settings;}
     public function create(string $id, int $count = 1) : array{
         $id = strtolower($id); $data = $this->settings["items"][$id] ?? null;
-        if($data === null){throw new DomainException("abilities_unknown");}
+        if($data === null){
+            if($this->core->getRewardAbilityManager()->has($id)){
+                if($count<1 || $count>2304){throw new DomainException('abilities_count');}$items=[];$prototype=$this->core->getRewardAbilityManager()->create($id);
+                while($count>0){$take=min($count,$prototype->getMaxStackSize());$items[]=(clone $prototype)->setCount($take);$count-=$take;}return $items;
+            }
+            throw new DomainException("abilities_unknown");
+        }
         if($count < 1 || $count > 2304){throw new DomainException("abilities_count");}
         $item = StringToItemParser::getInstance()->parse($data["item"]);
         if($item === null || $item->isNull()){throw new DomainException("Item especial invalido: " . $id);}

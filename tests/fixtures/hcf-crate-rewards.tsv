@@ -1,0 +1,85 @@
+# Expected rewards decoded from the supplied crates.json; AirDrops use Ryze dispensers.
+king	11	1	minecraft:diamond_helmet	UNBREAKING:2,PROTECTION:1					
+king	12	1	minecraft:diamond_chestplate	UNBREAKING:2,PROTECTION:1					
+king	13	1	minecraft:diamond_leggings	UNBREAKING:2,PROTECTION:1					
+king	14	1	minecraft:diamond_boots	UNBREAKING:2,PROTECTION:1					
+king	15	1	minecraft:diamond_sword	UNBREAKING:2,SHARPNESS:1					
+king	29	16	minecraft:emerald_block						
+king	30	16	minecraft:diamond_block						
+king	32	16	minecraft:lapis_block						
+king	33	16	minecraft:redstone_block						
+king	38	16	minecraft:gold_block						
+king	39	16	minecraft:ender_pearl						
+king	41	16	minecraft:web						
+king	42	16	minecraft:coal_block						
+mythic	11	1	minecraft:diamond_helmet	UNBREAKING:2,PROTECTION:2					
+mythic	12	1	minecraft:diamond_chestplate	UNBREAKING:2,PROTECTION:2					
+mythic	13	1	minecraft:diamond_leggings	UNBREAKING:2,PROTECTION:2					
+mythic	14	1	minecraft:diamond_boots	UNBREAKING:2,PROTECTION:2					
+mythic	15	1	minecraft:diamond_sword	UNBREAKING:2,SHARPNESS:2					
+mythic	29	32	minecraft:diamond_block						
+mythic	30	32	minecraft:gold_block						
+mythic	32	32	minecraft:coal_block						
+mythic	33	32	minecraft:lapis_block						
+mythic	38	32	minecraft:iron_block						
+mythic	39	1	minecraft:bow	POWER:3,INFINITY:1,UNBREAKING:2					
+mythic	41	16	minecraft:golden_apple						
+mythic	42	32	minecraft:redstone_block						
+legends	11	1	minecraft:diamond_helmet	UNBREAKING:2,PROTECTION:2					
+legends	12	1	minecraft:diamond_chestplate	UNBREAKING:2,PROTECTION:2	fire_resistance				
+legends	13	1	minecraft:diamond_leggings	UNBREAKING:2,PROTECTION:2					
+legends	14	1	minecraft:diamond_boots	UNBREAKING:2,PROTECTION:2	speed				
+legends	15	1	minecraft:diamond_sword	UNBREAKING:2,SHARPNESS:2					
+legends	29	1	minecraft:bow	POWER:3,INFINITY:1,UNBREAKING:2					
+legends	30	1	minecraft:splash_potion						POISON
+legends	32	1	minecraft:blaze_powder			strength			
+legends	33	1	minecraft:feather			rocket			
+legends	38	16	minecraft:golden_apple						
+legends	39	1	minecraft:splash_potion						WEAKNESS
+legends	41	1	minecraft:iron_ingot			tank_mode			
+legends	42	1	minecraft:flint			zap			
+zeus	11	1	minecraft:diamond_helmet	UNBREAKING:2,PROTECTION:2	night_vision				
+zeus	12	1	minecraft:diamond_chestplate	UNBREAKING:2,PROTECTION:2	fire_resistance				
+zeus	14	1	minecraft:diamond_leggings	UNBREAKING:2,PROTECTION:2					
+zeus	15	1	minecraft:diamond_boots	UNBREAKING:2,PROTECTION:2	speed				
+zeus	29	1	minecraft:diamond_sword	UNBREAKING:2,SHARPNESS:2					
+zeus	30	3	minecraft:ender_chest					package	
+zeus	32	1	minecraft:bone			anti_trapper			
+zeus	33	1	minecraft:ender_pearl			aggressive_pearl			
+zeus	38	1	minecraft:bow	POWER:3,INFINITY:1,UNBREAKING:2					
+zeus	39	1	minecraft:enchanted_golden_apple						
+zeus	41	1	minecraft:blaze_rod			life_steal			
+zeus	42	1	minecraft:emerald			weird_luck			
+infernal	11	1	minecraft:diamond_helmet	UNBREAKING:2,PROTECTION:2	night_vision,invisibility				
+infernal	12	1	minecraft:diamond_chestplate	UNBREAKING:2,PROTECTION:2	fire_resistance				
+infernal	13	1	minecraft:diamond_leggings	UNBREAKING:2,PROTECTION:2					
+infernal	14	1	minecraft:diamond_boots	UNBREAKING:2,PROTECTION:2	speed				
+infernal	15	1	minecraft:diamond_sword	UNBREAKING:2,SHARPNESS:2,FIRE_ASPECT:1					
+infernal	29	1	minecraft:bow	POWER:4,INFINITY:1,UNBREAKING:2,FLAME:1					
+infernal	30	3	minecraft:dispenser					airdrop	
+infernal	32	1	minecraft:egg			ball_of_rage			
+infernal	33	1	minecraft:golden_axe			pumpkin			
+infernal	38	5	minecraft:ender_chest					package	
+infernal	39	2	minecraft:tripwire_hook				zeus		
+infernal	41	1	minecraft:cookie			close_call			
+infernal	42	1	minecraft:gold_nugget			focus_mode			
+koth	10	1	minecraft:chainmail_helmet	UNBREAKING:3,PROTECTION:3					
+koth	11	1	minecraft:chainmail_chestplate	UNBREAKING:3,PROTECTION:3					
+koth	12	1	minecraft:chainmail_leggings	UNBREAKING:3,PROTECTION:3					
+koth	13	1	minecraft:chainmail_boots	UNBREAKING:3,PROTECTION:3,FEATHER_FALLING:3					
+koth	15	1	minecraft:diamond_sword	UNBREAKING:3,SHARPNESS:3					
+koth	19	1	minecraft:golden_helmet	UNBREAKING:3,PROTECTION:3					
+koth	20	1	minecraft:golden_chestplate	UNBREAKING:3,PROTECTION:3					
+koth	21	1	minecraft:golden_leggings	UNBREAKING:3,PROTECTION:3					
+koth	22	1	minecraft:golden_boots	UNBREAKING:3,PROTECTION:3,FEATHER_FALLING:3					
+koth	24	1	minecraft:diamond_axe	UNBREAKING:3,SHARPNESS:3,FIRE_ASPECT:1					
+koth	28	1	minecraft:leather_helmet	UNBREAKING:3,PROTECTION:3					
+koth	29	1	minecraft:leather_chestplate	UNBREAKING:3,PROTECTION:3					
+koth	30	1	minecraft:leather_leggings	UNBREAKING:3,PROTECTION:3					
+koth	31	1	minecraft:leather_boots	UNBREAKING:3,PROTECTION:3,FEATHER_FALLING:3					
+koth	33	4	minecraft:dispenser					airdrop	
+koth	37	1	minecraft:diamond_helmet	UNBREAKING:3,PROTECTION:3	night_vision				
+koth	38	1	minecraft:diamond_chestplate	UNBREAKING:3,PROTECTION:3	fire_resistance				
+koth	39	1	minecraft:diamond_leggings	UNBREAKING:3,PROTECTION:3					
+koth	40	1	minecraft:diamond_boots	UNBREAKING:3,PROTECTION:3,FEATHER_FALLING:3	speed				
+koth	42	3	minecraft:tripwire_hook				infernal		

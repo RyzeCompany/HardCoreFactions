@@ -32,7 +32,11 @@ final class KothManager{
     }
     public function display() : ?array{
         $active = $this->state->active();
-        return $active === null || !isset($this->arenas[$active["arena"]]) ? null : ["name" => $this->arenas[$active["arena"]]["name"], "time" => $this->state->remaining(time())];
+        if($active===null || !isset($this->arenas[$active['arena']])){return null;}
+        $uuid=$active['capturer'];$state=$this->core->getFactionManager()->state();$team=$uuid===null?null:$state->getFactionId($uuid);
+        return ['name'=>$this->arenas[$active['arena']]['name'],'time'=>$this->state->remaining(time()),
+            'status'=>$uuid===null?'Esperando':'Capturando','capturer'=>$uuid===null?null:($state->snapshot()['users'][$uuid]['name']??$uuid),
+            'faction'=>$team===null?'':$state->info($team,time())['name']];
     }
     public static function duration(string $input) : int{
         if(preg_match('/^([1-9][0-9]{0,6})([smhd])$/D', strtolower($input), $m) !== 1){throw new DomainException("The time format you enter is invalid!");}

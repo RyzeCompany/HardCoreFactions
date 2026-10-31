@@ -1,81 +1,110 @@
 <?php
-
 declare(strict_types=1);
-
 namespace RyzeMCBE\HardCoreFactions\kit;
 
 use DomainException;
 use pocketmine\command\CommandSender;
 use pocketmine\player\Player;
+use RyzeMCBE\HardCoreFactions\catalogue\DefaultCatalogue;
 use RyzeMCBE\HardCoreFactions\faction\FactionManager;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 use RyzeMCBE\HardCoreFactions\item\ItemCodec;
 use RyzeMCBE\HardCoreFactions\storage\StateStore;
-use RyzeMCBE\HardCoreFactions\ui\FormDialog;
 
 final class KitManager{
     private array $kits;
     private array $cooldowns;
-    public function __construct(private HardCoreFactions $core, private StateStore $storage){
-        $this->kits = $storage->collection("kits"); $this->cooldowns = $storage->collection("kit-cooldowns");
+    private array $categories;
+    private array $menus;
+    private int $revision=0;
+    public function __construct(private HardCoreFactions $core,private StateStore $storage){
+        $this->kits=$storage->collection('kits');$this->cooldowns=$storage->collection('kit-cooldowns');
+        $this->categories=$storage->collection('kit-categories');$this->menus=$storage->collection('kit-menus');
+        foreach($this->kits as $id=>&$kit){$kit+=['category'=>'general','cooldown'=>14400,'description'=>'','slot'=>-1,'order'=>0,'enabled'=>true,'icon'=>''];}unset($kit);
+        if($this->kits!==[] && !isset($this->categories['general'])){$this->categories['general']=self::categoryRecord('general','&6General');}
     }
-    private function message(Player $player, string $key, string $name) : void{
-        $player->sendMessage($this->core->getMessages()->get($key, ["kitName" => $name]));
+    public static function categoryRecord(string $id,string $name) : array{return ['name'=>$id,'format'=>$name,'description'=>'','permission'=>'','icon'=>'','slot'=>-1,'order'=>0,'enabled'=>true];}
+    public function installDefaults(DefaultCatalogue $catalogue) : void{
+        $markers=$this->storage->collection('catalogue-state');if(isset($markers['kits'])){return;}
+        foreach($catalogue->data['categories'] as $id=>$r){if(isset($this->categories[$id])){continue;}$r['icon']=ItemCodec::encode($catalogue->item($r['icon']));$this->categories[$id]=$r;}
+        foreach($catalogue->data['kits'] as $id=>$r){if(isset($this->kits[$id])){continue;}$r['items']=$catalogue->encode($r['items']);$r['armor']=$catalogue->encode($r['armor']);$r['icon']=ItemCodec::encode($catalogue->item($r['icon']));$this->kits[$id]=$r;}
+        foreach($catalogue->data['menus']??[] as $id=>$menu){$this->menus[$id]??=$menu;}
+        $markers['kits']=['version'=>1];$this->storage->replace('catalogue-state',$markers);$this->save();
+    }
+    public function kits() : array{return self::sorted($this->kits);}
+    public function categories() : array{return self::sorted($this->categories);}
+    public function find(string $id) : ?array{return $this->kits[strtolower($id)]??null;}
+    public function category(string $id) : ?array{return $this->categories[strtolower($id)]??null;}
+    public function revision() : int{return $this->revision;}
+    public static function sorted(array $records) : array{uasort($records,static fn(array $a,array $b):int=>[($a['slot']??-1)<0?999:$a['slot'],$a['order']??0,$a['name']]<=>[($b['slot']??-1)<0?999:$b['slot'],$b['order']??0,$b['name']]);return $records;}
+    public function inCategory(string $id) : array{return array_filter($this->kits(),static fn(array $r):bool=>$r['category']===$id);}
+    public function remaining(Player $p,string $id) : int{return max(0,(int)($this->cooldowns[FactionManager::uuid($p)][$id]??0)-time());}
+    public static function permitted(Player $p,string $permission) : bool{return $permission==='' || strtolower($permission)==='none' || $p->hasPermission($permission);}
+    public function menu(string $id) : array{return $this->menus[$id]??['title'=>$id==='categories'?'&6&lKITS':'&8Kits: '.($this->categories[$id]['format']??$id),'rows'=>6];}
+    public function putMenu(string $id,array $r) : void{
+        if(!in_array($r['rows'],[3,6],true) || trim($r['title'])==='' || mb_strlen($r['title'])>64){throw new DomainException('Menu: titulo de 1..64 caracteres y 3 o 6 filas.');}
+        $records=$id==='categories'?$this->categories:$this->inCategory($id);
+        if(count($records)>$r['rows']*9 || max([-1,...array_column($records,'slot')])>=$r['rows']*9){throw new DomainException('El nuevo tamaño no contiene todos los iconos.');}
+        $this->menus[$id]=$r;$this->save();
+    }
+    public static function id(string $value) : string{$value=strtolower(trim($value));if(!preg_match('/^[a-z0-9_-]{2,24}$/',$value)){throw new DomainException('La clave debe contener 2..24 letras, numeros, guiones o _.');}return $value;}
+    public function put(string $id,array $r) : void{
+        self::id($id);if(!isset($this->categories[$r['category']])){throw new DomainException('La categoria no existe.');}
+        $this->validateRecord($r);if(!is_int($r['cooldown']) || $r['cooldown']<0 || $r['cooldown']>31536000){throw new DomainException('Cooldown invalido (0..31536000 segundos).');}
+        $this->kits[$id]=$r;$this->save();
+    }
+    public function putCategory(string $id,array $r) : void{self::id($id);$this->validateRecord($r);$this->categories[$id]=$r;$this->save();}
+    private function validateRecord(array $r) : void{
+        if(trim($r['format'])==='' || mb_strlen($r['format'])>48 || mb_strlen($r['description'])>512 || !is_string($r['permission']) || !is_bool($r['enabled']) || !is_int($r['slot']) || $r['slot']< -1 || $r['slot']>53){throw new DomainException('Datos del kit o categoria invalidos.');}
+    }
+    public function delete(string $id,bool $category=false) : void{
+        if($category){if($this->inCategory($id)!==[]){throw new DomainException('La categoria todavia contiene kits.');}unset($this->categories[$id],$this->menus[$id]);}
+        else{unset($this->kits[$id]);foreach($this->cooldowns as &$records){unset($records[$id]);}unset($records);}$this->save();
+    }
+    public function reset(?string $owner,?string $kit) : void{
+        foreach($this->cooldowns as $uuid=>&$records){if($owner!==null && $owner!==$uuid){continue;}if($kit===null){$records=[];}else{unset($records[$kit]);}}unset($records);$this->save();
+    }
+    public function layout(?string $category,array $slots,int $revision) : void{
+        if($revision!==$this->revision){throw new DomainException('El catalogo cambio. Abre el editor de nuevo.');}
+        $expected=$category===null?$this->categories:$this->inCategory($category);$keys=array_keys($expected);$found=array_keys($slots);sort($keys);sort($found);
+        if($keys!==$found || count(array_unique($slots))!==count($slots)){throw new DomainException('Cada icono debe aparecer exactamente una vez.');}
+        $size=$this->menu($category??'categories')['rows']*9;$order=0;asort($slots);
+        foreach($slots as $id=>$slot){if(!is_int($slot) || $slot<0 || $slot>=$size){throw new DomainException('Slot fuera del menu.');}}
+        foreach($slots as $id=>$slot){if($category===null){$this->categories[$id]['slot']=$slot;$this->categories[$id]['order']=$order++;}else{$this->kits[$id]['slot']=$slot;$this->kits[$id]['order']=$order++;}}$this->save();
     }
     private function save() : void{
-        $this->storage->replace("kits", $this->kits); $this->storage->replace("kit-cooldowns", $this->cooldowns); $this->storage->flush();
+        ++$this->revision;$this->storage->replace('kits',$this->kits);$this->storage->replace('kit-categories',$this->categories);$this->storage->replace('kit-menus',$this->menus);$this->storage->replace('kit-cooldowns',$this->cooldowns);$this->storage->flush();
     }
-    private function claim(Player $player, string $id) : void{
-        if(!$this->core->isReady() || $this->core->getDeliveryManager()->pending($player) || $this->core->getLoggerManager()->isPending($player)){return;}
-        $kit = $this->kits[$id] ?? null;
-        if($kit === null){$this->message($player, "kit_not_exists", $id); return;}
-        if(!$player->hasPermission($kit["permission"])){$player->sendMessage("§cYou have not permissions to use this kit!"); return;}
-        $uuid = FactionManager::uuid($player); $until = $this->cooldowns[$uuid][$id] ?? 0;
-        if($until > time() && !$this->core->getClaimManager()->isGod($player)){
-            $player->sendMessage($this->core->getMessages()->get("function_cooldown", ["time" => \RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($until - time(), true)])); return;
-        }
-        $items = ItemCodec::decodeAll($kit["items"]); $armor = ItemCodec::decodeAll($kit["armor"]);
-        $this->cooldowns[$uuid][$id] = time() + 14400;
-        $this->storage->replace("kit-cooldowns", $this->cooldowns);
-        $this->core->getDeliveryManager()->queue($uuid, $items, $armor);
+    public static function fits(Player $p,array $items,array $armor) : bool{
+        $required=count($items);foreach($armor as $slot=>$item){if(!$p->getArmorInventory()->getItem($slot)->isNull()){++$required;}}
+        return $required<= $p->getInventory()->getSize()-count($p->getInventory()->getContents());
     }
-
-    public function execute(CommandSender $sender, string $command, array $args) : bool{
-        if(!$sender instanceof Player){$sender->sendMessage("§cEste comando requiere un jugador."); return true;}
-        if($command === "gkit"){
-            $ids = array_keys($this->kits); $buttons = [];
-            foreach($this->kits as $kit){$buttons[] = ["text" => str_replace("&", "§", $kit["format"]) . "§r\n§8Click to get!"];}
-            $sender->sendForm(new FormDialog(["type" => "form", "title" => "§6§lKIT SELECTOR!", "content" => "", "buttons" => $buttons],
-                function(Player $player, int $selected) use ($ids) : void{if(isset($ids[$selected])){$this->claim($player, $ids[$selected]);}}));
-            return true;
-        }
-        if(!$this->core->getServer()->isOp($sender->getName())){$sender->sendMessage("§cYou have not permissions to use this command"); return true;}
-        $sub = strtolower($args[0] ?? ""); $name = $args[1] ?? ""; $id = strtolower($name);
+    public function claim(Player $p,string $id,bool $force=false) : void{
+        $id=strtolower($id);$r=$this->find($id);$uuid=FactionManager::uuid($p);
+        if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || $this->core->getDeliveryManager()->pending($p) || $this->core->getLoggerManager()->isPending($p)){$p->sendMessage('§cYa hay una entrega en curso.');return;}
+        if($r===null){$p->sendMessage('§cEse kit no existe.');return;}$category=$this->category($r['category']);
+        if(!$force && (!$r['enabled'] || !($category['enabled']??false))){$p->sendMessage('§cEse kit esta deshabilitado.');return;}
+        $free=$this->core->getGameplayManager()->eventRemaining('freekits')>0;
+        if(!$force && !$free && (!self::permitted($p,$r['permission']) || !self::permitted($p,$category['permission']))){$p->sendMessage('§cNo tienes permiso para usar este kit.');return;}
+        if(!$force && $r['cooldown']>0 && $this->remaining($p,$id)>0){$p->sendMessage('§cDebes esperar '.\RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($this->remaining($p,$id),true).'.');return;}
+        $items=ItemCodec::decodeAll($r['items']);$armor=ItemCodec::decodeAll($r['armor']);
+        if($items===[] && $armor===[]){$p->sendMessage('§cEse kit no contiene objetos.');return;}
+        if(!self::fits($p,$items,$armor)){$p->sendMessage('§cNo tienes espacio suficiente para recibir el kit.');return;}
+        $until=$force || $r['cooldown']===0?0:time()+$r['cooldown'];$previous=$this->cooldowns[$uuid][$id]??0;
+        if($until>0){$this->cooldowns[$uuid][$id]=$until;$this->storage->replace('kit-cooldowns',$this->cooldowns);}
+        $this->core->getDeliveryManager()->queue($uuid,$items,$armor,messages:['§aRecibiste el kit '.DefaultCatalogue::text($r['format']).'§a.'],action:['type'=>'kit','kit'=>$id,'until'=>$until,'previous'=>$previous]);
+    }
+    public function deliveryFailed(string $uuid,array $action) : void{
+        if(($action['until']??0)>0 && ($this->cooldowns[$uuid][$action['kit']]??0)===$action['until']){$this->cooldowns[$uuid][$action['kit']]=$action['previous']??0;$this->storage->replace('kit-cooldowns',$this->cooldowns);}
+    }
+    public function execute(CommandSender $sender,string $command,array $args) : bool{
         try{
-            if($sub === "create"){
-                if(count($args) < 4){throw new DomainException("Use: /kit create <kitName> <permission> <format>");}
-                if(isset($this->kits[$id])){$this->message($sender, "kit_alredy_exists", $name); return true;}
-                $this->kits[$id] = ["name" => $name, "permission" => $args[2], "format" => implode(" ", array_slice($args, 3)),
-                    "items" => ItemCodec::encodeAll(array_filter($sender->getInventory()->getContents(), static fn($item) => !\RyzeMCBE\HardCoreFactions\claim\ClaimManager::isTool($item))), "armor" => ItemCodec::encodeAll($sender->getArmorInventory()->getContents())];
-                $this->save(); $this->message($sender, "kit_create_correctly", $name);
-            }elseif($sub === "delete" || $sub === "edit"){
-                if(!isset($this->kits[$id])){$this->message($sender, "kit_not_exists", $name); return true;}
-                if($sub === "delete"){
-                    unset($this->kits[$id]);
-                    foreach($this->cooldowns as &$timers){unset($timers[$id]);} unset($timers);
-                    $this->save(); $this->message($sender, "kit_delete_correctly", $name);
-                }else{
-                    $field = $args[2] ?? "";
-                    if($field === "items"){
-                        $this->kits[$id]["items"] = ItemCodec::encodeAll(array_filter($sender->getInventory()->getContents(), static fn($item) => !\RyzeMCBE\HardCoreFactions\claim\ClaimManager::isTool($item)));
-                        $this->kits[$id]["armor"] = ItemCodec::encodeAll($sender->getArmorInventory()->getContents());
-                    }elseif(in_array($field, ["permission", "format"], true) && isset($args[3])){
-                        $this->kits[$id][$field] = implode(" ", array_slice($args, 3));
-                    }else{throw new DomainException("Use: /kit edit <kitName> <items|permission|format> [value]");}
-                    $this->save(); $this->message($sender, "kit_edit_" . $field . "_correctly", $name);
-                }
-            }else{$sender->sendMessage("§e/kit create <kitName> <permission> <format>\n/kit delete <kitName>\n/kit edit <kitName> <items|permission|format> [value]");}
-        }catch(DomainException $e){$sender->sendMessage("§c" . $e->getMessage());}
-        return true;
+            if($command==='kitadmin' || ($command==='kit' && in_array(strtolower($args[0]??''),['create','delete','edit'],true))){(new KitAdmin($this->core,$this))->execute($sender,$args,$command==='kit');return true;}
+            if(!$sender instanceof Player){throw new DomainException('Este comando requiere un jugador.');}
+            $menus=new KitMenus($this->core,$this);$sub=strtolower($args[0]??'');
+            if($sub===''){$menus->open($sender);}elseif($sub==='preview'){$menus->preview($sender,strtolower($args[1]??''));}
+            elseif($sub==='cooldowns'){foreach($this->kits() as $id=>$r){if(($left=$this->remaining($sender,$id))>0){$sender->sendMessage(DefaultCatalogue::text($r['format']).' §7: '.\RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($left,true));}}}
+            elseif($this->find($sub)===null && $this->category($sub)!==null){$menus->open($sender,$sub);}else{$this->claim($sender,$sub);}
+        }catch(DomainException $e){$sender->sendMessage('§c'.$e->getMessage());}return true;
     }
 }

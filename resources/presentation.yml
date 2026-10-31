@@ -4,44 +4,75 @@
 chat-format: '{{faction}}{{separator}}{{prefix}}{{custom_prefix}}{{player}}{{suffix}}&r&7: &f{{msg}}'
 nametag-format: "{{factionLine}}{{prefix}}{{player}}{{suffix}}"
 scoreboard:
-  title: '&l&6HCF&r &7[8-Man]'
-  # Claim mantiene visible el territorio actual, incluso sin contadores.
-  Claim: '&eClaim&r&7: {claim}'
-  Rally: '&eRally&7: &f{world} {x}, {y}, {z}'
+  design-version: 1
+  update-period: 5
+  title: '&l&5LegendsMC&r &7[&cEvil&7]'
+  accent: '&5'
+  line-prefix: '{accent}&l|&r '
+  # Solo Claim permanece fuera de Spawn cuando no hay contadores activos.
+  Claim: '{accent}Claim: {claim}'
+  Rally: '{accent}Rally: &f{world} {x}, {y}, {z}'
   base-lines: []
-  header: ['&7&7 ']
-  footer: ['&7&o ', '&7 greekmc.net', '&7 ']
-  CombatTag: '&c&lCombatTag&r&7: &c{time} '
-  EnderPearl: '&e&lEnderPearl&r&7: &c{time} '
-  Apple: '&6&lApple&r&7: &c{time}'
-  Gapple: '&6&lGapple&r&7: &c{time}'
-  SpecialItem: '&6&lSpecialItem&r&7: &c{time}'
-  AntiTrapperTarget: '&c&lAntiTrapper&r&7: &c{time}'
-  StormBreaker: '&6&lStormBreaker&r&7: &c{time}'
-  NinjaShear: '&6&lNinjaShear&r&7: &c{time}'
-  PotionCounter: '&6&lPotionCounter&r&7: &c{time}'
-  EggPort: '&6&lEggPort&r&7: &c{time}'
-  Logout: '&9&lLogout&r&7: &c{time} '
-  Home: '&b&lHome&r&7: &c{time} '
-  Stuck: '&4&lStuck&r&7: &c{time} '
-  SOTW: '&a&lSOTW ends in&r&7: &c{time} '
-  EOTW: '&e&lEOTW ends in&r&7: &c{time} '
-  KeyAll: '&c&lKeyAll&r&7: &c{time} '
-  KOTH: '&l&9{kothName}&r&7: &c{time} '
-  Conquest: '&6&lConquest&r &7[{target} pts]'
-  ConquestOwn: '&eTu faccion&7: &f{points}'
-  ConquestLeader: '&6{faction}&7: &f{points}'
+  header: ['']
+  footer: ['&7', '&7play.legendsmc.site']
+  Balance: '{accent}Balance: &f${balance}'
+  Kills: '{accent}Kills: &f{kills}'
+  Deaths: '{accent}Muertes: &f{deaths}'
+  CombatTag: '&cCombat: &f{time}'
+  EnderPearl: '{accent}Ender Pearl: &f{time}'
+  Apple: '{accent}Golden Apple: &f{time}'
+  Gapple: '{accent}Enchanted Golden Apple: &f{time}'
+  SpecialItem: '{accent}Ability Global: &f{time}'
+  AntiTrapperTarget: '&cAntiTrapper: &f{time}'
+  StormBreaker: '{accent}StormBreaker: &f{time}'
+  NinjaShear: '{accent}NinjaShear: &f{time}'
+  PotionCounter: '{accent}PotionCounter: &f{time}'
+  EggPort: '{accent}EggPort: &f{time}'
+  Logout: '{accent}Logout: &f{time}'
+  Home: '{accent}Home: &f{time}'
+  Stuck: '{accent}Stuck: &f{time}'
+  SOTW: '{accent}SOTW: &f{time}'
+  EOTW: '{accent}EOTW: &f{time}'
+  KeyAll: '{accent}KeyAll: &f{time}'
+  KOTH: '{accent}KOTH: &f{kothName}'
+  KothStatus: '{accent}Estado: &f{status}'
+  KothCapturer: '{accent}Capturador: &f{player}{faction}'
+  KothTime: '{accent}Tiempo: &f{time}'
+  Conquest: '{accent}Conquest &7[{target} pts]'
+  ConquestOwn: '{accent}Tu faccion: &f{points}'
+  ConquestLeader: '{accent}{faction}: &f{points}'
   ConquestZone: '{zone}&7: &f{faction} &7[{time}]'
-  Invincibility: '&a&lPvP Timer&r&7: &c{time} '
+  Invincibility: '&aPvPTimer: &f{time}'
+  Class: '{accent}Class: &f{name}'
+  ClassEnergy: '{accent}Energy: &f{energy}&7/&f{maxEnergy}'
+  ClassCompact: '{accent}Class: &f{name} &7({energy}/{maxEnergy})'
   BardEnergy: '&b&lBardEnergy&r&7: &c{bardEnergy}.0'
   ArcherEnergy: '&d&lArcherEnergy&r&7: &c{archerEnergy}.0'
-  RogueDelay: '&d&lRogueSword&r&7: &c{time}'
+  RogueDelay: '{accent}Rogue Backstab: &f{time}'
   MageEnergy: '&9&lMageEnergy&r&7: &c{mageEnergy}.0'
   factionFocus:
     - '&l&6Faction&r&f: &f{factionName} '
     - '&l&6Home&r&f: &f{factionHome} '
     - '&l&6DTR&r&f: &f{factionDTR} '
     - '&l&6Online&r&f: &f{onlinePlayers} '
+  # Menor prioridad = primero. Los bloques se compactan completos si no caben.
+  sections:
+    current-territory: {enabled: true, priority: 0, max-lines: 1}
+    combat: {enabled: true, priority: 10, max-lines: 1}
+    enderpearl: {enabled: true, priority: 11, max-lines: 1}
+    pvp-protection: {enabled: true, priority: 12, max-lines: 1}
+    critical-global-timers: {enabled: true, priority: 15, max-lines: 2}
+    teleport-timers: {enabled: true, priority: 20, max-lines: 3}
+    class: {enabled: true, priority: 25, max-lines: 2}
+    koth: {enabled: true, priority: 30, max-lines: 4}
+    conquest: {enabled: true, priority: 31, max-lines: 8}
+    faction-focus: {enabled: true, priority: 32, max-lines: 4}
+    ability-global: {enabled: true, priority: 33, max-lines: 1}
+    spawn-stats: {enabled: true, priority: 35, max-lines: 3}
+    player-timers: {enabled: true, priority: 40, max-lines: 12}
+    global-timers: {enabled: true, priority: 45, max-lines: 12}
+    rally: {enabled: true, priority: 50, max-lines: 1}
+    custom: {enabled: true, priority: 60, max-lines: 15}
 
 # Una linea flotante independiente por fila, centrada como las crates.
 # /holo tphere situa la fila inferior a la altura de tus ojos.

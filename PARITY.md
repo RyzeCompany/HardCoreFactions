@@ -26,7 +26,7 @@ La integración usa únicamente las clases y firmas de RyzeMP. Los ZIP son refer
 - Los efectos propios se identifican por instancia y restauran la poción anterior al retirar clase/encantamiento. Los pasivos no borran las habilidades activas en el siguiente ciclo.
 - Se añaden los avisos solicitados al activar/desactivar clases y los motivos de bloqueo de habilidades. Un clic en un bloque protegido puede lanzar la habilidad sin habilitar el acceso al bloque; no funciona en modo espectador ni durante confirmaciones de estado HCF. Se sincroniza el cambio de armadura antes de aplicar habilidades para evitar retirar su efecto en el siguiente ciclo. Rogue conserva los sectores cardinales para el backstab, ocho puntos extra y seis segundos de cooldown; su aviso refleja la salud posterior al daño.
 - Los contadores de home/stuck/logout se cancelan al moverse en cualquier eje, no solo en dos simultáneamente. Stuck resuelve un suelo seguro y sale también desde Y70.
-- Una llave de crate produce tres sorteos. Se corrige la triple resta de llaves del bucle del ZIP. Los argumentos de `/key give` se validan antes de generar objetos.
+- Las crates anteriores conservan la cantidad configurada; las seis crates nuevas entregan un premio predeterminado. Los sorteos ponderados no repiten entradas en una apertura y consumen una sola llave. Cada crate admite una unica ubicacion activa.
 - Ediciones de crates revalidan OP y versión; una respuesta antigua no sobrescribe cambios nuevos. Las vistas de premios son de solo lectura.
 - Las entregas con inventario lleno conservan overflow; no se descartan silenciosamente los objetos que no entran. `/crate items` y `/rb` añaden copias en vez de borrar el inventario del administrador.
 - Hotbar Scrambler, Hunger Stealer y Debuff requieren tres golpes sobre el mismo objetivo. El contador del ZIP anunciaba tres pero activaba en el quinto y mezclaba objetivos.
@@ -69,7 +69,7 @@ La información completa de facción, los avisos de miembros y los resultados de
 
 SQLite sustituye los YAML mutables y los guardados/recargas manuales de facciones. `/f save` solicita guardar; la carga se hace una vez al arrancar, antes de permitir sesiones. No se expone `/f load` para sustituir estado activo con una copia antigua. Rangos y presentación se refrescan internamente sin depender de `/reloadranks` de otro plugin.
 
-Se conservan las interfaces de usuario relevantes: gkit y configuración mediante formularios; crates mediante cofre nativo de 27 slots; craft y enderchest mediante inventarios nativos. No se requieren plugins externos de inventarios, cooldowns, permisos o crates.
+Beta.46 adapta gkit a menu combinado de 54 slots para interfaz clasica y formularios Pocket. Crates admiten 5, 27 y 54 slots. InvMenu se obtiene con Composer y se empaqueta aislado. Kits, categorias, premios, cooldowns y ubicaciones se guardan en SQLite; [catalogo y comandos](docs/CRATES_KITS.md).
 
 No se copian archivos archivados, clases sin registrar, webhooks, credenciales o integraciones externas de los ZIP. GreekRanks sirve como referencia de presentación; no se incorpora su plugin completo de nicks, tags y comandos adicionales.
 

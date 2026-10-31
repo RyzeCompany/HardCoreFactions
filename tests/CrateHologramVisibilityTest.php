@@ -62,6 +62,10 @@ crateVisibilityCheck($a->actors === [], "limpieza tambien funciona cuando el mun
 $a->world = $world; $service->onChunk(new PlayerPostChunkSendEvent($a,31,31));
 crateChunk($a, false, "-2:-1"); crateChunk($b, false, "-2:-1");
 $manager->execute($a, "crate", ["place", "silver"]); $manager->breakBlock($a, new Position(-17, 64, -1, $world));
+crateVisibilityCheck($manager->at(new Position(500,64,500,$world)) === 'silver' && $manager->at(new Position(-17,64,-1,$world)) === null, 'una crate colocada rechaza otra ubicacion antes de retirarla');
+$manager->execute($a, "crate", ["remove", "silver"]);
+crateVisibilityCheck($manager->at(new Position(500,64,500,$world))===null && $a->actors===[] && $b->actors===[], "retirar por nombre limpia ubicacion y hologramas sin tocar bloques");
+$manager->execute($a, "crate", ["place", "silver"]); $manager->breakBlock($a, new Position(-17, 64, -1, $world));
 crateVisibilityCheck($a->actors === [] && $b->actors === [], "mover crate retira su posicion anterior y espera el chunk destino");
 crateChunk($a, true, "-2:-1"); $service->onChunk(new PlayerPostChunkSendEvent($a,-2,-1));
 crateVisibilityCheck(crateIds($a) === $aliceIds && $b->actors === [], "coordenadas negativas restauran IDs sin cargar chunks de otros jugadores");

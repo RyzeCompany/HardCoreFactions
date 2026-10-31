@@ -6,6 +6,9 @@ namespace RyzeMCBE\HardCoreFactions\npc;
 final class NpcEffectRegistry{
     public const NONE = 'none';
     private const EMOTES = [
+        'excitedly_dancing' => 'd9d1192d-1262-470d-bc0c-5ba46bedab72',
+        'salsa_dancing' => '6bcf44bd-ff8a-48a5-9254-3983a0b0f702',
+        'doing_aerobics' => '2647f538-6fc6-4775-85ae-7f6f2a8065b2',
         'wave' => '4c8ae710-df2e-47cd-814d-cc7bf21a3d67',
         'simple_clap' => '9a469a61-c83b-4ba9-b507-bdbe64430582',
         'over_there' => 'ce5c0300-7f03-455d-aaf1-352e4927b54d',

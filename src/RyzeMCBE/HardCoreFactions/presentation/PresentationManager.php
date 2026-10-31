@@ -25,10 +25,24 @@ final class PresentationManager implements Listener{
     private array $boards = [];
     private array $nametags = [];
     private array $territories = [];
-    public function applyConfiguration(array $settings) : void{$this->shutdown(); $this->settings=$settings;}
+    private array $defaults;
+    private array $nextFailureLog=[];
+    public function applyConfiguration(array $settings) : void{
+        $settings['scoreboard']=ScoreboardConfig::prepare($settings['scoreboard']??[],$this->defaults['scoreboard']);
+        $this->shutdown();$this->settings=$settings;
+    }
     public function __construct(private HardCoreFactions $core){
         $core->saveResource("presentation.yml");
-        $this->settings = (new Config($core->getDataFolder() . "presentation.yml", Config::YAML))->getAll();
+        $resource=$core->getResource('presentation.yml');try{$this->defaults=yaml_parse(stream_get_contents($resource));}finally{fclose($resource);}
+        $config=new Config($core->getDataFolder().'presentation.yml',Config::YAML);$this->settings=$config->getAll();
+        $old=$this->settings['scoreboard']??[];
+        $this->settings['scoreboard']=ScoreboardConfig::prepare($old,$this->defaults['scoreboard'],true);
+        if($old!==$this->settings['scoreboard']){$config->set('scoreboard',$this->settings['scoreboard']);$config->save();}
+    }
+    public function updatePeriod() : int{return $this->settings['scoreboard']['update-period'];}
+    public function scheduledTick(int $tick) : void{
+        $board=$tick%$this->updatePeriod()===0;$nametags=$tick%20===0;
+        if($this->core->isReady() && ($board || $nametags)){$this->tick($board,$nametags);}
     }
     private function variables(Player $player) : array{
         $factions = $this->core->getFactionManager(); $state = $factions->state(); $uuid = FactionManager::uuid($player);
@@ -47,13 +61,18 @@ final class PresentationManager implements Listener{
         $fallbacks = ["Rally"=>"&eRally&7: &f{world} {x}, {y}, {z}", "Claim" => "&eClaim&r&7: {claim}", "Conquest" => "&6&lConquest&r &7[{target} pts]",
             "ConquestOwn" => "&eTu faccion&7: &f{points}", "ConquestLeader" => "&6{faction}&7: &f{points}",
             "ConquestZone" => "{zone}&7: &f{faction} &7[{time}]"];
-        return $this->render($this->accent($player,(string) ($this->settings["scoreboard"][$key] ?? $fallbacks[$key] ?? $key)), $variables);
+        return $this->contentLine($player,(string)($this->settings['scoreboard'][$key]??$fallbacks[$key]??$key),$variables);
+    }
+    private function contentLine(Player $player,string $template,array $variables=[]) : string{
+        $s=$this->settings['scoreboard'];
+        if(trim(preg_replace('/§[0-9a-v]/iu','',$this->render($template,$variables)))===''){return '';}
+        return $this->render(ScoreRows::styled($template,$this->core->preference($player,'color'),$s['accent'],$s['line-prefix']),$variables);
     }
 
     /** Change template accents before substituting semantic claim/DTR values. */
     private function accent(Player $p,string $template) : string{
         $color=$this->core->preference($p,'color');
-        return $color==='default'?$template:str_replace(['&e','&6'],['&'.$color,'&'.$color],$template);
+        return ScoreRows::accent($template,$color);
     }
     private function territoryText(Player $player, array $territory) : string{
         $own = $territory["type"] === "faction" && $this->core->getFactionManager()->state()->getFactionId(FactionManager::uuid($player)) === $territory["id"];
@@ -110,64 +129,91 @@ final class PresentationManager implements Listener{
 
     private function content(Player $player) : array{
         $territory = $this->core->getClaimManager()->territoryAt($player->getPosition());
-        $content = $this->core->preference($player,'claim') ? [$this->line($player,"Claim", ["{claim}" => $this->territoryText($player, $territory)])] : [];
+        $sections=[];
+        $add=static function(string $id,array $lines,int $minimum=1,array $compact=[]) use(&$sections):void{$sections[]=['id'=>$id,'lines'=>$lines,'minimum'=>$minimum,'compact'=>$compact];};
+        $timer=fn(string $key,int $seconds):string=>$this->line($player,$key,['{time}'=>ScoreRows::timer($seconds)]);
+        if($this->core->preference($player,'claim')){$add('current-territory',[$this->line($player,'Claim',['{claim}'=>$this->territoryText($player,$territory)])]);}
         $state=$this->core->getFactionManager()->state();$team=$state->getFactionId(FactionManager::uuid($player));
         $rally=$team===null?null:($state->info($team,time())['rally']??null);
-        if($rally!==null){$content[]=$this->line($player,'Rally',['{world}'=>$rally['world'],'{x}'=>$rally['x'],'{y}'=>$rally['y'],'{z}'=>$rally['z']]);}
+        if($rally!==null){$add('rally',[$this->line($player,'Rally',['{world}'=>$rally['world'],'{x}'=>$rally['x'],'{y}'=>$rally['y'],'{z}'=>$rally['z']])]);}
         $combat = $this->core->getCombatManager(); $classes = $this->core->getClassManager();
-        foreach(["CombatTag" => $combat->tagRemaining($player), "Logout" => $this->core->getLoggerManager()->logoutRemaining($player)] as $key => $seconds){
-            if($seconds > 0){$content[] = $this->line($player,$key, ["{time}" => ScoreRows::time($seconds)]);}
-        }
+        if(($seconds=$combat->tagRemaining($player))>0){$add('combat',[$timer('CombatTag',$seconds)]);}
+        if(($seconds=$combat->pvpRemaining($player))>0){$add('pvp-protection',[$timer('Invincibility',$seconds)]);}
         $conquest = $this->core->getConquestManager()->display();
         if($conquest !== null){
-            $content[] = $this->line($player,"Conquest", ["{target}" => $conquest["target"], "{arena}" => $conquest["name"]]);
+            $lines=[$this->line($player,"Conquest", ["{target}" => $conquest["target"], "{arena}" => $conquest["name"]])];
             $team = $this->core->getFactionManager()->state()->getFactionId(FactionManager::uuid($player));
-            if($team !== null){$content[] = $this->line($player,"ConquestOwn", ["{points}" => $conquest["scores"][$team]["points"] ?? 0]);}
+            if($team !== null){$lines[] = $this->line($player,"ConquestOwn", ["{points}" => $conquest["scores"][$team]["points"] ?? 0]);}
             $leader = array_key_first($conquest["scores"]);
-            if($leader !== null && $leader !== $team){$content[] = $this->line($player,"ConquestLeader", ["{faction}" => $conquest["scores"][$leader]["name"], "{points}" => $conquest["scores"][$leader]["points"]]);}
-            foreach($conquest["zones"] as $zone){$content[] = $this->line($player,"ConquestZone", ["{zone}" => $zone["zone"], "{faction}" => $zone["faction"], "{time}" => ScoreRows::time($zone["time"])]);}
+            if($leader !== null && $leader !== $team){$lines[] = $this->line($player,"ConquestLeader", ["{faction}" => $conquest["scores"][$leader]["name"], "{points}" => $conquest["scores"][$leader]["points"]]);}
+            foreach($conquest["zones"] as $zone){$lines[] = $this->line($player,"ConquestZone", ["{zone}" => $zone["zone"], "{faction}" => $zone["faction"], "{time}" => ScoreRows::timer($zone["time"])]);}
+            $add('conquest',$lines,count($lines),[$lines[0]]);
         }
         $gameplay = $this->core->getGameplayManager();
-        foreach(["EnderPearl", "Apple", "Gapple"] as $key){if(($seconds = $gameplay->cooldown($player, $key)) > 0){$content[] = $this->line($player,$key, ["{time}" => ScoreRows::time($seconds, $key === "Gapple")]);}}
-        foreach(["SpecialItem", "AntiTrapperTarget"] as $key){if($this->core->preference($player,"cooldown:".$key) && ($seconds = $gameplay->cooldown($player, $key)) > 0){$content[] = $this->line($player,$key, ["{time}" => ScoreRows::time($seconds)]);}}
-        foreach(["stormbreaker" => "StormBreaker", "ninjashear" => "NinjaShear", "potioncounter" => "PotionCounter", "eggports" => "EggPort"] as $key => $label){if($this->core->preference($player,"cooldown:".$label) && ($seconds = $gameplay->cooldown($player, "Special:" . $key)) > 0){$content[] = $this->line($player,$label, ["{time}" => ScoreRows::time($seconds)]);}}
-        foreach(["home", "stuck"] as $key){if(($seconds = $gameplay->teleportRemaining($player, $key)) > 0){$content[] = $this->line($player,ucfirst($key), ["{time}" => ScoreRows::time($seconds)]);}}
-        foreach(["sotw", "eotw", "keyall"] as $key){if(($seconds = $gameplay->eventRemaining($key)) > 0){$content[] = $this->line($player,["sotw" => "SOTW", "eotw" => "EOTW", "keyall" => "KeyAll"][$key], ["{time}" => ScoreRows::time($seconds, true)]);}}
+        if(($seconds=$gameplay->cooldown($player,'EnderPearl'))>0){$add('enderpearl',[$timer('EnderPearl',$seconds)]);}
+        $timers=[];foreach(['Apple','Gapple'] as $key){if(($seconds=$gameplay->cooldown($player,$key))>0){$timers[]=$timer($key,$seconds);}}
+        foreach(['SpecialItem','AntiTrapperTarget'] as $key){if($this->core->preference($player,'cooldown:'.$key) && ($seconds=$gameplay->cooldown($player,$key))>0){
+            if($key==='SpecialItem'){$add('ability-global',[$timer($key,$seconds)]);}else{$timers[]=$timer($key,$seconds);}
+        }}
+        foreach(['stormbreaker'=>'StormBreaker','ninjashear'=>'NinjaShear','potioncounter'=>'PotionCounter','eggports'=>'EggPort'] as $key=>$label){if($this->core->preference($player,'cooldown:'.$label) && ($seconds=$gameplay->cooldown($player,'Special:'.$key))>0){$timers[]=$timer($label,$seconds);}}
+        if(($seconds=$classes->rogueRemaining($player))>0){$timers[]=$timer('RogueDelay',$seconds);}$add('player-timers',$timers);
+        $teleports=[];if(($seconds=$this->core->getLoggerManager()->logoutRemaining($player))>0){$teleports[]=$timer('Logout',$seconds);}
+        foreach(['home','stuck'] as $key){if(($seconds=$gameplay->teleportRemaining($player,$key))>0){$teleports[]=$timer(ucfirst($key),$seconds);}}$add('teleport-timers',$teleports);
+        $globals=[];foreach(['sotw'=>'SOTW','eotw'=>'EOTW'] as $key=>$label){if(($seconds=$gameplay->eventRemaining($key))>0){$globals[]=$timer($label,$seconds);}}$add('critical-global-timers',$globals);
+        if(($seconds=$gameplay->eventRemaining('keyall'))>0){$add('global-timers',[$timer('KeyAll',$seconds)]);}
         $koth = $this->core->getKothManager()->display();
-        if($koth !== null){$content[] = $this->line($player,"KOTH", ["{kothName}" => $koth["name"], "{time}" => ScoreRows::time($koth["time"])]);}
-        if(($seconds = $combat->pvpRemaining($player)) > 0){$content[] = $this->line($player,"Invincibility", ["{time}" => ScoreRows::time($seconds, true)]);}
+        if($koth!==null){
+            $lines=[$this->line($player,'KOTH',['{kothName}'=>$koth['name'],'{time}'=>ScoreRows::timer($koth['time'])]),$this->line($player,'KothStatus',['{status}'=>$koth['status']])];
+            if($koth['capturer']!==null){$lines[]=$this->line($player,'KothCapturer',['{player}'=>$koth['capturer'],'{faction}'=>$koth['faction']===''?'':' §7['.$koth['faction'].']']);}
+            $lines[]=$timer('KothTime',$koth['time']);$add('koth',$lines,count($lines),[$lines[0],$lines[count($lines)-1]]);
+        }
         $class = $classes->classOf($player);
-        if(in_array($class, ["bard", "archer", "mage"], true)){$content[] = $this->line($player,ucfirst($class) . "Energy", ["{" . $class . "Energy}" => $classes->energy($player)]);}
-        if(($seconds = $classes->rogueRemaining($player)) > 0){$content[] = $this->line($player,"RogueDelay", ["{time}" => ScoreRows::time($seconds)]);}
+        if($class!==null){
+            $values=['{name}'=>ucfirst($class),'{energy}'=>$classes->energy($player),'{maxEnergy}'=>$classes->maxEnergy($player)];$lines=[$this->line($player,'Class',$values)];
+            if($values['{maxEnergy}']>0){$lines[]=$this->line($player,'ClassEnergy',$values);}
+            $add('class',$lines,count($lines),[$this->line($player,'ClassCompact',$values)]);
+        }
+        if($territory['type']==='spawn'){
+            $uuid=FactionManager::uuid($player);$stats=$this->core->getStatsManager()->data($uuid);
+            $add('spawn-stats',[$this->line($player,'Balance',['{balance}'=>number_format($state->balance($uuid))]),$this->line($player,'Kills',['{kills}'=>$stats['kills']]),$this->line($player,'Deaths',['{deaths}'=>$stats['deaths']])],3);
+        }
         $focus = $this->core->getFactionManager()->focused($player);
         if($focus !== null){
-            if($content !== []){$content[] = "";}
             $online = 0;
             foreach($this->core->getServer()->getOnlinePlayers() as $p){if($this->core->getFactionManager()->state()->getFactionId(FactionManager::uuid($p)) === $focus["id"]){++$online;}}
             $home = $focus["home"] ?? null;
             $variables = ["{factionName}" => $focus["name"], "{factionHome}" => $home === null ? "None" : $home["x"] . ", " . $home["y"] . ", " . $home["z"],
                 "{factionDTR}" => ($focus["raidable"] ? "§4" : "§a") . number_format($focus["dtr"], 2), "{onlinePlayers}" => $online];
-            foreach($this->settings["scoreboard"]["factionFocus"] ?? [] as $line){$content[] = $this->render($line, $variables);}
+            $lines=[];foreach($this->settings['scoreboard']['factionFocus'] as $line){$lines[]=$this->contentLine($player,$line,$variables);}
+            $add('faction-focus',$lines,count($lines),array_slice($lines,0,1));
         }
-        foreach($this->settings["scoreboard"]["base-lines"] ?? [] as $line){$content[] = $this->render($line, $this->variables($player));}
-        return $content;
+        $lines=[];foreach($this->settings['scoreboard']['base-lines'] as $line){$lines[]=$this->contentLine($player,$line,$this->variables($player));}$add('custom',$lines);
+        $settings=$this->settings['scoreboard'];
+        return ScoreRows::sections($sections,$settings['sections'],15-count($settings['header'])-count($settings['footer']));
     }
 
-    public function tick() : void{
+    public function tick(bool $updateBoard=true,bool $updateNametags=true) : void{
         foreach($this->core->getServer()->getOnlinePlayers() as $player){
             if(!$player->isConnected() || !$this->core->getLoggerManager()->hasJoined($player)){continue;}
-            $this->territoryChanged($player, $player->getPosition());
+            try{
             $uuid = FactionManager::uuid($player); $variables = $this->variables($player);
+            if($updateNametags){
+            $this->territoryChanged($player, $player->getPosition());
             if($this->core->getClassManager()->archerRemaining($player) > 0){$variables["{{player}}"] = "§e" . $player->getName();}
             $nametag = $this->render((string) $this->settings["nametag-format"], $variables);
             if(($this->nametags[$uuid] ?? null) !== $nametag){$player->setNameTag($nametag); $this->nametags[$uuid] = $nametag;
                 foreach(array_keys($this->viewerNametags) as $key){if(str_ends_with($key,':'.$uuid)){unset($this->viewerNametags[$key]);}}
             }
             $this->viewerTags($player,$nametag,$variables);
+            }
+            if(!$updateBoard){continue;}
             if(!$this->core->preference($player,'scoreboard')){$this->remove($player);continue;}
             $settings = $this->settings["scoreboard"];
             $lines = ScoreRows::layout($this->content($player), $settings["header"] ?? [], $settings["footer"] ?? []);
             $this->update($player, $this->render($this->accent($player,(string) $settings["title"]), $variables), array_map(fn(string $text) => $this->render($text), $lines));
+            }catch(\Throwable $e){
+                $id=FactionManager::uuid($player);if(time()>=($this->nextFailureLog[$id]??0)){$this->nextFailureLog[$id]=time()+30;$this->core->getLogger()->warning('Scoreboard de '.$player->getName().': '.$e->getMessage());}
+            }
         }
     }
 
@@ -245,6 +291,6 @@ final class PresentationManager implements Listener{
             if($this->core->isReady() && $this->core->getLoggerManager()->hasJoined($player)){$this->territoryChanged($player, $event->getTo(), $event->getFrom());}
         }
     }
-    public function onQuit(PlayerQuitEvent $event) : void{$this->remove($event->getPlayer()); $uuid = FactionManager::uuid($event->getPlayer()); unset($this->nametags[$uuid], $this->territories[$uuid]);foreach(array_keys($this->viewerNametags) as $key){if(str_starts_with($key,$uuid.':')||str_ends_with($key,':'.$uuid)){unset($this->viewerNametags[$key]);}}}
+    public function onQuit(PlayerQuitEvent $event) : void{$this->remove($event->getPlayer()); $uuid = FactionManager::uuid($event->getPlayer()); unset($this->nametags[$uuid], $this->territories[$uuid],$this->nextFailureLog[$uuid]);foreach(array_keys($this->viewerNametags) as $key){if(str_starts_with($key,$uuid.':')||str_ends_with($key,':'.$uuid)){unset($this->viewerNametags[$key]);}}}
     public function shutdown() : void{foreach($this->core->getServer()->getOnlinePlayers() as $player){$this->remove($player);}}
 }

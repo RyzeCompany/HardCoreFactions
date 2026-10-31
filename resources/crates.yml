@@ -1,7 +1,15 @@
 # Plantilla de presentacion. Crates, recompensas y posiciones se guardan en SQLite.
 rewards-per-key: 3
 key-lore: '&7Given by {spawned}'
+# Efectos nativos y animaciones. No necesitan resource pack ni tareas por crate.
+effects:
+  enabled: true
+  interval-ticks: 4
+  view-distance: 48
+  max-points-per-crate: 24
+  # Presupuesto global por emision; alterna crates para no dejar siempre las mismas fuera.
+  max-points-per-tick: 384
 hologram-lines:
   - '{format}'
-  - '&7Left click for reward'
-  - '&7Right click to open'
+  - '&7Left click to preview'
+  - '&7Right click to open with a key'

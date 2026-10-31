@@ -69,6 +69,7 @@ final class ClassManager{
             [$a->getHelmet(), $a->getChestplate(), $a->getLeggings(), $a->getBoots()]));
     }
     public function energy(Player $player) : int{return $this->energy[FactionManager::uuid($player)][$this->classOf($player) ?? ""] ?? 0;}
+    public function maxEnergy(Player $player) : int{return (int)($this->settings['classes'][$this->classOf($player)??'']['max-energy']??0);}
     public function archerRemaining(Player $player) : int{return max(0, ($this->archerMarks[FactionManager::uuid($player)] ?? 0) - time());}
     public function rogueRemaining(Player $player) : int{return max(0, ($this->rogueUntil[FactionManager::uuid($player)] ?? 0) - time());}
 

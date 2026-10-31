@@ -129,7 +129,7 @@ namespace RyzeMCBE\HardCoreFactions\libs\invmenu{
         public static function getTypeRegistry() : object{return new class{
             public function get(string $id) : type\InvMenuType{return new class($id) implements type\InvMenuType{
                 public function __construct(private string $type){}
-                public function createInventory() : \pocketmine\inventory\Inventory{return new \pocketmine\inventory\SimpleInventory($this->type === "invmenu:double_chest" ? 54 : 27);}
+                public function createInventory() : \pocketmine\inventory\Inventory{return new \pocketmine\inventory\SimpleInventory(match($this->type){'invmenu:double_chest'=>54,'invmenu:hopper'=>5,default=>27});}
                 public function createGraphic(InvMenu $menu, \pocketmine\player\Player $player) : ?type\graphic\InvMenuGraphic{
                     return new class implements type\graphic\InvMenuGraphic{
                         public function send(\pocketmine\player\Player $player, ?string $name) : void{}

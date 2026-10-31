@@ -1,0 +1,637 @@
+# kit	category	location	source-slot	item	amount	vanilla	custom	ability	uses	potion	color	name
+starter	general	inventory	0	minecraft:diamond_sword	1				0			
+starter	general	inventory	1	minecraft:ender_pearl	16				0			
+starter	general	inventory	2	minecraft:cooked_beef	64				0			
+starter	general	inventory	5	minecraft:iron_block	32				0			
+starter	general	inventory	6	minecraft:gold_block	32				0			
+starter	general	inventory	7	minecraft:diamond_block	32				0			
+starter	general	inventory	8	minecraft:emerald_block	32				0			
+starter	general	armor	0	minecraft:leather_helmet	1				0			
+starter	general	armor	1	minecraft:leather_chestplate	1				0			
+starter	general	armor	2	minecraft:leather_leggings	1				0			
+starter	general	armor	3	minecraft:leather_boots	1				0			
+starter	general	icon	0	minecraft:fishing_rod	1				0			
+miner	general	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			
+miner	general	inventory	1	minecraft:diamond_axe	1	UNBREAKING:2,EFFICIENCY:3			0			
+miner	general	inventory	2	minecraft:diamond_pickaxe	1	UNBREAKING:2,EFFICIENCY:3,FORTUNE:2			0			
+miner	general	inventory	3	minecraft:diamond_pickaxe	1	UNBREAKING:2,EFFICIENCY:3,SILK_TOUCH:1			0			
+miner	general	armor	0	minecraft:iron_helmet	1	UNBREAKING:2,PROTECTION:2			0			
+miner	general	armor	1	minecraft:iron_chestplate	1	UNBREAKING:2,PROTECTION:2			0			
+miner	general	armor	2	minecraft:iron_leggings	1	UNBREAKING:2,PROTECTION:2			0			
+miner	general	armor	3	minecraft:iron_boots	1	UNBREAKING:2,PROTECTION:2			0			
+miner	general	icon	0	minecraft:iron_pickaxe	1				0			
+builder	general	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:1			0			
+builder	general	inventory	1	minecraft:ender_pearl	16				0			
+builder	general	inventory	2	minecraft:cooked_beef	64				0			
+builder	general	inventory	3	minecraft:cobblestone	64				0			
+builder	general	inventory	4	minecraft:cobblestone	64				0			
+builder	general	inventory	5	minecraft:cobblestone	64				0			
+builder	general	inventory	6	minecraft:lava_bucket	1				0			
+builder	general	inventory	7	minecraft:red_dye	64				0			
+builder	general	inventory	8	minecraft:orange_dye	64				0			
+builder	general	inventory	9	minecraft:oak_log	64				0			
+builder	general	inventory	10	minecraft:oak_log	64				0			
+builder	general	inventory	11	minecraft:oak_log	64				0			
+builder	general	inventory	12	minecraft:white_wool	64				0			
+builder	general	inventory	13	minecraft:white_wool	64				0			
+builder	general	inventory	14	minecraft:white_wool	64				0			
+builder	general	inventory	15	minecraft:water_bucket	1				0			
+builder	general	inventory	16	minecraft:magenta_dye	64				0			
+builder	general	inventory	17	minecraft:purple_dye	64				0			
+builder	general	inventory	18	minecraft:glass	64				0			
+builder	general	inventory	19	minecraft:glass	64				0			
+builder	general	inventory	20	minecraft:glass	64				0			
+builder	general	inventory	21	minecraft:stonebrick	64				0			
+builder	general	inventory	22	minecraft:stonebrick	64				0			
+builder	general	inventory	23	minecraft:stonebrick	64				0			
+builder	general	inventory	24	minecraft:lava_bucket	1				0			
+builder	general	inventory	25	minecraft:pink_dye	64				0			
+builder	general	inventory	26	minecraft:blue_dye	64				0			
+builder	general	inventory	27	minecraft:fence_gate	64				0			
+builder	general	inventory	28	minecraft:fence_gate	64				0			
+builder	general	inventory	29	minecraft:chest	64				0			
+builder	general	inventory	30	minecraft:oak_sign	16				0			
+builder	general	inventory	31	minecraft:glowstone	64				0			
+builder	general	inventory	32	minecraft:torch	64				0			
+builder	general	inventory	33	minecraft:water_bucket	1				0			
+builder	general	inventory	34	minecraft:green_dye	64				0			
+builder	general	inventory	35	minecraft:light_blue_dye	64				0			
+builder	general	armor	0	minecraft:diamond_helmet	1	UNBREAKING:2			0			
+builder	general	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2			0			
+builder	general	armor	2	minecraft:diamond_leggings	1	UNBREAKING:2			0			
+builder	general	armor	3	minecraft:diamond_boots	1	UNBREAKING:2	speed:1		0			
+builder	general	icon	0	minecraft:grass_block	1				0			
+archer	clases	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§9Archer Sword
+archer	clases	inventory	1	minecraft:ender_pearl	16				0			
+archer	clases	inventory	2	minecraft:bow	1	POWER:2,INFINITY:1,UNBREAKING:2			0			§l§9Archer Bow
+archer	clases	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	7	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	8	minecraft:baked_potato	64				0			
+archer	clases	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	16	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	17	minecraft:arrow	1				0			
+archer	clases	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	25	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	26	minecraft:sugar	16				0			
+archer	clases	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	34	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer	clases	inventory	35	minecraft:feather	16				0			
+archer	clases	armor	0	minecraft:leather_helmet	1	UNBREAKING:2,PROTECTION:2			0		-12103854	§l§9Archer Helmet
+archer	clases	armor	1	minecraft:leather_chestplate	1	UNBREAKING:2,PROTECTION:2			0		-12103854	§l§9Archer Chestplate
+archer	clases	armor	2	minecraft:leather_leggings	1	UNBREAKING:2,PROTECTION:2			0		-12103854	§l§9Archer Leggings
+archer	clases	armor	3	minecraft:leather_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2			0		-12103854	§l§9Archer Boots
+archer	clases	icon	0	minecraft:leather_helmet	1				0			
+archer_plus	clases_plus	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§9Archer+ Sword
+archer_plus	clases_plus	inventory	1	minecraft:ender_pearl	16				0			
+archer_plus	clases_plus	inventory	2	minecraft:bow	1	POWER:3,INFINITY:1,UNBREAKING:2,FLAME:1			0			§l§9Archer+ Bow
+archer_plus	clases_plus	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	7	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	8	minecraft:baked_potato	64				0			
+archer_plus	clases_plus	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	16	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	17	minecraft:arrow	1				0			
+archer_plus	clases_plus	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	25	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	26	minecraft:sugar	32				0			
+archer_plus	clases_plus	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	34	minecraft:splash_potion	1				0	STRONG_HEALING		
+archer_plus	clases_plus	inventory	35	minecraft:feather	32				0			
+archer_plus	clases_plus	armor	0	minecraft:leather_helmet	1	UNBREAKING:2,PROTECTION:2	invisibility:1,night_vision:1		0		-8337633	§l§9Archer+ Helemet
+archer_plus	clases_plus	armor	1	minecraft:leather_chestplate	1	UNBREAKING:2,PROTECTION:2	fire_resistance:1		0		-8337633	§l§9Archer+ Chestplate
+archer_plus	clases_plus	armor	2	minecraft:leather_leggings	1	UNBREAKING:2,PROTECTION:2			0		-8337633	§l§9Archer+ Leggings
+archer_plus	clases_plus	armor	3	minecraft:leather_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2	speed:1		0		-8337633	§l§9Archer+ Boots
+archer_plus	clases_plus	icon	0	minecraft:leather_chestplate	1				0			
+bard	clases	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§eBard Sword
+bard	clases	inventory	1	minecraft:ender_pearl	16				0			
+bard	clases	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	7	minecraft:sugar	16				0			
+bard	clases	inventory	8	minecraft:baked_potato	64				0			
+bard	clases	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	16	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	17	minecraft:magma_cream	16				0			
+bard	clases	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	25	minecraft:ghast_tear	16				0			
+bard	clases	inventory	26	minecraft:feather	16				0			
+bard	clases	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard	clases	inventory	34	minecraft:iron_ingot	16				0			
+bard	clases	inventory	35	minecraft:blaze_powder	16				0			
+bard	clases	armor	0	minecraft:golden_helmet	1	UNBREAKING:2,PROTECTION:2			0			§l§eBard Helmet
+bard	clases	armor	1	minecraft:golden_chestplate	1	UNBREAKING:2,PROTECTION:2			0			§l§eBard Chestplate
+bard	clases	armor	2	minecraft:golden_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§eBard Leggings
+bard	clases	armor	3	minecraft:golden_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2			0			§l§eBard Boots
+bard	clases	icon	0	minecraft:golden_helmet	1				0			
+bard_plus	clases_plus	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§eBard+ Sword
+bard_plus	clases_plus	inventory	1	minecraft:ender_pearl	16				0			
+bard_plus	clases_plus	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	7	minecraft:sugar	32				0			
+bard_plus	clases_plus	inventory	8	minecraft:baked_potato	64				0			
+bard_plus	clases_plus	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	16	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	17	minecraft:magma_cream	32				0			
+bard_plus	clases_plus	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	25	minecraft:ghast_tear	32				0			
+bard_plus	clases_plus	inventory	26	minecraft:feather	32				0			
+bard_plus	clases_plus	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+bard_plus	clases_plus	inventory	34	minecraft:iron_ingot	32				0			
+bard_plus	clases_plus	inventory	35	minecraft:blaze_powder	32				0			
+bard_plus	clases_plus	armor	0	minecraft:golden_helmet	1	UNBREAKING:2,PROTECTION:2	invisibility:1,night_vision:1		0			§l§eBard+ Helemet
+bard_plus	clases_plus	armor	1	minecraft:golden_chestplate	1	UNBREAKING:2,PROTECTION:2	fire_resistance:1		0			§l§eBard+ Chestplate
+bard_plus	clases_plus	armor	2	minecraft:golden_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§eBard+ Leggings
+bard_plus	clases_plus	armor	3	minecraft:golden_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2	speed:1		0			§l§eBard+ Boots
+bard_plus	clases_plus	icon	0	minecraft:golden_chestplate	1				0			
+rogue	clases	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§7Rogue Sword
+rogue	clases	inventory	1	minecraft:ender_pearl	16				0			
+rogue	clases	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	7	minecraft:golden_sword	1				0			
+rogue	clases	inventory	8	minecraft:baked_potato	64				0			
+rogue	clases	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	16	minecraft:golden_sword	1				0			
+rogue	clases	inventory	17	minecraft:golden_sword	1				0			
+rogue	clases	inventory	18	minecraft:sugar	16				0			
+rogue	clases	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	25	minecraft:golden_sword	1				0			
+rogue	clases	inventory	26	minecraft:golden_sword	1				0			
+rogue	clases	inventory	27	minecraft:feather	16				0			
+rogue	clases	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue	clases	inventory	34	minecraft:golden_sword	1				0			
+rogue	clases	inventory	35	minecraft:golden_sword	1				0			
+rogue	clases	armor	0	minecraft:chainmail_helmet	1	UNBREAKING:2,PROTECTION:2			0			§l§7Rogue Helmet
+rogue	clases	armor	1	minecraft:chainmail_chestplate	1	UNBREAKING:2,PROTECTION:2			0			§l§7Rogue Chestplate
+rogue	clases	armor	2	minecraft:chainmail_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§7Rogue Leggings
+rogue	clases	armor	3	minecraft:chainmail_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2			0			§l§7Rogue Boots
+rogue	clases	icon	0	minecraft:chainmail_helmet	1				0			
+rogue_plus	clases_plus	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§7Rogue+ Sword
+rogue_plus	clases_plus	inventory	1	minecraft:ender_pearl	16				0			
+rogue_plus	clases_plus	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	7	minecraft:golden_sword	1				0			
+rogue_plus	clases_plus	inventory	8	minecraft:baked_potato	64				0			
+rogue_plus	clases_plus	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	16	minecraft:golden_sword	1				0			
+rogue_plus	clases_plus	inventory	17	minecraft:golden_sword	1				0			
+rogue_plus	clases_plus	inventory	18	minecraft:sugar	32				0			
+rogue_plus	clases_plus	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	25	minecraft:golden_sword	1				0			
+rogue_plus	clases_plus	inventory	26	minecraft:golden_sword	1				0			
+rogue_plus	clases_plus	inventory	27	minecraft:feather	32				0			
+rogue_plus	clases_plus	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+rogue_plus	clases_plus	inventory	34	minecraft:golden_sword	1				0			
+rogue_plus	clases_plus	inventory	35	minecraft:golden_sword	1				0			
+rogue_plus	clases_plus	armor	0	minecraft:chainmail_helmet	1	UNBREAKING:2,PROTECTION:2	invisibility:1,night_vision:1		0			§l§7Rogue+ Helemet
+rogue_plus	clases_plus	armor	1	minecraft:chainmail_chestplate	1	UNBREAKING:2,PROTECTION:2	fire_resistance:1		0			§l§7Rogue+ Chestplate
+rogue_plus	clases_plus	armor	2	minecraft:chainmail_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§7Rogue+ Leggings
+rogue_plus	clases_plus	armor	3	minecraft:chainmail_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2	speed:1		0			§l§7Rogue+ Boots
+rogue_plus	clases_plus	icon	0	minecraft:chainmail_chestplate	1				0			
+python	clases	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§fPython Sword
+python	clases	inventory	1	minecraft:ender_pearl	16				0			
+python	clases	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+python	clases	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+python	clases	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+python	clases	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+python	clases	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+python	clases	inventory	7	minecraft:splash_potion	1				0	STRONG_HEALING		
+python	clases	inventory	8	minecraft:baked_potato	64				0			
+python	clases	inventory	9	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	10	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	11	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	12	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	13	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	14	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	15	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	16	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	17	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	18	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	19	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	20	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	21	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	22	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	23	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	24	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	25	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	26	minecraft:feather	16				0			
+python	clases	inventory	27	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	28	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	29	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	30	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	31	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	32	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	33	minecraft:splash_potion	1				0	HEALING		
+python	clases	inventory	34	minecraft:splash_potion	1				0	STRONG_HEALING		
+python	clases	inventory	35	minecraft:sugar	16				0			
+python	clases	armor	0	minecraft:iron_helmet	1	UNBREAKING:2,PROTECTION:2			0			§l§fPython Helmet
+python	clases	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2,PROTECTION:2			0			§l§fPython Chestplate
+python	clases	armor	2	minecraft:iron_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§fPython Leggings
+python	clases	armor	3	minecraft:diamond_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2			0			§l§fPython Boots
+python	clases	icon	0	minecraft:iron_helmet	1				0			
+python_plus	clases_plus	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§fPython+ Sword
+python_plus	clases_plus	inventory	1	minecraft:ender_pearl	16				0			
+python_plus	clases_plus	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+python_plus	clases_plus	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+python_plus	clases_plus	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+python_plus	clases_plus	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+python_plus	clases_plus	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+python_plus	clases_plus	inventory	7	minecraft:splash_potion	1				0	STRONG_HEALING		
+python_plus	clases_plus	inventory	8	minecraft:baked_potato	64				0			
+python_plus	clases_plus	inventory	9	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	10	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	11	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	12	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	13	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	14	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	15	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	16	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	17	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	18	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	19	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	20	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	21	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	22	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	23	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	24	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	25	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	26	minecraft:feather	64				0			
+python_plus	clases_plus	inventory	27	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	28	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	29	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	30	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	31	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	32	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	33	minecraft:splash_potion	1				0	HEALING		
+python_plus	clases_plus	inventory	34	minecraft:splash_potion	1				0	STRONG_HEALING		
+python_plus	clases_plus	inventory	35	minecraft:sugar	64				0			
+python_plus	clases_plus	armor	0	minecraft:iron_helmet	1	UNBREAKING:2,PROTECTION:2	invisibility:1,night_vision:1		0			§l§fPython+ Helmet
+python_plus	clases_plus	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2,PROTECTION:2	fire_resistance:1		0			§l§fPython+ Chestplate
+python_plus	clases_plus	armor	2	minecraft:iron_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§fPython+ Leggings
+python_plus	clases_plus	armor	3	minecraft:diamond_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2	speed:1		0			§l§fPython+ Boots
+python_plus	clases_plus	icon	0	minecraft:diamond_chestplate	1				0			
+diamond	clases	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:1			0			§l§bDiamond Sword
+diamond	clases	inventory	1	minecraft:ender_pearl	16				0			
+diamond	clases	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	7	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	8	minecraft:baked_potato	64				0			
+diamond	clases	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	16	minecraft:potion	1				0	NIGHT_VISION		
+diamond	clases	inventory	17	minecraft:potion	1				0	NIGHT_VISION		
+diamond	clases	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	25	minecraft:potion	1				0	FIRE_RESISTANCE		
+diamond	clases	inventory	26	minecraft:potion	1				0	FIRE_RESISTANCE		
+diamond	clases	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond	clases	inventory	34	minecraft:potion	1				0	SWIFTNESS		
+diamond	clases	inventory	35	minecraft:potion	1				0	SWIFTNESS		
+diamond	clases	armor	0	minecraft:diamond_helmet	1	UNBREAKING:2,PROTECTION:2			0			§l§bDiamond Helmet
+diamond	clases	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2,PROTECTION:2			0			§l§bDiamond Chestplate
+diamond	clases	armor	2	minecraft:diamond_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§bDiamond Leggings
+diamond	clases	armor	3	minecraft:diamond_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2			0			§l§bDiamond Boots
+diamond	clases	icon	0	minecraft:diamond_helmet	1				0			
+diamond_plus	clases_plus	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§bDiamond+ Sword
+diamond_plus	clases_plus	inventory	1	minecraft:ender_pearl	16				0			
+diamond_plus	clases_plus	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	7	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	8	minecraft:baked_potato	64				0			
+diamond_plus	clases_plus	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	16	minecraft:stick	1			switch_stick	0			
+diamond_plus	clases_plus	inventory	17	minecraft:feather	1			rocket	0			
+diamond_plus	clases_plus	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	25	minecraft:ender_pearl	1			aggressive_pearl	0			
+diamond_plus	clases_plus	inventory	26	minecraft:iron_ingot	1			tank_mode	0			
+diamond_plus	clases_plus	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+diamond_plus	clases_plus	inventory	34	minecraft:blaze_powder	1			strength	0			
+diamond_plus	clases_plus	inventory	35	minecraft:golden_apple	16				0			
+diamond_plus	clases_plus	armor	0	minecraft:diamond_helmet	1	UNBREAKING:2,PROTECTION:2	invisibility:1,night_vision:1		0			§l§bDiamond+ Helmet
+diamond_plus	clases_plus	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2,PROTECTION:2	fire_resistance:1		0			§l§bDiamond+ Chestplate
+diamond_plus	clases_plus	armor	2	minecraft:diamond_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§bDiamond+ Leggings
+diamond_plus	clases_plus	armor	3	minecraft:diamond_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2	speed:1		0			§l§bDiamond+ Boots
+diamond_plus	clases_plus	icon	0	minecraft:diamond_chestplate	1				0			
+angel	rangos	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§6Angel Sword
+angel	rangos	inventory	1	minecraft:ender_pearl	16				0			
+angel	rangos	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	7	minecraft:blaze_powder	1			strength	0			
+angel	rangos	inventory	8	minecraft:golden_apple	16				0			
+angel	rangos	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	16	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	17	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	25	minecraft:flint	1			zap	0			
+angel	rangos	inventory	26	minecraft:ender_pearl	1			aggressive_pearl	0			
+angel	rangos	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+angel	rangos	inventory	34	minecraft:blaze_rod	1			life_steal	0			
+angel	rangos	inventory	35	minecraft:iron_ingot	1			tank_mode	0			
+angel	rangos	armor	0	minecraft:diamond_helmet	1	UNBREAKING:2,PROTECTION:2	invisibility:1,night_vision:1		0			§l§6Angel Helmet
+angel	rangos	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2,PROTECTION:2	fire_resistance:1		0			§l§6Angel Chestplate
+angel	rangos	armor	2	minecraft:diamond_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§6Angel Leggings
+angel	rangos	armor	3	minecraft:diamond_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2	speed:1		0			§l§6Angel Boots
+angel	rangos	icon	0	minecraft:music_disc_blocks	1				0			
+darkiel	rangos	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§dDarkiel Sword
+darkiel	rangos	inventory	1	minecraft:ender_pearl	16				0			
+darkiel	rangos	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	7	minecraft:blaze_powder	1			strength	0			
+darkiel	rangos	inventory	8	minecraft:golden_apple	16				0			
+darkiel	rangos	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	16	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	17	minecraft:egg	1			ball_of_rage	0			
+darkiel	rangos	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	25	minecraft:flint	1			zap	0			
+darkiel	rangos	inventory	26	minecraft:ender_pearl	1			aggressive_pearl	0			
+darkiel	rangos	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+darkiel	rangos	inventory	34	minecraft:blaze_rod	1			life_steal	0			
+darkiel	rangos	inventory	35	minecraft:iron_ingot	1			tank_mode	0			
+darkiel	rangos	armor	0	minecraft:diamond_helmet	1	UNBREAKING:2,PROTECTION:2	invisibility:1,night_vision:1		0			§l§dDarkiel Helmet
+darkiel	rangos	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2,PROTECTION:2	fire_resistance:1		0			§l§dDarkiel Chestplate
+darkiel	rangos	armor	2	minecraft:diamond_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§dDarkiel Leggings
+darkiel	rangos	armor	3	minecraft:diamond_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2	speed:1		0			§l§dDarkiel Boots
+darkiel	rangos	icon	0	minecraft:pink_wool	1				0			
+arcangel	rangos	inventory	0	minecraft:diamond_sword	1	UNBREAKING:2,SHARPNESS:2			0			§l§cArcangel Sword
+arcangel	rangos	inventory	1	minecraft:ender_pearl	16				0			
+arcangel	rangos	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	7	minecraft:blaze_powder	2			strength	0			
+arcangel	rangos	inventory	8	minecraft:golden_apple	32				0			
+arcangel	rangos	inventory	9	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	16	minecraft:gold_nugget	1			focus_mode	0			
+arcangel	rangos	inventory	17	minecraft:egg	1			ball_of_rage	0			
+arcangel	rangos	inventory	18	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	25	minecraft:flint	2			zap	0			
+arcangel	rangos	inventory	26	minecraft:ender_pearl	2			aggressive_pearl	0			
+arcangel	rangos	inventory	27	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+arcangel	rangos	inventory	34	minecraft:blaze_rod	2			life_steal	0			
+arcangel	rangos	inventory	35	minecraft:iron_ingot	2			tank_mode	0			
+arcangel	rangos	armor	0	minecraft:diamond_helmet	1	UNBREAKING:2,PROTECTION:2	invisibility:1,night_vision:1		0			§l§cArcangel Helmet
+arcangel	rangos	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2,PROTECTION:2	fire_resistance:1		0			§l§cArcangel Chestplate
+arcangel	rangos	armor	2	minecraft:diamond_leggings	1	UNBREAKING:2,PROTECTION:2			0			§l§cArcangel Leggings
+arcangel	rangos	armor	3	minecraft:diamond_boots	1	UNBREAKING:2,PROTECTION:2,FEATHER_FALLING:2	speed:1		0			§l§cArcangel Boots
+arcangel	rangos	icon	0	minecraft:fire	1				0			
+legends	rangos	inventory	0	minecraft:diamond_sword	1	UNBREAKING:3,SHARPNESS:3,FIRE_ASPECT:1			0			§l§5Legends Sword
+legends	rangos	inventory	1	minecraft:ender_pearl	15				0			
+legends	rangos	inventory	2	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	3	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	4	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	5	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	6	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	7	minecraft:blaze_powder	3			strength	0			
+legends	rangos	inventory	8	minecraft:golden_apple	64				0			
+legends	rangos	inventory	9	minecraft:enchanted_golden_apple	1				0			
+legends	rangos	inventory	10	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	11	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	12	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	13	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	14	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	15	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	16	minecraft:gold_nugget	1			focus_mode	0			
+legends	rangos	inventory	17	minecraft:egg	2			ball_of_rage	0			
+legends	rangos	inventory	18	minecraft:nether_star	1			ninja_star	0			
+legends	rangos	inventory	19	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	20	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	21	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	22	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	23	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	24	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	25	minecraft:flint	3			zap	0			
+legends	rangos	inventory	26	minecraft:ender_pearl	3			aggressive_pearl	0			
+legends	rangos	inventory	27	minecraft:zombie_spawn_egg	1			portable_bard	5			
+legends	rangos	inventory	28	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	29	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	30	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	31	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	32	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	33	minecraft:splash_potion	1				0	STRONG_HEALING		
+legends	rangos	inventory	34	minecraft:blaze_rod	3			life_steal	0			
+legends	rangos	inventory	35	minecraft:iron_ingot	3			tank_mode	0			
+legends	rangos	armor	0	minecraft:diamond_helmet	1	UNBREAKING:2,PROTECTION:3	invisibility:1,night_vision:1		0			§l§5Legends Helmet
+legends	rangos	armor	1	minecraft:diamond_chestplate	1	UNBREAKING:2,PROTECTION:3	fire_resistance:1		0			§l§5Legends Chestplate
+legends	rangos	armor	2	minecraft:diamond_leggings	1	UNBREAKING:2,PROTECTION:3			0			§l§5Legends Leggings
+legends	rangos	armor	3	minecraft:diamond_boots	1	UNBREAKING:2,PROTECTION:3,FEATHER_FALLING:3	speed:2		0			§l§5Legends Boots
+legends	rangos	icon	0	minecraft:portal	1				0			

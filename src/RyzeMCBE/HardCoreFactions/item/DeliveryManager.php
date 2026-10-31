@@ -78,6 +78,11 @@ final class DeliveryManager{
                 $this->storage->fail(new \RuntimeException("Recibo pendiente no coincide con el inventario nativo: " . $id)); return;
             }
             if($overflow === null){
+                if(($record['action']['type']??'')==='kit' && !\RyzeMCBE\HardCoreFactions\kit\KitManager::fits($player,ItemCodec::decodeAll($record['items']),ItemCodec::decodeAll($record['armor']))){
+                    $this->actionOutcome($record,false);
+                    unset($this->records[$id],$this->ready[$id],$this->processing[$id]);$this->stage();$this->storage->flush();
+                    $player->sendMessage('§cNo tienes espacio suficiente para recibir el kit.');return;
+                }
                 $debits = ItemCodec::decodeAll($record["debitItems"] ?? []);
                 if(!self::canDebit($player,$debits)){
                     $this->actionOutcome($record,false);
@@ -107,6 +112,7 @@ final class DeliveryManager{
                 foreach(ItemCodec::decodeAll($record["items"]) as $item){array_push($leftovers, ...$player->getInventory()->addItem($item));}
                 foreach(ItemCodec::decodeAll($record["armor"]) as $slot => $item){
                     if($player->getArmorInventory()->getItem($slot)->isNull()){$player->getArmorInventory()->setItem($slot, $item);}
+                    elseif(($record['action']['type']??'')==='kit'){array_push($leftovers,...$player->getInventory()->addItem($item));}
                     else{$leftovers[] = $item;}
                 }
                 $overflow = ItemCodec::encodeAll($leftovers);
@@ -140,7 +146,10 @@ final class DeliveryManager{
         return true;
     }
     private function actionOutcome(array $record,bool $success) : void{
-        if(($record['action']??[])!==[]){$this->core->getAirDropManager()->deliveryOutcome($record['action'],$success);}
+        $action=$record['action']??[];
+        if(($action['type']??'')==='kit'){
+            if(!$success){$this->core->getKitManager()->deliveryFailed($record['owner'],$action);}
+        }elseif(!in_array($action['type']??'',['crate','package'],true) && $action!==[]){$this->core->getAirDropManager()->deliveryOutcome($action,$success);}
     }
 
     private function finish(HcfPlayer $player, string $id) : void{
@@ -160,6 +169,10 @@ final class DeliveryManager{
             }
             foreach(ItemCodec::decodeAll($record["overflow"]) as $item){$position->getWorld()->dropItem($position, $item);}
             $player->forgetDelivery($id); unset($this->processing[$id]);
+            if(($record['action']['type']??'')==='crate'){$this->core->getCrateManager()->executeRewards($player,$record['action']);}
+            elseif(($record['action']['type']??'')==='package'){
+                $position->getWorld()->addParticle($position,new \pocketmine\world\particle\HugeExplodeParticle());
+            }
             if($player->isConnected()){foreach($record["messages"] ?? [] as $message){$player->sendMessage($message);}}
             $this->tick();
         });

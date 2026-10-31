@@ -37,58 +37,75 @@ final class MenuManager implements Listener{
     private array $catalogues = [];
     private array $catalogueSelections = [];
     private array $editors = [];
+    private array $editorClosed = [];
     /** Double-chest editor with a per-transaction authorization check and an optimistic save callback. */
     public function editDoubleChest(Player $player,string $title,array $items,Closure $allowed,Closure $save) : void{
+        $this->editInventory($player,$title,$items,$allowed,$save);
+    }
+    public function editInventory(Player $player,string $title,array $items,Closure $allowed,Closure $save,string $type=InvMenu::TYPE_DOUBLE_CHEST,bool $internalOnly=false,?Closure $closed=null) : void{
         if(!$this->core->isReady() || !$allowed($player)){return;}
         $this->replace($player);$id=FactionManager::uuid($player);
-        $menu=InvMenu::create(InvMenu::TYPE_DOUBLE_CHEST);$menu->setName($title);$menu->getInventory()->setContents($items);
+        $menu=InvMenu::create($type);$menu->setName($title);$menu->getInventory()->setContents($items);
         $this->editors[$id]=$menu;
-        $menu->setListener(fn(InvMenuTransaction $tx):InvMenuTransactionResult=>
-            $this->core->isReady() && $allowed($tx->getPlayer()) ? $tx->continue() : $tx->discard());
+        if($closed!==null){$this->editorClosed[$id]=$closed;}
+        $menu->setListener(function(InvMenuTransaction $tx) use($menu,$allowed,$internalOnly):InvMenuTransactionResult{
+            if(!$this->core->isReady() || !$allowed($tx->getPlayer())){return $tx->discard();}
+            if($internalOnly){
+                foreach($tx->getTransaction()->getActions() as $action){
+                    if(!$action instanceof SlotChangeAction || $action->getInventory()!==$menu->getInventory()){return $tx->discard();}
+                }
+            }
+            return $tx->continue();
+        });
         $menu->setInventoryCloseListener(function(Player $p,Inventory $inventory) use($menu,$allowed,$save):void{
             $id=FactionManager::uuid($p);
             if(($this->editors[$id]??null)!==$menu){return;}
             unset($this->editors[$id]);$items=$inventory->getContents();$menu->setInventory(null);
+            $this->editorFinished($id);
             if($this->core->isReady() && $allowed($p)){$save($p,$items);}
         });
         $menu->send($player,callback:function(bool $success) use($player,$id,$menu):void{
-            if(!$success && ($this->editors[$id]??null)===$menu){unset($this->editors[$id]);$menu->setInventory(null);}
+            if(!$success && ($this->editors[$id]??null)===$menu){unset($this->editors[$id]);$menu->setInventory(null);$this->editorFinished($id);}
             elseif($success && !$this->core->isReady()){$this->closeEditor($player);}
         });
+    }
+    private function editorFinished(string $id) : void{
+        $closed=$this->editorClosed[$id]??null;unset($this->editorClosed[$id]);if($closed!==null){$closed();}
     }
     private function closeEditor(Player $player) : void{
         $id=FactionManager::uuid($player);$menu=$this->editors[$id]??null;if($menu===null){return;}
         unset($this->editors[$id]);
+        $this->editorFinished($id);
         if($player->getCurrentWindow()===$menu->getInventory()){$player->removeCurrentWindow();}
         $session=InvMenuHandler::getPlayerManager()->getNullable($player);
         if($session?->dispatcher!==null){$queued=$session->dispatcher->after_finalization;$session->dispatcher->after_finalization=null;if($queued!==null && $queued[2]!==null){$queued[2](false);}}
         $session?->finalize();$menu->setInventory(null);
     }
-    public function catalogue(Player $player, string $title, array $items, ?Closure $select = null) : void{
+    public function catalogue(Player $player, string $title, array $items, ?Closure $select = null,string $type=InvMenu::TYPE_DOUBLE_CHEST,?int $exitSlot=49) : void{
         if(!$this->core->isReady()){return;}
         $uuid = FactionManager::uuid($player); $previous = $this->catalogues[$uuid] ?? null;
         // InvMenu::send owns the normal close/open handshake between catalogues.
         // Full session finalization here would discard its network ACK queue.
         if($previous === null || $player->getCurrentWindow() !== $previous->getInventory()){$this->replace($player);}
         unset($this->catalogueSelections[$uuid]);
-        $menu = InvMenu::create(InvMenu::TYPE_DOUBLE_CHEST); $menu->setName($title);
+        $menu = InvMenu::create($type); $menu->setName($title);
         $menu->getInventory()->setContents($items); $this->catalogues[$uuid] = $menu;
-        $menu->setListener(function(InvMenuTransaction $transaction) use ($menu, $select) : InvMenuTransactionResult{
+        $menu->setListener(function(InvMenuTransaction $transaction) use ($menu, $select,$exitSlot) : InvMenuTransactionResult{
             $result = $transaction->discard(); $slot = $transaction->getAction()->getSlot();
-            if($slot === 49 || $select !== null){
-                $result->then(function(Player $p) use($menu,$select,$slot):void{
+            if($slot === $exitSlot || $select !== null){
+                $result->then(function(Player $p) use($menu,$select,$slot,$exitSlot):void{
                     $uuid = FactionManager::uuid($p);
                     if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || isset($this->catalogueSelections[$uuid]) ||
                         ($this->catalogues[$uuid] ?? null) !== $menu || $p->getCurrentWindow() !== $menu->getInventory()){return;}
                     $this->catalogueSelections[$uuid] = $menu; $world = $p->getWorld();
                     // then() still runs inside PlayerNetwork::processCurrent().
                     // Escape that callback before closing or sending an inventory.
-                    $this->core->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use($p,$uuid,$world,$menu,$select,$slot):void{
+                    $this->core->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use($p,$uuid,$world,$menu,$select,$slot,$exitSlot):void{
                         if(($this->catalogueSelections[$uuid] ?? null) !== $menu){return;}
                         unset($this->catalogueSelections[$uuid]);
                         if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || $p->getWorld() !== $world ||
                             ($this->catalogues[$uuid] ?? null) !== $menu || $p->getCurrentWindow() !== $menu->getInventory()){return;}
-                        if($slot === 49){$p->removeCurrentWindow();}
+                        if($slot === $exitSlot){$p->removeCurrentWindow();}
                         elseif($select !== null){$select($p,$slot);}
                     }), 1);
                 });

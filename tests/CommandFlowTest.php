@@ -104,7 +104,7 @@ foreach($map->getCommand('prefix')->getNetworkOverloads($a) as $overload){
 commandCheck(($prefixOptions['setemote'][2]->enum?->getValues() ?? []) === \RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::emotes() &&
     ($prefixOptions['setparticle'][2]->enum?->getValues() ?? []) === \RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::particles(), 'prefix npc autocompleta el catalogo compartido segun la accion');
 commandCheck(count($map->getCommand('prefix')->getNetworkOverloads($b)) === 1, 'jugador conserva /prefix publico y no ve variantes administrativas');
-commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===59,"los 59 comandos principales tienen esquema y registro nativo");
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===62,"los 62 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
 $map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");
@@ -124,7 +124,7 @@ commandCheck(str_contains(end($a->messages),"confirmando"),"ruta nativa respeta 
 $map->dispatch($a,"f info");commandCheck(str_contains(end($a->messages),"Alpha"),"info sin argumento conserva la consulta a la propia faccion");
 $root=$map->getCommand("f");$metadata=$root->getNetworkOverloads($b);$visible=[];foreach($metadata as $overload){$first=$overload->getParameters()[0]??null;if($first?->enum!==null){array_push($visible,...$first->enum->getValues());}}
 commandCheck(in_array("who",$visible,true)&&!in_array("setbalance",$visible,true),"autocompletado conserva aliases y oculta subcomandos sin permiso");
-$map->dispatch($a,"crate place Missing");commandCheck(str_contains(end($a->messages),"Missing"),"crate place mantiene su validacion de existencia");
+$map->dispatch($a,"crate place Missing");commandCheck(str_contains(strtolower(end($a->messages)),"missing"),"crate place mantiene su validacion de existencia");
 $registry->tick();$syncs=$a->getNetworkSession()->commandSyncs;$registry->tick();commandCheck($a->getNetworkSession()->commandSyncs===$syncs,"listas sin cambios no reenvian comandos cada segundo");
 $core->getFactionManager()->state()->observe("carol","Carol");$registry->tick();commandCheck($a->getNetworkSession()->commandSyncs===$syncs+1 && in_array("Carol",$registry->suggestions("player",$a),true),"un nombre nuevo actualiza sugerencias sin consulta SQL bloqueante");
 $state=$core->getFactionManager()->state();$state->create("carol","Beta",time());$registry->tick();commandCheck(in_array("Beta",$registry->suggestions("faction",$a),true),"facciones creadas actualizan sugerencias dinamicas");
@@ -144,7 +144,7 @@ $abilityTarget=new \RyzeMCBE\HardCoreFactions\player\HcfPlayer("Ability Target",
 $map->dispatch($a,'abilities give stormbreaker "Ability Target" 3');$sql->drain();$gift=$abilityTarget->getInventory()->getContents();
 commandCheck(count($gift)===1 && array_values($gift)[0]->getCount()===3,"abilities give procesa nombre entre comillas y cantidad por API nativa");
 $map->dispatch($a,'abilities giveall "Ability Target" 2');$sql->drain();$gift=$abilityTarget->getInventory()->getContents();
-commandCheck(count($gift)===23,"abilities giveall acepta count en el parser nativo");
+commandCheck(count($gift)===37,"abilities giveall acepta count en el parser nativo");
 $map->dispatch($a,'airdrop give "Ability Target" 65');$sql->drain();$tokens=array_filter($abilityTarget->getInventory()->getContents(),static fn($i)=>\RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::isToken($i));
 commandCheck(count($tokens)===2&&array_sum(array_map(static fn($i)=>$i->getCount(),$tokens))===65,'alias AirDrop nativo procesa nombre entre comillas y entrega pilas validas');
 $a->getInventory()->setItemInHand(new \pocketmine\item\Item('diamond'));
@@ -186,6 +186,53 @@ $core->enabled=false;
 $beforeDisabled=$core->getFactionManager()->state()->balance("bob");$map->dispatch($a,"money give Bob 10");
 commandCheck($map->getCommand("money")->getNetworkOverloads($a)===[] && $core->getFactionManager()->state()->balance("bob")===$beforeDisabled,"un plugin deshabilitado no anuncia ni ejecuta comandos");
 $core->enabled=true;
+$map->dispatch($a,'kitadmin category create general General');
+$map->dispatch($a,'kitadmin create native general 7200 none');$sql->drain();
+commandCheck($core->getKitManager()->find('native')['category']==='general' && $core->getKitManager()->find('native')['cooldown']===7200,'kitadmin create usa categoria, cooldown y permiso a traves del parser nativo');
+$map->dispatch($a,'kitadmin setdisplay native none');$map->dispatch($a,'kitadmin setcooldown native 3600');$sql->drain();
+commandCheck($core->getKitManager()->find('native')['format']==='none' && $core->getKitManager()->find('native')['cooldown']===3600,'setdisplay conserva texto literal y setcooldown actualiza el kit');
+$map->dispatch($b,'kitadmin disable native');
+commandCheck($core->getKitManager()->find('native')['enabled']===true,'las nuevas rutas administrativas revalidan OP en RyzeMP');
+$crates=$core->getCrateManager();
+$record=['name'=>'Test','format'=>'Test','color'=>'&6','menu'=>'CHEST','rewards'=>1,'effect'=>'NONE','hologram'=>[],'entries'=>[],'position'=>null,'version'=>'initial'];
+(new ReflectionProperty($crates,'crates'))->setValue($crates,['test'=>$record,'other'=>[...$record,'name'=>'Other']]);
+$map->dispatch($a,'crate edit effect Test NONE');$sql->drain();
+$editOptions=[];$removeParameters=[];
+foreach($map->getCommand('crate')->getNetworkOverloads($a) as $overload){
+    $p=$overload->getParameters();$action=($p[0]??null)?->enum?->getValues()??[];
+    if($action===['edit']){
+        commandCheck(($p[1]->enum??null)!==null && !$p[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum,'edit anuncia una opcion fija antes del nombre de crate');
+        foreach($p[1]->enum->getValues() as $field){$editOptions[$field]=$p;}
+    }elseif($action===['remove']){$removeParameters=$p;}
+}
+$fields=array_keys($editOptions);sort($fields);
+commandCheck($fields===['content','effect','hologram','keyitem','rewards'],'edit sugiere solo sus cinco opciones, sin mezclar nombres de crates ni rutas antiguas');
+foreach($editOptions as $field=>$p){commandCheck(in_array('Test',$p[2]->enum?->getValues()??[],true)&&!$p[2]->isOptional,'edit '.$field.' exige y autocompleta el nombre en la siguiente posicion');}
+commandCheck(count($removeParameters)===2 && $removeParameters[1]->paramName==='namecrate' && !$removeParameters[1]->isOptional && in_array('Test',$removeParameters[1]->enum?->getValues()??[],true),'remove anuncia namecrate obligatorio con las crates existentes');
+commandCheck(($editOptions['effect'][3]->enum?->getValues()??[])===\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS && count($editOptions['effect'][3]->enum->getValues())===57,'edit effect autocompleta todos los 56 efectos y NONE');
+commandCheck($editOptions['effect'][2]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum && $removeParameters[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum,'edit y remove anuncian nombre de crate como enum fuerte para permitir sugerir los argumentos posteriores en Bedrock');
+commandCheck(in_array('excitedly_dancing',$effectOptions['setemote'][2]->enum?->getValues()??[],true) && in_array('salsa_dancing',$effectOptions['setemote'][2]->enum?->getValues()??[],true) && in_array('doing_aerobics',$effectOptions['setemote'][2]->enum?->getValues()??[],true),'NPC autocompleta los tres bailes importados de Java');
+$map->dispatch($a,'crate edit rewards Test 2');$map->dispatch($a,'crate edit hologram Test &6Primera linea{n}&eSegunda');$map->dispatch($a,'crate edit effect Test HEART');$sql->drain();
+commandCheck($crates->definitions()['test']['rewards']===2 && $crates->definitions()['test']['hologram']===['&6Primera linea','&eSegunda'] && $crates->definitions()['test']['effect']==='HEART','las opciones edit conservan crate, tipo y texto completo por el parser real');
+$beforeEdit=$crates->definitions();$a->messages=[];
+foreach(['crate edit','crate edit content','crate edit rewards Test','crate edit unknown Test','crate edit effect Test invalid'] as $line){$map->dispatch($a,$line);}
+commandCheck($crates->definitions()===$beforeEdit && !str_contains(implode('\n',$a->messages),'does not exist! '),'edit incompleto o invalido se rechaza sin modificar datos ni buscar una crate vacia');
+$map->dispatch($a,'crate edit Test format &bFormato anterior');$sql->drain();
+commandCheck($crates->definitions()['test']['format']==='&bFormato anterior','la sintaxis antigua de edicion sigue ejecutandose sin mezclarse con el autocompletado');
+$commandPlayers=$server->players;$server->players=[]; // Hologram visibility has its own packet-level flow.
+$position=new \pocketmine\world\Position(8,64,8,$world);$elsewhere=new \pocketmine\world\Position(9,64,9,$world);
+$map->dispatch($a,'crate place Test');$crates->breakBlock($a,$position);$sql->drain();
+$placed=$crates->definitions();$map->dispatch($a,'crate remove');$crates->breakBlock($a,$position);
+commandCheck($crates->definitions()===$placed && $crates->at($position)==='test','remove sin nombre no arma una retirada por toque');
+$map->dispatch($a,'crate remove Missing');$map->dispatch($b,'crate remove Test');
+commandCheck($crates->at($position)==='test','remove conserva validacion de existencia y restriccion OP');
+$map->dispatch($console,'crates remove Test');
+commandCheck($crates->at($position)===null && $crates->exists('test') && $crates->definitions()['test']['format']==='&bFormato anterior','consola y alias retiran inmediatamente por nombre conservando la definicion');
+$removed=$crates->definitions();$map->dispatch($a,'crate remove Test');$crates->breakBlock($a,$elsewhere);
+commandCheck($crates->definitions()===$removed && $crates->at($elsewhere)===null,'retirar una crate sin colocar no modifica datos ni deja acciones por toque');
+$map->dispatch($a,'crate place Test');$crates->breakBlock($a,$elsewhere);$sql->drain();
+commandCheck($crates->at($elsewhere)==='test','la crate retirada por nombre se puede recolocar una sola vez');
+$server->players=$commandPlayers;
 $registry->shutdown();commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null&&$map->getCommand("foreign")===$foreign,"shutdown retira comandos y aliases de la API nativa");
 commandCheck($sql->waitCalls===0,"registro, sugerencias y comandos no esperan SQL");
 $server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);

@@ -27,13 +27,16 @@ namespace pocketmine\event\entity{
         public function __construct(private object $entity, private int $cause = self::CAUSE_FALL){}
         private float $damage = 2;
         public function getBaseDamage() : float{return $this->damage;}
-        public function getFinalDamage() : float{return $this->damage;}
+        private array $modifiers=[];
+        public function getModifier(int $type) : float{return $this->modifiers[$type]??0.0;}
+        public function setModifier(float $damage,int $type) : void{$this->modifiers[$type]=$damage;}
+        public function getFinalDamage() : float{return $this->damage+array_sum($this->modifiers);}
         public function setBaseDamage(float $damage) : void{$this->damage=$damage;}
         public function getEntity() : object{return $this->entity;}
         public function getCause() : int{return $this->cause;}
     }
     class EntityDamageByEntityEvent extends EntityDamageEvent{
-        public function __construct(private ?object $damager, object $entity, int $cause = self::CAUSE_ENTITY_ATTACK){parent::__construct($entity, $cause);}
+        public function __construct(private ?object $damager, object $entity, int $cause = self::CAUSE_ENTITY_ATTACK,float $damage=2){parent::__construct($entity, $cause);$this->setBaseDamage($damage);}
         public function getDamager() : ?object{return $this->damager;}
     }
     class EntityDamageByChildEntityEvent extends EntityDamageByEntityEvent{public ?object $child=null; public function getChild() : ?object{return $this->child;}}

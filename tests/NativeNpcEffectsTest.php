@@ -38,6 +38,7 @@ $counts=['flame'=>6,'heart'=>5,'portal'=>8,'enchant'=>6,'critical'=>8,'villager'
     'dust_purple'=>6,'dust_blue'=>6,'dust_red'=>6,'rainbow'=>6];
 nativeEffectCheck(array_keys($counts)===array_slice(Effects::particles(),1),'los 26 efectos registrados tienen cobertura nativa');
 $nativeConverter=TypeConverter::getInstance();
+nativeEffectCheck(nativeEffectEncode(Design::particle('redstone'),new Vector3(0,0,0))[0]->eventData===0xffff0000,'redstone de NPC conserva el RGB rojo puro que usa Java');
 foreach($counts as $name=>$count){
     $particle=Design::particle($name);
     $packets=nativeEffectEncode($particle,new Vector3(500,65,500));

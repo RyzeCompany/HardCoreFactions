@@ -125,6 +125,8 @@ namespace pocketmine\item{
         public function setString(string $key, string $value) : self{$this->values[$key]=$value; return $this;}
         public function getInt(string $key, int $default = 0) : int{return (int)($this->values[$key] ?? $default);}
         public function setInt(string $key, int $value) : self{$this->values[$key]=$value; return $this;}
+        public function setDouble(string $key,float $value) : self{$this->values[$key]=$value;return $this;}
+        public function getDouble(string $key,float $default=0.0) : float{return (float)($this->values[$key]??$default);}
         public function getByte(string $key, int $default) : int{return $this->values[$key] ?? $default;}
         public function setByte(string $key, int $value) : self{$this->values[$key] = $value; return $this;}
     }
@@ -141,7 +143,7 @@ namespace pocketmine\item{
         public function addEnchantment(object $enchantment) : self{return $this;}
         public function nbtSerialize(int $slot=-1) : \pocketmine\nbt\tag\CompoundTag{
             $tag=\pocketmine\nbt\tag\CompoundTag::create()->setString("Name",$this->kind)->setInt("Count",$this->count)->setInt("Slot",$slot);
-            $private=\pocketmine\nbt\tag\CompoundTag::create(); foreach($this->tag->values as $k=>$v){if($v instanceof \pocketmine\nbt\tag\Tag){$private->setTag($k,clone $v);}elseif(is_int($v)){$private->setInt($k,$v);}else{$private->setString($k,$v);}}
+            $private=\pocketmine\nbt\tag\CompoundTag::create(); foreach($this->tag->values as $k=>$v){if($v instanceof \pocketmine\nbt\tag\Tag){$private->setTag($k,clone $v);}elseif(is_int($v)){$private->setInt($k,$v);}elseif(is_float($v)){$private->setDouble($k,$v);}else{$private->setString($k,$v);}}
             if($this->lore !== []){$private->setTag("display",\pocketmine\nbt\tag\CompoundTag::create()->setTag("Lore",new \pocketmine\nbt\tag\ListTag(array_map(static fn(string $line)=>new \pocketmine\nbt\tag\StringTag($line),$this->lore))));}
             return $tag->setTag("tag",$private);
         }
@@ -220,6 +222,7 @@ namespace pocketmine\inventory{
     use pocketmine\item\Item;
     interface Inventory{}
     class TestInventory implements Inventory{
+        public function getSize() : int{return 36;}
         public array $contents = [];
         public bool $full = false;
         public function clearAll() : void{$this->contents=[];}

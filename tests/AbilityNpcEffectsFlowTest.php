@@ -22,7 +22,7 @@ function effectCleanup(array $env):void{
     foreach(glob($folder.'/*') as $file){unlink($file);}rmdir($folder);
 }
 $env=effectSetup();[$core,$sql,$store,$server,$world,$admin,$other]=$env;$m=$core->getAbilityManager();
-effectCheck(count(Effects::emotes())===19&&count(Effects::particles())===27,'catalogo incluye 18 emotes, 26 disenos y none');
+effectCheck(count(Effects::emotes())===22&&count(Effects::particles())===27,'catalogo incluye los 21 emotes y 26 disenos de Java junto con none');
 $m->execute($other,['npc','list']);effectCheck(!str_contains(implode('\n',$other->messages),'wave'),'list requiere permiso administrativo');
 $m->execute($admin,['npc','list']);$listed=implode('\n',$admin->messages);
 effectCheck(str_contains($listed,'wave')&&str_contains($listed,'hooray')&&str_contains($listed,'villager')&&str_contains($listed,'Sin crear'),'list funciona sin NPC y muestra ambas categorias');

@@ -25,6 +25,18 @@ Los espectadores de particulas deben estar conectados, en el mismo mundo y haber
 
 ## Particulas (beta.40)
 
+Beta.48 contrasta este catalogo y sus UUIDs contra `RyzeMCBE/HCF` en la revision
+`427fa0ce558b106c0096f23ed945c2cddd715511`. Conserva sus 26 particulas y completa
+los **21 emotes** con `excitedly_dancing`, `salsa_dancing` y `doing_aerobics`.
+`redstone` usa polvo de RGB rojo puro, como Java. Los NPC de abilities, tops,
+prefijos y CE shop comparten el catalogo, la geometria, colores y cache nativa.
+
+Tambien se pueden seleccionar con `/prefix npc setparticle <nombre>` y
+`/ceshop npc setparticle <nombre>`. Los cuatro tipos de NPC admiten
+`setemote <nombre>`, `list particles`, `list emotes` y `none` para desactivar.
+Las selecciones se confirman en SQLite antes de aplicarse a la entidad y se
+restauran al reiniciar. No se activa un efecto diferente sobre selecciones previas.
+
 `NpcEffectRegistry::particles()` devuelve `none` y 26 efectos: `flame`, `heart`, `portal`, `enchant`, `critical`, `villager`, `smoke`, `redstone`, `dust`, `spell`, `instant_spell`, `snowball`, `water_drip`, `lava_drip`, `lava`, `angry_villager`, `spore`, `ink`, `entity_flame`, `block_break`, `item_break`, `portal_native`, `dust_purple`, `dust_blue`, `dust_red`, `rainbow`.
 
 `/abilities npc setparticle <nombre>` y `/tops setparticle <kills|kdr|ftop|balance> <nombre>` conservan el guardado por NPC. `/abilities npc list particles` y `/tops list particles` muestran el catalogo completo, incluido `none` para desactivar. Las tres variantes `dust_*` tienen colores fijos; `rainbow` recorre RGB en 80 ticks. `dust`, `spell` e `instant_spell` utilizan los RGB configurados. El antiguo `enchant` conserva las letras de mesa de encantamientos y `portal` conserva el teletransporte de Enderman.

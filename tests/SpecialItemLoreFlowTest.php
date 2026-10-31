@@ -18,7 +18,7 @@ use RyzeMCBE\HardCoreFactions\item\SpecialItemManager;
 use RyzeMCBE\HardCoreFactions\player\HcfPlayer;
 function loreCheck(bool $ok,string $label) : void{if(!$ok){throw new RuntimeException($label);}echo 'OK: '.$label.PHP_EOL;}
 function loreItems(HcfPlayer $p) : array{
-    $items=[];foreach($p->getInventory()->getContents() as $item){$items[$item->getNamedTag()->getString('HCF_Special')]=clone $item;}return $items;
+    $items=[];foreach($p->getInventory()->getContents() as $item){$items[$item->getNamedTag()->getString('HCF_Special', $item->getNamedTag()->getString('HCF_RewardAbility'))]=clone $item;}return $items;
 }
 $db=tempnam(sys_get_temp_dir(),'hcf-lore-');$folder=sys_get_temp_dir().'/hcf-lore-'.bin2hex(random_bytes(5));mkdir($folder);
 $config=yaml_parse_file(__DIR__.'/../resources/special-items.yml');
@@ -34,7 +34,7 @@ $a=new HcfPlayer('Alice',$world);$b=new HcfPlayer('Bob',$world);$server->players
 foreach($server->players as $p){$core->getFactionManager()->observe($p);$core->getCombatManager()->connect($p);}$sql->drain();
 $manager=(new ReflectionProperty($core,'specialItemManager'))->getValue($core);
 $manager->execute($a);$sql->drain();$items=loreItems($a);
-loreCheck(count($items)===22 && !$core->getDeliveryManager()->pending($a),'items entrega los 22 partner items por el outbox confirmado');
+loreCheck(count($items)===36 && !$core->getDeliveryManager()->pending($a),'items entrega los 36 partner items por el outbox confirmado');
 $expected=['§aHEADER','','§7§r§6StormBreaker','§eUsos: 5','§bCD: 121s / Global: 17s'];
 loreCheck($items['stormbreaker']->getLore()===$expected,'lore conserva colores, lineas vacias y los cuatro campos reales');
 loreCheck($items['antitrapper']->getLore()===[],'lore vacio se respeta sin reponer texto');
