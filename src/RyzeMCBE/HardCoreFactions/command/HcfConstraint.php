@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace RyzeMCBE\HardCoreFactions\command;
 
-use RyzeMCBE\HardCoreFactions\libs\commando\constraint\BaseConstraint;
-use RyzeMCBE\HardCoreFactions\libs\commando\IRunnable;
+use CortexPE\Commando\constraint\BaseConstraint;
+use CortexPE\Commando\IRunnable;
 use pocketmine\command\CommandSender;
 use pocketmine\player\Player;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;

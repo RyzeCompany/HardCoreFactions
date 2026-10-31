@@ -21,6 +21,14 @@ use RyzeMCBE\HardCoreFactions\leaderboard\TopNpc;
 use RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry as Effects;
 use RyzeMCBE\HardCoreFactions\npc\NpcParticleDesign as Design;
 function nativeEffectCheck(bool $ok,string $label):void{if(!$ok){throw new RuntimeException($label);}echo 'OK: '.$label.PHP_EOL;}
+// Supply the same per-session context as World::addParticle in RyzeMP.
+function nativeEffectEncode(\pocketmine\world\particle\Particle $particle, Vector3 $position) : array{
+    $converter = TypeConverter::getInstance();
+    if($particle instanceof \pocketmine\world\particle\ProtocolParticle){$particle->setProtocolId($converter->getProtocolId());}
+    elseif($particle instanceof \pocketmine\world\particle\BlockParticle){$particle->setBlockTranslator($converter->getBlockTranslator());}
+    elseif($particle instanceof \pocketmine\world\particle\ItemParticle){$particle->setItemTranslator($converter->getItemTranslator());}
+    return $particle->encode($position);
+}
 final class NativeEffectPlayer extends Player{public function __destruct(){}}
 
 $counts=['flame'=>6,'heart'=>5,'portal'=>8,'enchant'=>6,'critical'=>8,'villager'=>6,
@@ -32,7 +40,7 @@ nativeEffectCheck(array_keys($counts)===array_slice(Effects::particles(),1),'los
 $nativeConverter=TypeConverter::getInstance();
 foreach($counts as $name=>$count){
     $particle=Design::particle($name);
-    $packets=$particle->encode(new Vector3(500,65,500));
+    $packets=nativeEffectEncode($particle,new Vector3(500,65,500));
     nativeEffectCheck(count($packets)===1&&$packets[0] instanceof LevelEventPacket,'diseno '.$name.' codifica particula real de PocketMine RyzeMCBE');
     foreach([0,4,19,40,PHP_INT_MAX-1] as $tick){
         $points=Design::points($name,$tick);
@@ -42,15 +50,15 @@ foreach($counts as $name=>$count){
 $settings=Design::prepareSettings(['colors'=>['dust'=>[12,34,56],'spell'=>[45,67,89],'instant_spell'=>[78,90,123]],'block-break'=>'diamond_block','item-break'=>'emerald']);
 foreach(['dust'=>0xff0c2238,'spell'=>0xff2d4359,'instant_spell'=>0xff4e5a7b] as $name=>$argb){
     $p=Design::particle($name,0,$settings);
-    nativeEffectCheck($p->encode(new Vector3(0,0,0))[0]->eventData===$argb,$name.' conserva el RGB configurado en el paquete nativo');
+    nativeEffectCheck(nativeEffectEncode($p,new Vector3(0,0,0))[0]->eventData===$argb,$name.' conserva el RGB configurado en el paquete nativo');
 }
-$rainbow=[];foreach([0,20,40,80] as $tick){$p=Design::particle('rainbow',$tick);$rainbow[]=$p->encode(new Vector3(0,0,0))[0]->eventData;}
+$rainbow=[];foreach([0,20,40,80] as $tick){$p=Design::particle('rainbow',$tick);$rainbow[]=nativeEffectEncode($p,new Vector3(0,0,0))[0]->eventData;}
 nativeEffectCheck(count(array_unique(array_slice($rainbow,0,3)))===3&&$rainbow[0]===$rainbow[3],'rainbow cambia RGB y repite su ciclo a 80 ticks');
 foreach(['block_break','item_break'] as $name){
     $p=Design::particle($name,0,$settings);
-    $custom=$p->encode(new Vector3(0,0,0))[0]->eventData;
+    $custom=nativeEffectEncode($p,new Vector3(0,0,0))[0]->eventData;
     $p=Design::particle($name);
-    nativeEffectCheck($custom!==$p->encode(new Vector3(0,0,0))[0]->eventData,$name.' traduce el material configurado mediante PocketMine RyzeMCBE');
+    nativeEffectCheck($custom!==nativeEffectEncode($p,new Vector3(0,0,0))[0]->eventData,$name.' traduce el material configurado mediante PocketMine RyzeMCBE');
 }
 $flame=Design::points('flame',0);$heart=Design::points('heart',0);$portal=Design::points('portal',0);
 nativeEffectCheck(abs($flame[0]->x-0.55)<1e-9&&abs($flame[1]->x+0.55)<1e-9&&abs($flame[4]->y-1.55)<1e-9&&abs($heart[0]->y-2.05)<1e-9&&abs($portal[0]->x-0.7)<1e-9,'puntos de referencia conservan helices, coronas y anillo de LobbyCore');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\command;
 
 use pocketmine\command\CommandSender;
+use pocketmine\command\CommandMetadata;
 
 use pocketmine\plugin\PluginOwned;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
@@ -46,7 +47,7 @@ final class CommandRegistry{
         $names = [];
         foreach(["player", "online", "ability", "faction", "zone", "kit", "crate", "rank", "koth", "conquest", "reclaim"] as $kind){$names[$kind] = $this->core->getCommandNames($kind);}
         $fingerprint = hash("sha256", json_encode($names, JSON_THROW_ON_ERROR));
-        if($fingerprint !== $this->fingerprint){$this->fingerprint = $fingerprint; foreach($this->core->getServer()->getOnlinePlayers() as $player){if($player->isConnected()){$player->getNetworkSession()->syncAvailableCommands();}}}
+        if($fingerprint !== $this->fingerprint){$this->fingerprint = $fingerprint; CommandMetadata::refresh($this->core->getServer());}
     }
     public function shutdown() : void{
         $map = $this->core->getServer()->getCommandMap();

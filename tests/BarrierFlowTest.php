@@ -18,7 +18,7 @@ class BarrierPlayer extends Player{
 class BarrierWorld extends \pocketmine\world\World{
  public int $restorations=0;
  public function getBlockAt(int $x,int $y,int $z):object{return new class{public function getTypeId():int{return 10000;}};}
- public function createBlockUpdatePackets(array $blocks):array{++$this->restorations;return parent::createBlockUpdatePackets($blocks);}
+ public function createBlockUpdatePackets(object $typeConverter,array $blocks):array{++$this->restorations;return parent::createBlockUpdatePackets($typeConverter,$blocks);}
 }
 $db=tempnam(sys_get_temp_dir(),'hcf-barrier-');$folder=sys_get_temp_dir().'/hcf-barrier-'.bin2hex(random_bytes(5));mkdir($folder);$world=new BarrierWorld('world');
 [$core,$sql,$store,$server]=flowCore($db,$folder,world:$world);$p=new BarrierPlayer('Alice',$world);$p->playedBefore=false;$p->x=499;$p->z=505;$server->players=['Alice'=>$p];$core->getFactionManager()->observe($p);$core->getCombatManager()->connect($p);$core->getLoggerManager()->joined($p);

@@ -101,7 +101,7 @@ namespace pocketmine\world{
         public function getSpawnLocation() : Position{return new Position(0,64,0,$this);}
         public function getSafeSpawn(?Vector3 $p = null) : Position{return $p === null ? $this->getSpawnLocation() : new Position($p->x,$p->y,$p->z,$this);}
         public function getMaxY() : int{return 320;}
-        public function createBlockUpdatePackets(array $blocks) : array{
+        public function createBlockUpdatePackets(object $typeConverter, array $blocks) : array{
             array_push($this->restored, ...$blocks); return [];
         }
     }

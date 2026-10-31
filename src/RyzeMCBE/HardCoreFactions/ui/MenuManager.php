@@ -253,7 +253,7 @@ final class MenuManager implements Listener{
         unset($this->sessions[$uuid]);
         $p = $inventory->getHolder(); $world = $p->getWorld();
         if($player->isConnected() && $player->getWorld() === $world && $world->isChunkLoaded($p->getFloorX() >> 4, $p->getFloorZ() >> 4)){
-            foreach($world->createBlockUpdatePackets([$p]) as $packet){$player->getNetworkSession()->sendDataPacket($packet);}
+            foreach($world->createBlockUpdatePackets($player->getNetworkSession()->getTypeConverter(), [$p]) as $packet){$player->getNetworkSession()->sendDataPacket($packet);}
         }
         if($save && $session["opened"] && $this->core->isReady() && $session["save"] !== null){($session["save"])($player, $inventory->getContents());}
     }

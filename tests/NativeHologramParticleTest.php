@@ -59,8 +59,8 @@ $filter=new ReflectionMethod(World::class,"filterViewersForPosition");
 nativeHologramCheck(count($filter->invoke($world,$position,[$player]))===1,"filtro nativo acepta al espectador del chunk");
 $listeners->setValue($world,[]);$particle->setInvisible(true);$before=$particle->encodes;
 $world->addParticle($position,$particle,[$player]);
-nativeHologramCheck($filter->invoke($world,$position,[$player])===[] && $particle->encodes===$before+1,
-    "World::addParticle del fork filtra destinatarios tras codificar y no envia al chunk descargado");
+nativeHologramCheck($filter->invoke($world,$position,[$player])===[] && $particle->encodes===$before,
+    "World::addParticle de RyzeMP filtra destinatarios antes de codificar por sesion y no envia al chunk descargado");
 $remove=$particle->encode($position);
 nativeHologramCheck(count($remove)===1 && $remove[0] instanceof RemoveActorPacket && $remove[0]->actorUniqueId===$id,
     "encode invisible obtiene la retirada nativa sin chunk ni conversor de bloques");
