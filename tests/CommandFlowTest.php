@@ -197,6 +197,37 @@ $crates=$core->getCrateManager();
 $record=['name'=>'Test','format'=>'Test','color'=>'&6','menu'=>'CHEST','rewards'=>1,'effect'=>'NONE','hologram'=>[],'entries'=>[],'position'=>null,'version'=>'initial'];
 (new ReflectionProperty($crates,'crates'))->setValue($crates,['test'=>$record,'other'=>[...$record,'name'=>'Other']]);
 $map->dispatch($a,'crate edit effect Test NONE');$sql->drain();
+
+// Bedrock's command UI must not be offered a competing empty /crate overload:
+// advertise just the 16 correlated subcommand routes, preserving their arguments.
+// A bare /crate remains valid in the server-side dispatcher.
+$crateCommand=$map->getCommand('crate');
+$crateOverloads=$crateCommand->getNetworkOverloads($a);
+$advertised=[];
+$empty=0;
+foreach($crateOverloads as $overload){
+    $params=$overload->getParameters();
+    if($params===[]){++$empty;continue;}
+    foreach(($params[0]->enum?->getValues()??[]) as $label){$advertised[$label]=true;}
+}
+$expectedActions=array_keys($definitions['crate']['subs']);
+sort($expectedActions);
+$shownActions=array_keys($advertised);sort($shownActions);
+commandCheck($empty===0 && count($crateOverloads)===16 && $expectedActions===$shownActions,
+    'Bedrock /crate anuncia exactamente los 16 overloads y los subcomandos reales, sin una ruta vacia que tome prioridad');
+$actualNames=$registry->suggestions('crate',$a);
+$cratePlaceParameters=null;
+foreach($crateOverloads as $overload){
+    $params=$overload->getParameters();
+    if(($params[0]->enum?->getValues()??[])===['place']){$cratePlaceParameters=$params;break;}
+}
+commandCheck($cratePlaceParameters!==null &&
+    ($cratePlaceParameters[1]->enum??null) instanceof \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum &&
+    !($cratePlaceParameters[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum) &&
+    $cratePlaceParameters[1]->enum->getValues()===$actualNames,
+    'Bedrock /crate place anuncia nombres reales de crates con enum fuerte, no el placeholder default');
+$map->dispatch($a,'crate'); //No arguments must still execute via the native dispatcher.
+
 $editOptions=[];$removeParameters=[];
 foreach($map->getCommand('crate')->getNetworkOverloads($a) as $overload){
     $p=$overload->getParameters();$action=($p[0]??null)?->enum?->getValues()??[];

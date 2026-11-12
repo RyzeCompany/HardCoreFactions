@@ -54,7 +54,13 @@ final class HcfCommand extends BaseCommand{
         }
         $parameters = [];
         foreach($this->definition['args'] as $spec){$parameters[] = (new HcfArgument($this->registry, $spec))->getNetworkParameterDataFor($sender);}
-        $result[] = new CommandOverload(false, $parameters);
+        // /crate has independent subcommand overloads; advertising an additional
+        // zero-argument overload can make Bedrock prefer its fallback usage
+        // instead of presenting the real subcommands. The bare command is still
+        // executable server-side; it does not need a separate network overload.
+        if($parameters !== [] || $result === [] || $this->getName() !== "crate"){
+            $result[] = new CommandOverload(false, $parameters);
+        }
         return $result;
     }
 }
