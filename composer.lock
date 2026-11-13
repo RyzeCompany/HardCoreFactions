@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "39b501ac2047be43e34a93162f302aed",
+    "content-hash": "313c223a5c20bae2dbb51f662ec29187",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -831,16 +831,16 @@
         },
         {
             "name": "ryzecompany/invmenu",
-            "version": "v4.7.5",
+            "version": "v4.7.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/RyzeCompany/InvMenu.git",
-                "reference": "68bc37008eaafa70a3a979754b6a6ce0c9112e98"
+                "reference": "401777692414cb7849e0ef9e03327673e2d43c7b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/RyzeCompany/InvMenu/zipball/68bc37008eaafa70a3a979754b6a6ce0c9112e98",
-                "reference": "68bc37008eaafa70a3a979754b6a6ce0c9112e98",
+                "url": "https://api.github.com/repos/RyzeCompany/InvMenu/zipball/401777692414cb7849e0ef9e03327673e2d43c7b",
+                "reference": "401777692414cb7849e0ef9e03327673e2d43c7b",
                 "shasum": ""
             },
             "require": {
@@ -862,7 +862,6 @@
                     "src"
                 ]
             },
-            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "GPL-3.0-only"
             ],
@@ -889,8 +888,7 @@
             "support": {
                 "source": "https://github.com/RyzeCompany/InvMenu"
             },
-            "time": "2026-10-31T13:28:07+00:00",
-            "published-time": "2026-10-31T13:45:08+00:00"
+            "time": "2026-11-13T15:17:57+00:00"
         },
         {
             "name": "ryzemcbe/bedrock-data",
