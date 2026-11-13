@@ -62,7 +62,7 @@ final class ChestShopManager{
                     $this->edit($p,$kind,$entry,$revision,$page);return;
                 }
                 if($entry!==null){$this->trade($p,$kind,$entry,$revision);}
-            });
+            },scope:'shop:'.$kind);
     }
     private function edit(Player $p,string $kind,array $entry,int $revision,int $page) : void{
         if(!$this->admin($p)){return;}
@@ -82,7 +82,7 @@ final class ChestShopManager{
                 $this->store->afterCommit(function() use($p,$kind,$page):void{if($this->core->isReady()&&$p->isConnected()&&$this->admin($p)){$p->sendMessage('§aCatalogo guardado.');$this->open($p,$kind,$page,true);}});return;
             }else{return;}
             $this->edit($p,$kind,$entry,$revision,$page);
-        });
+        },scope:'shop:'.$kind);
     }
     /** The same SQL revision contains the debit and its inventory delivery. */
     public function trade(Player $p,string $kind,array $entry,int $revision) : void{
