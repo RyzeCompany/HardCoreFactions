@@ -207,7 +207,7 @@ final class PrefixManager{
                 $index = array_search($slot, self::PRODUCT_SLOTS, true);
                 if($index === false || !isset($ids[$page * $size + $index])){return;}
                 $this->confirm($viewer, $ids[$page * $size + $index], $revision, $page);
-            });
+            },scope:'prefix');
     }
 
     private function confirm(Player $player, string $id, int $revision, int $page) : void{
@@ -232,7 +232,7 @@ final class PrefixManager{
                     else{$this->buy($buyer, $id, $revision, $page);}
                 }
                 elseif($slot === 32){$this->open($buyer, $page);}
-            });
+            },scope:'prefix');
     }
 
     public function buy(Player $player, string $id, int $revision, int $page = 0) : void{

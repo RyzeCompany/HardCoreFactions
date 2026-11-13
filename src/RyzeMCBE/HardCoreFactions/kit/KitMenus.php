@@ -39,7 +39,7 @@ final class KitMenus{
             if(!isset($actions[$slot])){return;}[$type,$id]=$actions[$slot];
             if($type==='category'){try{$this->open($p,$id);}catch(DomainException $e){$p->sendMessage('§c'.$e->getMessage());}}
             else{$this->core->getMenuManager()->closeFor($p);$this->kits->claim($p,$id);}
-        });
+        },scope:'kits');
     }
     private function slot(int $configured,array $slots,array $items) : ?int{
         if($configured>=0 && $configured<54 && !isset($items[$configured])){return $configured;}
@@ -59,7 +59,7 @@ final class KitMenus{
         }
         $items=array_values(ItemCodec::decodeAll($r['items']));foreach(ItemCodec::decodeAll($r['armor']) as $slot=>$item){$items[45+$slot]=$item;}
         $items[53]=DefaultCatalogue::material('book')->setCustomName(DefaultCatalogue::text($r['format']))->setLore(['§7Categoria: '.$r['category'],'§7Cooldown: '.$r['cooldown'].'s',$r['permission']===''?'§aKit publico':'§7Permiso: '.$r['permission']]);
-        $this->core->getMenuManager()->catalogue($p,'§8Vista previa: '.DefaultCatalogue::text($r['format']),$items,exitSlot:null);
+        $this->core->getMenuManager()->catalogue($p,'§8Vista previa: '.DefaultCatalogue::text($r['format']),$items,exitSlot:null,scope:'kits');
     }
     public function layout(Player $p,?string $category) : void{
         $records=$category===null?$this->kits->categories():$this->kits->inCategory($category);if($records===[]){throw new DomainException('No hay iconos para organizar.');}

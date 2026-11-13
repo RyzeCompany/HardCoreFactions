@@ -43,6 +43,6 @@ final class PreferenceManager{
                 if(!isset($keys[$slot])){return;}$key=$keys[$slot];
                 $this->set($p,$kind==='sort'?'f-sort':($kind==='scoreboard'?'color':$key),$kind==='settings'?!$this->get($p,$key):$key);
                 $this->open($p,$kind);
-            });
+            },scope:'settings:'.$kind);
     }
 }

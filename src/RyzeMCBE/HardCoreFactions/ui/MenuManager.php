@@ -30,12 +30,15 @@ use RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenu;
 use RyzeMCBE\HardCoreFactions\libs\invmenu\InvMenuHandler;
 use RyzeMCBE\HardCoreFactions\libs\invmenu\transaction\InvMenuTransaction;
 use RyzeMCBE\HardCoreFactions\libs\invmenu\transaction\InvMenuTransactionResult;
+use RyzeMCBE\HardCoreFactions\ui\dynamic\DynamicMenuPage;
+use RyzeMCBE\HardCoreFactions\ui\dynamic\DynamicMenuSession;
 
 final class MenuManager implements Listener{
     private array $sessions = [];
     private array $enderMenus = [];
     private array $catalogues = [];
-    private array $catalogueSelections = [];
+    /** @var array<string, DynamicMenuSession> */
+    private array $dynamicCatalogues = [];
     private array $editors = [];
     private array $editorClosed = [];
     /** Double-chest editor with a per-transaction authorization check and an optimistic save callback. */
@@ -81,55 +84,111 @@ final class MenuManager implements Listener{
         if($session?->dispatcher!==null){$queued=$session->dispatcher->after_finalization;$session->dispatcher->after_finalization=null;if($queued!==null && $queued[2]!==null){$queued[2](false);}}
         $session?->finalize();$menu->setInventory(null);
     }
-    public function catalogue(Player $player, string $title, array $items, ?Closure $select = null,string $type=InvMenu::TYPE_DOUBLE_CHEST,?int $exitSlot=49) : void{
+    /**
+     * Legacy API. Opt in to in-place navigation with a stable, module-specific
+     * scope. Unscoped catalogues continue to open their own window.
+     */
+    public function catalogue(Player $player,string $title,array $items,?Closure $select=null,string $type=InvMenu::TYPE_DOUBLE_CHEST,?int $exitSlot=49,?string $scope=null) : void{
+        $this->presentDynamic($player,new DynamicMenuPage($title,$items,$select,$exitSlot),$type,$scope,false);
+    }
+
+    /** HCF-only API with explicit pages, history and refresh. */
+    public function openDynamic(Player $player,string $scope,DynamicMenuPage $page,string $type=InvMenu::TYPE_DOUBLE_CHEST) : void{
+        if($scope===''){throw new \InvalidArgumentException('Empty dynamic menu scope');}
+        $this->presentDynamic($player,$page,$type,$scope,true);
+    }
+    public function dynamic(Player $player) : ?DynamicMenuSession{
+        $id=FactionManager::uuid($player);
+        $session=$this->dynamicCatalogues[$id]??null;
+        if($session===null || $session->isClosed() || $player->getCurrentWindow()!==$session->getMenu()->getInventory()){return null;}
+        return $session;
+    }
+    public function navigateDynamic(Player $player,DynamicMenuPage $page) : bool{
+        $session=$this->dynamic($player);
+        if($session===null){return false;}
+        $session->navigate($page);
+        return true;
+    }
+    public function backDynamic(Player $player) : bool{return $this->dynamic($player)?->back()??false;}
+    public function refreshDynamic(Player $player) : bool{return $this->dynamic($player)?->refresh()??false;}
+
+    private function presentDynamic(Player $player,DynamicMenuPage $page,string $type,?string $scope,bool $pushHistory) : void{
         if(!$this->core->isReady()){return;}
-        $uuid = FactionManager::uuid($player); $previous = $this->catalogues[$uuid] ?? null;
-        // InvMenu::send owns the normal close/open handshake between catalogues.
-        // Full session finalization here would discard its network ACK queue.
-        if($previous === null || $player->getCurrentWindow() !== $previous->getInventory()){$this->replace($player);}
-        unset($this->catalogueSelections[$uuid]);
-        $menu = InvMenu::create($type); $menu->setName($title);
-        $menu->getInventory()->setContents($items); $this->catalogues[$uuid] = $menu;
-        $menu->setListener(function(InvMenuTransaction $transaction) use ($menu, $select,$exitSlot) : InvMenuTransactionResult{
-            $result = $transaction->discard(); $slot = $transaction->getAction()->getSlot();
-            if($slot === $exitSlot || $select !== null){
-                $result->then(function(Player $p) use($menu,$select,$slot,$exitSlot):void{
-                    $uuid = FactionManager::uuid($p);
-                    if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || isset($this->catalogueSelections[$uuid]) ||
-                        ($this->catalogues[$uuid] ?? null) !== $menu || $p->getCurrentWindow() !== $menu->getInventory()){return;}
-                    $this->catalogueSelections[$uuid] = $menu; $world = $p->getWorld();
-                    // then() still runs inside PlayerNetwork::processCurrent().
-                    // Escape that callback before closing or sending an inventory.
-                    $this->core->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use($p,$uuid,$world,$menu,$select,$slot,$exitSlot):void{
-                        if(($this->catalogueSelections[$uuid] ?? null) !== $menu){return;}
-                        unset($this->catalogueSelections[$uuid]);
-                        if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || $p->getWorld() !== $world ||
-                            ($this->catalogues[$uuid] ?? null) !== $menu || $p->getCurrentWindow() !== $menu->getInventory()){return;}
-                        if($slot === $exitSlot){$p->removeCurrentWindow();}
-                        elseif($select !== null){$select($p,$slot);}
-                    }), 1);
-                });
-            }
+        $uuid=FactionManager::uuid($player);
+        $previous=$this->dynamic($player);
+        if($scope!==null && $previous!==null && $previous->scope===$scope && $previous->type===$type){
+            $previous->render($page,$pushHistory);
+            return;
+        }
+        $this->replace($player);
+        $menu=InvMenu::create($type);
+        $menu->setName($page->title);
+        $session=new DynamicMenuSession($menu,$type,$scope);
+        $session->render($page);
+        $this->catalogues[$uuid]=$menu;
+        $this->dynamicCatalogues[$uuid]=$session;
+        $menu->setListener(function(InvMenuTransaction $transaction) use($menu,$session):InvMenuTransactionResult{
+            $result=$transaction->discard();
+            $page=$session->getPage();
+            $slot=$transaction->getAction()->getSlot();
+            if($page===null || ($slot!==$page->exitSlot && $page->onSelect===null)){return $result;}
+            $revision=$session->revision();
+            $result->then(function(Player $p) use($menu,$session,$slot,$revision):void{
+                $uuid=FactionManager::uuid($p);
+                if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() ||
+                    ($this->dynamicCatalogues[$uuid]??null)!==$session ||
+                    $p->getCurrentWindow()!==$menu->getInventory() || !$session->reserve($revision)){return;}
+                $world=$p->getWorld();
+                // Exit the InvMenu network ACK callback before modifying slots.
+                $this->core->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use($p,$uuid,$world,$menu,$session,$slot,$revision):void{
+                    if(!$session->isPending($revision)){return;}
+                    if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || $p->getWorld()!==$world ||
+                        ($this->dynamicCatalogues[$uuid]??null)!==$session ||
+                        $p->getCurrentWindow()!==$menu->getInventory()){
+                        $session->release($revision);
+                        return;
+                    }
+                    $page=$session->getPage();
+                    $session->release($revision);
+                    if($page===null){return;}
+                    if($slot===$page->exitSlot){$p->removeCurrentWindow();}
+                    elseif($page->onSelect!==null){($page->onSelect)($p,$slot);}
+                }),1);
+            });
             return $result;
         });
-        $menu->setInventoryCloseListener(function(Player $p, Inventory $inventory) use ($menu) : void{
-            $id = FactionManager::uuid($p); if(($this->catalogues[$id] ?? null) === $menu){unset($this->catalogues[$id], $this->catalogueSelections[$id]);}
+        $menu->setInventoryCloseListener(function(Player $p,Inventory $inventory) use($menu,$session):void{
+            $id=FactionManager::uuid($p);
+            if(($this->catalogues[$id]??null)===$menu){unset($this->catalogues[$id]);}
+            if(($this->dynamicCatalogues[$id]??null)===$session){unset($this->dynamicCatalogues[$id]);}
+            $session->close();
             $menu->setInventory(null);
         });
-        $menu->send($player, callback: function(bool $success) use ($player, $uuid, $menu) : void{
-            if(!$success && ($this->catalogues[$uuid] ?? null) === $menu){unset($this->catalogues[$uuid]); $menu->setInventory(null);}
-            elseif($success && !$this->core->isReady()){$this->closeCatalogue($player);}
+        $menu->send($player,callback:function(bool $success) use($player,$uuid,$menu,$session):void{
+            if(!$success && ($this->catalogues[$uuid]??null)===$menu){
+                unset($this->catalogues[$uuid],$this->dynamicCatalogues[$uuid]);
+                $session->close();
+                $menu->setInventory(null);
+            }elseif($success && !$this->core->isReady()){$this->closeCatalogue($player);}
         });
     }
     private function closeCatalogue(Player $player) : void{
-        $uuid = FactionManager::uuid($player); $menu = $this->catalogues[$uuid] ?? null;
-        unset($this->catalogueSelections[$uuid]);
-        if($menu === null){return;} unset($this->catalogues[$uuid]);
-        if($player->getCurrentWindow() === $menu->getInventory()){$player->removeCurrentWindow();}
-        // Same dispatcher is owned by shaded HCF InvMenu; cancel pending sends too.
-        $session = InvMenuHandler::getPlayerManager()->getNullable($player);
-        if($session?->dispatcher !== null){$queued = $session->dispatcher->after_finalization; $session->dispatcher->after_finalization = null; if($queued !== null && $queued[2] !== null){$queued[2](false);}}
-        $session?->finalize(); $menu->setInventory(null);
+        $uuid=FactionManager::uuid($player);
+        $menu=$this->catalogues[$uuid]??null;
+        $dynamic=$this->dynamicCatalogues[$uuid]??null;
+        unset($this->catalogues[$uuid],$this->dynamicCatalogues[$uuid]);
+        $dynamic?->close();
+        if($menu===null){return;}
+        if($player->getCurrentWindow()===$menu->getInventory()){$player->removeCurrentWindow();}
+        // Invalidate any queued open before finalizing the network session.
+        $session=InvMenuHandler::getPlayerManager()->getNullable($player);
+        if($session?->dispatcher!==null){
+            $queued=$session->dispatcher->after_finalization;
+            $session->dispatcher->after_finalization=null;
+            if($queued!==null && $queued[2]!==null){$queued[2](false);}
+        }
+        $session?->finalize();
+        $menu->setInventory(null);
     }
     public function closeCatalogues() : void{foreach($this->core->getServer()->getOnlinePlayers() as $p){$this->closeCatalogue($p);}}
     public function __construct(private HardCoreFactions $core){}

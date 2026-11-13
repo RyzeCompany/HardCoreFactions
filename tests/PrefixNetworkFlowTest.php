@@ -55,14 +55,19 @@ $network = new PlayerNetwork(new \pocketmine\network\mcpe\NetworkSession(), new 
     static function(Closure $then) use(&$sequence) : NetworkStackLatencyEntry{return new NetworkStackLatencyEntry(++$sequence, $then);}));
 $session = InvMenuHandler::getPlayerManager()->get($player); $session->network = $network;
 $manager->open($player); networkAckAll($network);
+$firstWindow = $player->getCurrentWindow(); $firstOpens = $player->opens;
 networkClick($player, $network, 10); runMenuTasks($core); networkAckAll($network);
-networkCheck($session->current !== null && str_contains($session->current->menu->getName(), 'compra') &&
-    !$session->current->menu->getInventory()->getItem(22)->isNull(), 'clic con PlayerNetwork real abre la segunda GUI despues de sus ACKs');
+networkCheck($session->current !== null && str_contains($core->getMenuManager()->dynamic($player)?->getPage()?->title ?? '', 'compra') &&
+    !$session->current->menu->getInventory()->getItem(22)->isNull(), 'clic con ACKs cambia contenido en la misma ventana');
+networkCheck($player->getCurrentWindow() === $firstWindow && $player->opens === $firstOpens,
+    'la transicion no cierra ni abre un segundo inventario');
 networkClick($player, $network, 32); runMenuTasks($core); networkAckAll($network);
-networkCheck($session->current !== null && str_contains($session->current->menu->getName(), 'PREFIJOS'), 'cancelar vuelve al catalogo usando la cola real de red');
+networkCheck($session->current !== null && str_contains($core->getMenuManager()->dynamic($player)?->getPage()?->title ?? '', 'PREFIJOS'), 'cancelar vuelve al catalogo usando la cola real de red');
 networkClick($player, $network, 10); networkClick($player, $network, 10);
 runMenuTasks($core); networkAckAll($network);
-networkCheck($session->current !== null && str_contains($session->current->menu->getName(), 'compra'), 'doble clic pendiente mantiene una sola transicion valida');
+networkCheck($session->current !== null && str_contains($core->getMenuManager()->dynamic($player)?->getPage()?->title ?? '', 'compra'), 'doble clic pendiente mantiene una sola transicion valida');
+networkCheck($player->getCurrentWindow() === $firstWindow && $player->opens === $firstOpens,
+    'la transicion no cierra ni abre un segundo inventario');
 networkClick($player, $network, 32); runMenuTasks($core); networkAckAll($network);
 networkClick($player, $network, 10); $player->removeCurrentWindow();
 runMenuTasks($core); networkAckAll($network);
