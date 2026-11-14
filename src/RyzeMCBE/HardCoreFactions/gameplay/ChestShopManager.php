@@ -99,110 +99,34 @@ final class ChestShopManager{
     }
 
     /** One native inventory throughout category selection and page navigation. */
-    private function openCatalog(Player $player,?string $category=null,int $page=0,int $categoryPage=0) : void{
-        if(!$this->available($player)){return;}
+    /** Categories and products reuse one InvMenu container throughout navigation. */
+    private function openCatalog(Player $p,?string $selected=null,int $page=0,int $categoryPage=0) : void{
+        if(!$this->available($p)){return;}
         $categories=$this->categories();
-        if($categories===[]){$player->sendMessage('§eNo hay productos en la tienda.');return;}
+        if($categories===[]){$p->sendMessage('§eNo hay productos en la tienda.');return;}
         $categoryPage=max(0,min($categoryPage,(int)max(0,ceil(count($categories)/7)-1)));
-        $visibleCategories=array_slice($categories,$categoryPage*7,7);
-        if($category===null || !in_array($category,array_column($categories,'id'),true)){
-            $category=$visibleCategories[0]['id'];
+        $visible=array_slice($categories,$categoryPage*7,7);
+        if($selected===null || !in_array($selected,array_column($categories,'id'),true)){
+            $selected=$visible[0]['id'];
         }
         $entries=array_values(array_filter($this->entries('shop'),
-            static fn(array $e):bool=>($e['category']??'custom')===$category));
-        $pages=max(1,(int)ceil(count($entries)/18));$page=max(0,min($page,$pages-1));
+            static fn(array $row):bool=>($row['category']??'custom')===$selected));
+        $pages=max(1,(int)ceil(count($entries)/18));
+        $page=max(0,min($page,$pages-1));
         $revision=$this->catalogues['shop']['revision'];
+        $balance=$this->core->getFactionManager()->state()->balance(FactionManager::uuid($p));
         $items=[];
-        $items[4]=DefaultCatalogue::material('emerald')->setCustomName('§r§l§5LEGENDS §8| §fSHOP')->setLore([
-            '§r§7Balance: §areturn $p->hasPermission('hardcorefactions.shop.admin') || $this->core->getServer()->isOp($p->getName());}
-    public function execute(CommandSender $sender,string $kind,array $args) : bool{
-        if(!$sender instanceof Player){$sender->sendMessage('§cEste comando requiere un jugador.');return true;}
-        $edit=$args===['edit'];
-        if(($args!==[]&&!$edit) || ($edit&&!$this->admin($sender))){$sender->sendMessage('§cUso: /'.$kind.($this->admin($sender)?' [edit]':''));return true;}
-        if($kind==='shop' && !$edit){$this->openCatalog($sender);}
-        else{$this->open($sender,$kind,0,$edit);}return true;
-    }
-    public function entries(string $kind) : array{return $this->catalogues[$kind]['entries'];}
-    private function available(Player $p) : bool{
-        return $this->core->isReady() && $p->isConnected() && $p->isAlive() && !$this->core->isStaff($p) && $p->hasPermission('hardcorefactions.shop') &&
-            !$this->core->getDeliveryManager()->pending($p) && !$this->core->getLoggerManager()->isPending($p);
-    }
-    private function open(Player $p,string $kind,int $page,bool $edit) : void{
-        $entries=$this->entries($kind);$revision=$this->catalogues[$kind]['revision'];
-        $pages=max(1,(int)ceil((count($entries)+($edit?1:0))/45));$page=max(0,min($page,$pages-1));$icons=[];
-        for($slot=0;$slot<45;++$slot){$entry=$entries[$page*45+$slot]??null;
-            if($entry===null){if($edit){$icons[$slot]=VanillaItems::PAPER()->setCustomName('§aAñadir objeto de la mano');}continue;}
-            $item=ItemCodec::decode($entry['item']);$icons[$slot]=$item->setCount($entry['quantity'])->setLore(array_merge($item->getLore(),['§eCantidad: '.$entry['quantity'],'§6Precio: $'.$entry['price'],$edit?'§7Pulsa para editar':'§aPulsa para '.($kind==='shop'?'comprar':'vender')]));
-        }
-        $icons[45]=VanillaItems::ARROW()->setCustomName('§ePagina anterior');$icons[53]=VanillaItems::ARROW()->setCustomName('§ePagina siguiente');
-        $icons[49]=VanillaItems::PAPER()->setCustomName('§cCerrar');
-        $this->core->getMenuManager()->catalogue($p,($edit?'Editar ':'').ucfirst($kind).' '.($page+1).'/'.$pages,$icons,
-            function(Player $p,int $slot) use($kind,$page,$edit,$revision,$entries):void{
-                if($slot===45||$slot===53){$this->open($p,$kind,$page+($slot===45?-1:1),$edit);return;}
-                if($slot>=45){return;}$entry=$entries[$page*45+$slot]??null;
-                if($revision!==$this->catalogues[$kind]['revision']){$p->sendMessage('§eEl catalogo cambio. Vuelve a seleccionar.');$this->open($p,$kind,$page,$edit);return;}
-                if($edit){
-                    if(!$this->admin($p)){return;}
-                    if($entry===null){$item=$p->getInventory()->getItemInHand();if($item->isNull()||$item->getNamedTag()->getString('HCF_Staff','')!==''){$p->sendMessage('§cSujeta el objeto que quieres añadir.');return;}
-                        $quantity=$item->getCount();$item->setCount(1);$entry=['id'=>bin2hex(random_bytes(16)),'category'=>'custom','item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>1];}
-                    $this->edit($p,$kind,$entry,$revision,$page);return;
-                }
-                if($entry!==null){$this->trade($p,$kind,$entry,$revision);}
-            },scope:'shop:'.$kind);
-    }
-    private function edit(Player $p,string $kind,array $entry,int $revision,int $page) : void{
-        if(!$this->admin($p)){return;}
-        $icons=[4=>ItemCodec::decode($entry['item'])->setCount($entry['quantity'])->setLore(['§eCantidad: '.$entry['quantity'],'§6Precio: $'.$entry['price']])];
-        $changes=[10=>-100,11=>-10,12=>-1,14=>1,15=>10,16=>100];
-        foreach($changes as $slot=>$n){$icons[$slot]=VanillaItems::GOLD_INGOT()->setCustomName('§ePrecio '.($n>0?'+':'').$n);}
-        $icons[28]=VanillaItems::PAPER()->setCustomName('§eCantidad -1');$icons[34]=VanillaItems::PAPER()->setCustomName('§eCantidad +1');
-        $icons[40]=VanillaItems::EMERALD()->setCustomName('§aGuardar');$icons[42]=VanillaItems::REDSTONE_DUST()->setCustomName('§cEliminar producto');$icons[49]=VanillaItems::PAPER()->setCustomName('§cCancelar');
-        $this->core->getMenuManager()->catalogue($p,'Precio y cantidad',$icons,function(Player $p,int $slot) use($kind,$entry,$revision,$page,$changes):void{
-            if(!$this->admin($p) || $revision!==$this->catalogues[$kind]['revision']){$p->sendMessage('§cEdicion caducada o sin permisos.');return;}
-            if(isset($changes[$slot])){$entry['price']=max(1,min(2147483647,$entry['price']+$changes[$slot]));}
-            elseif($slot===28||$slot===34){$entry['quantity']=max(1,min(ItemCodec::decode($entry['item'])->getMaxStackSize(),$entry['quantity']+($slot===28?-1:1)));}
-            elseif($slot===40||$slot===42){
-                $rows=$this->entries($kind);$index=null;foreach($rows as $i=>$row){if($row['id']===$entry['id']){$index=$i;break;}}
-                if($slot===42){if($index!==null){array_splice($rows,$index,1);}}elseif($index===null){$rows[]=$entry;}else{$rows[$index]=$entry;}
-                $this->catalogues[$kind]=['revision'=>$revision+1,'entries'=>$rows];$this->store->replace('shop-catalogue',$this->catalogues);
-                $this->store->afterCommit(function() use($p,$kind,$page):void{if($this->core->isReady()&&$p->isConnected()&&$this->admin($p)){$p->sendMessage('§aCatalogo guardado.');$this->open($p,$kind,$page,true);}});return;
-            }else{return;}
-            $this->edit($p,$kind,$entry,$revision,$page);
-        },scope:'shop:'.$kind);
-    }
-    /** The same SQL revision contains the debit and its inventory delivery. */
-    public function trade(Player $p,string $kind,array $entry,int $revision) : void{
-        if(!$this->available($p) || $revision!==$this->catalogues[$kind]['revision']){return;}
-        $current=null;foreach($this->entries($kind) as $candidate){if($candidate['id']===$entry['id']){$current=$candidate;break;}}
-        if($current!==$entry){return;}
-        try{
-            $item=ItemCodec::decode($entry['item'])->setCount($entry['quantity']);$price=$entry['price'];
-            if(!is_int($price)||$price<1||$item->getCount()<1||$item->getCount()>$item->getMaxStackSize()){throw new DomainException('Producto invalido.');}
-            $state=$this->core->getFactionManager()->state();$uuid=FactionManager::uuid($p);
-            $message=$this->core->getMessages()->get($kind==='shop'?'shop_correctly_bought_the_item':'shop_successfully_sold_the_item',['itemName'=>$item->getName()]);
-            if($kind==='shop'){
-                if(!$p->getInventory()->canAddItem($item)){throw new DomainException('shop_inventory_is_full');}
-                $state->adjustBalance($uuid,-$price);$this->core->getFactionManager()->flush(false);
-                $this->core->getDeliveryManager()->queue($uuid,[$item],messages:[$message]);
-            }else{
-                $count=0;foreach($p->getInventory()->getContents() as $stack){if($stack->equals($item,true,true)){$count+=$stack->getCount();}}
-                if($count<$item->getCount()){throw new DomainException('shop_dont_have_that_item');}
-                if($state->balance($uuid)>PHP_INT_MAX-$price){throw new DomainException('Saldo maximo alcanzado.');}
-                $this->core->getDeliveryManager()->queue($uuid,[],debitItems:[$item],credit:$price,messages:[$message]);
-            }
-        }catch(DomainException $e){$p->sendMessage($this->core->getMessages()->get($e->getMessage()));}
-    }
-}
-.number_format($this->core->getFactionManager()->state()->balance(FactionManager::uuid($player))),
-            '§r§7Categoria: §f'.self::label($category),
-            '§r§7Pagina: §f'.($page+1).'/'.$pages]);
-        $icons=['blocks'=>'stone','glass'=>'glass','decoration'=>'flower_pot','traps'=>'cobweb',
+        $items[4]=DefaultCatalogue::material('emerald')->setCustomName('§r§l§5LEGENDS §8| §fSHOP')
+            ->setLore(['§r§7Balance: §a$'.number_format($balance),
+                '§r§7Categoria: §f'.self::label($selected),
+                '§r§7Pagina: §f'.($page+1).'/'.$pages]);
+        $iconIds=['blocks'=>'stone','glass'=>'glass','decoration'=>'flower_pot','traps'=>'cobweb',
             'redstone'=>'redstone','base'=>'chest','pvp'=>'diamond_sword','farming'=>'wheat','custom'=>'paper'];
-        foreach($visibleCategories as $i=>$c){
-            $slot=10+$i;$active=$c['id']===$category;
-            try{$icon=DefaultCatalogue::material($icons[$c['id']]??'chest');}
+        foreach($visible as $i=>$category){
+            $slot=10+$i;$active=$category['id']===$selected;
+            try{$icon=DefaultCatalogue::material($iconIds[$category['id']]??'chest');}
             catch(\Throwable){$icon=DefaultCatalogue::material('paper');}
-            $items[$slot]=$icon->setCustomName(($active?'§r§a§l':'§r§7').$c['name'])
+            $items[$slot]=$icon->setCustomName(($active?'§r§a§l':'§r§7').$category['name'])
                 ->setLore([$active?'§r§aSeleccionada':'§r§ePulsa para abrir.']);
             $items[$slot+9]=DefaultCatalogue::material($active?'lime_stained_glass_pane':'gray_stained_glass_pane')->setCustomName(' ');
         }
@@ -211,216 +135,62 @@ final class ChestShopManager{
         foreach(array_slice($entries,$page*18,18) as $i=>$entry){
             $item=ItemCodec::decode($entry['item'])->setCount($entry['quantity']);
             $items[27+$i]=$item->setCustomName('§r§f'.($entry['label']??$item->getName()))
-                ->setLore(['§r§7Cantidad: §f'.$entry['quantity'],'§r§6Precio: §ereturn $p->hasPermission('hardcorefactions.shop.admin') || $this->core->getServer()->isOp($p->getName());}
-    public function execute(CommandSender $sender,string $kind,array $args) : bool{
-        if(!$sender instanceof Player){$sender->sendMessage('§cEste comando requiere un jugador.');return true;}
-        $edit=$args===['edit'];
-        if(($args!==[]&&!$edit) || ($edit&&!$this->admin($sender))){$sender->sendMessage('§cUso: /'.$kind.($this->admin($sender)?' [edit]':''));return true;}
-        $this->open($sender,$kind,0,$edit);return true;
-    }
-    public function entries(string $kind) : array{return $this->catalogues[$kind]['entries'];}
-    private function available(Player $p) : bool{
-        return $this->core->isReady() && $p->isConnected() && $p->isAlive() && !$this->core->isStaff($p) && $p->hasPermission('hardcorefactions.shop') &&
-            !$this->core->getDeliveryManager()->pending($p) && !$this->core->getLoggerManager()->isPending($p);
-    }
-    private function open(Player $p,string $kind,int $page,bool $edit) : void{
-        $entries=$this->entries($kind);$revision=$this->catalogues[$kind]['revision'];
-        $pages=max(1,(int)ceil((count($entries)+($edit?1:0))/45));$page=max(0,min($page,$pages-1));$icons=[];
-        for($slot=0;$slot<45;++$slot){$entry=$entries[$page*45+$slot]??null;
-            if($entry===null){if($edit){$icons[$slot]=VanillaItems::PAPER()->setCustomName('§aAñadir objeto de la mano');}continue;}
-            $item=ItemCodec::decode($entry['item']);$icons[$slot]=$item->setCount($entry['quantity'])->setLore(array_merge($item->getLore(),['§eCantidad: '.$entry['quantity'],'§6Precio: $'.$entry['price'],$edit?'§7Pulsa para editar':'§aPulsa para '.($kind==='shop'?'comprar':'vender')]));
-        }
-        $icons[45]=VanillaItems::ARROW()->setCustomName('§ePagina anterior');$icons[53]=VanillaItems::ARROW()->setCustomName('§ePagina siguiente');
-        $icons[49]=VanillaItems::PAPER()->setCustomName('§cCerrar');
-        $this->core->getMenuManager()->catalogue($p,($edit?'Editar ':'').ucfirst($kind).' '.($page+1).'/'.$pages,$icons,
-            function(Player $p,int $slot) use($kind,$page,$edit,$revision,$entries):void{
-                if($slot===45||$slot===53){$this->open($p,$kind,$page+($slot===45?-1:1),$edit);return;}
-                if($slot>=45){return;}$entry=$entries[$page*45+$slot]??null;
-                if($revision!==$this->catalogues[$kind]['revision']){$p->sendMessage('§eEl catalogo cambio. Vuelve a seleccionar.');$this->open($p,$kind,$page,$edit);return;}
-                if($edit){
-                    if(!$this->admin($p)){return;}
-                    if($entry===null){$item=$p->getInventory()->getItemInHand();if($item->isNull()||$item->getNamedTag()->getString('HCF_Staff','')!==''){$p->sendMessage('§cSujeta el objeto que quieres añadir.');return;}
-                        $quantity=$item->getCount();$item->setCount(1);$entry=['id'=>bin2hex(random_bytes(16)),'item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>1];}
-                    $this->edit($p,$kind,$entry,$revision,$page);return;
-                }
-                if($entry!==null){$this->trade($p,$kind,$entry,$revision);}
-            },scope:'shop:'.$kind);
-    }
-    private function edit(Player $p,string $kind,array $entry,int $revision,int $page) : void{
-        if(!$this->admin($p)){return;}
-        $icons=[4=>ItemCodec::decode($entry['item'])->setCount($entry['quantity'])->setLore(['§eCantidad: '.$entry['quantity'],'§6Precio: $'.$entry['price']])];
-        $changes=[10=>-100,11=>-10,12=>-1,14=>1,15=>10,16=>100];
-        foreach($changes as $slot=>$n){$icons[$slot]=VanillaItems::GOLD_INGOT()->setCustomName('§ePrecio '.($n>0?'+':'').$n);}
-        $icons[28]=VanillaItems::PAPER()->setCustomName('§eCantidad -1');$icons[34]=VanillaItems::PAPER()->setCustomName('§eCantidad +1');
-        $icons[40]=VanillaItems::EMERALD()->setCustomName('§aGuardar');$icons[42]=VanillaItems::REDSTONE_DUST()->setCustomName('§cEliminar producto');$icons[49]=VanillaItems::PAPER()->setCustomName('§cCancelar');
-        $this->core->getMenuManager()->catalogue($p,'Precio y cantidad',$icons,function(Player $p,int $slot) use($kind,$entry,$revision,$page,$changes):void{
-            if(!$this->admin($p) || $revision!==$this->catalogues[$kind]['revision']){$p->sendMessage('§cEdicion caducada o sin permisos.');return;}
-            if(isset($changes[$slot])){$entry['price']=max(1,min(2147483647,$entry['price']+$changes[$slot]));}
-            elseif($slot===28||$slot===34){$entry['quantity']=max(1,min(ItemCodec::decode($entry['item'])->getMaxStackSize(),$entry['quantity']+($slot===28?-1:1)));}
-            elseif($slot===40||$slot===42){
-                $rows=$this->entries($kind);$index=null;foreach($rows as $i=>$row){if($row['id']===$entry['id']){$index=$i;break;}}
-                if($slot===42){if($index!==null){array_splice($rows,$index,1);}}elseif($index===null){$rows[]=$entry;}else{$rows[$index]=$entry;}
-                $this->catalogues[$kind]=['revision'=>$revision+1,'entries'=>$rows];$this->store->replace('shop-catalogue',$this->catalogues);
-                $this->store->afterCommit(function() use($p,$kind,$page):void{if($this->core->isReady()&&$p->isConnected()&&$this->admin($p)){$p->sendMessage('§aCatalogo guardado.');$this->open($p,$kind,$page,true);}});return;
-            }else{return;}
-            $this->edit($p,$kind,$entry,$revision,$page);
-        },scope:'shop:'.$kind);
-    }
-    /** The same SQL revision contains the debit and its inventory delivery. */
-    public function trade(Player $p,string $kind,array $entry,int $revision) : void{
-        if(!$this->available($p) || $revision!==$this->catalogues[$kind]['revision']){return;}
-        $current=null;foreach($this->entries($kind) as $candidate){if($candidate['id']===$entry['id']){$current=$candidate;break;}}
-        if($current!==$entry){return;}
-        try{
-            $item=ItemCodec::decode($entry['item'])->setCount($entry['quantity']);$price=$entry['price'];
-            if(!is_int($price)||$price<1||$item->getCount()<1||$item->getCount()>$item->getMaxStackSize()){throw new DomainException('Producto invalido.');}
-            $state=$this->core->getFactionManager()->state();$uuid=FactionManager::uuid($p);
-            $message=$this->core->getMessages()->get($kind==='shop'?'shop_correctly_bought_the_item':'shop_successfully_sold_the_item',['itemName'=>$item->getName()]);
-            if($kind==='shop'){
-                if(!$p->getInventory()->canAddItem($item)){throw new DomainException('shop_inventory_is_full');}
-                $state->adjustBalance($uuid,-$price);$this->core->getFactionManager()->flush(false);
-                $this->core->getDeliveryManager()->queue($uuid,[$item],messages:[$message]);
-            }else{
-                $count=0;foreach($p->getInventory()->getContents() as $stack){if($stack->equals($item,true,true)){$count+=$stack->getCount();}}
-                if($count<$item->getCount()){throw new DomainException('shop_dont_have_that_item');}
-                if($state->balance($uuid)>PHP_INT_MAX-$price){throw new DomainException('Saldo maximo alcanzado.');}
-                $this->core->getDeliveryManager()->queue($uuid,[],debitItems:[$item],credit:$price,messages:[$message]);
-            }
-        }catch(DomainException $e){$p->sendMessage($this->core->getMessages()->get($e->getMessage()));}
-    }
-}
-.number_format($entry['price']),
+                ->setLore(['§r§7Cantidad: §f'.$entry['quantity'],
+                    '§r§6Precio: §e$'.number_format($entry['price']),
                     '§r§ePulsa para comprar.']);
         }
         $items[45]=DefaultCatalogue::material('arrow')->setCustomName('§ePagina anterior');
         $items[48]=DefaultCatalogue::material('diamond_ore')->setCustomName('§aVender todo')
-            ->setLore(['§7Vende objetos con precio de venta configurado.']);
+            ->setLore(['§r§7Vende objetos con precio configurado.']);
         $items[49]=DefaultCatalogue::material('barrier')->setCustomName('§cCerrar');
         $items[53]=DefaultCatalogue::material('arrow')->setCustomName('§ePagina siguiente');
-        $this->core->getMenuManager()->catalogue($player,'§l§5LEGENDS §8| §fSHOP',$items,
-            function(Player $viewer,int $slot) use($categories,$visibleCategories,$category,$page,$pages,$categoryPage,$entries,$revision):void{
+        $this->core->getMenuManager()->catalogue($p,'§l§5LEGENDS §8| §fSHOP',$items,
+            function(Player $viewer,int $slot) use($categories,$visible,$selected,$page,$categoryPage,$entries,$revision):void{
                 if(!$this->available($viewer)){return;}
-                if($slot>=10 && $slot<17 && isset($visibleCategories[$slot-10])){
-                    $this->openCatalog($viewer,$visibleCategories[$slot-10]['id'],0,$categoryPage);return;
+                if($slot>=10 && $slot<17 && isset($visible[$slot-10])){
+                    $this->openCatalog($viewer,$visible[$slot-10]['id'],0,$categoryPage);return;
                 }
-                if($slot===9 && $categoryPage>0){
-                    $this->openCatalog($viewer,null,0,$categoryPage-1);return;
-                }
+                if($slot===9 && $categoryPage>0){$this->openCatalog($viewer,null,0,$categoryPage-1);return;}
                 if($slot===17 && ($categoryPage+1)*7<count($categories)){
                     $this->openCatalog($viewer,null,0,$categoryPage+1);return;
                 }
-                if($slot===45){$this->openCatalog($viewer,$category,$page-1,$categoryPage);return;}
-                if($slot===53){$this->openCatalog($viewer,$category,$page+1,$categoryPage);return;}
-                if($slot===48){$this->sellAll($viewer);$this->openCatalog($viewer,$category,$page,$categoryPage);return;}
+                if($slot===45){$this->openCatalog($viewer,$selected,$page-1,$categoryPage);return;}
+                if($slot===53){$this->openCatalog($viewer,$selected,$page+1,$categoryPage);return;}
+                if($slot===48){$this->sellAll($viewer);$this->openCatalog($viewer,$selected,$page,$categoryPage);return;}
                 if($slot<27 || $slot>44){return;}
-                if($revision!==$this->catalogues['shop']['revision']){$this->openCatalog($viewer,$category,$page,$categoryPage);return;}
+                if($revision!==$this->catalogues['shop']['revision']){
+                    $this->openCatalog($viewer,$selected,$page,$categoryPage);return;
+                }
                 $entry=$entries[$page*18+$slot-27]??null;
                 if($entry!==null){$this->trade($viewer,'shop',$entry,$revision);}
             },scope:'shop:shop');
     }
 
-    /** Reuse the existing SQL outbox: one debit batch, one balance credit. */
-    public function sellAll(Player $player) : void{
-        if(!$this->available($player)){return;}
-        $debits=[];$credit=0;$count=0;
-        foreach($player->getInventory()->getContents() as $stack){
+    /** Existing delivery outbox debits exact unmodified inventory items once. */
+    public function sellAll(Player $p) : void{
+        if(!$this->available($p)){return;}
+        $debits=[];$total=0;$count=0;
+        foreach($p->getInventory()->getContents() as $stack){
             if($stack->isNull()){continue;}
-            foreach($this->entries('sell') as $entry){
-                $template=ItemCodec::decode($entry['item']);
+            foreach($this->entries('sell') as $row){
+                $template=ItemCodec::decode($row['item']);
                 if(!$stack->equals($template,true,true)){continue;}
-                $price=$entry['price'];$size=$stack->getCount();
-                if(!is_int($price)||$price<1||$size<1||$size>PHP_INT_MAX/$price ||
-                    $credit>PHP_INT_MAX-$price*$size){
-                    $player->sendMessage('§cEl valor de venta supera el saldo permitido.');return;
+                $price=$row['price'];$size=$stack->getCount();
+                if(!is_int($price) || $price<1 || $size<1 || $size>intdiv(PHP_INT_MAX,$price)
+                    || $total>PHP_INT_MAX-$price*$size){
+                    $p->sendMessage('§cEl valor de venta es demasiado grande.');return;
                 }
-                $debits[]=clone $stack;$count+=$size;$credit+=$price*$size;
-                break;
+                $debits[]=clone $stack;
+                $total+=$price*$size;$count+=$size;break;
             }
         }
-        if($debits===[]){$player->sendMessage('§eNo tienes objetos vendibles.');return;}
-        $uuid=FactionManager::uuid($player);
-        $balance=$this->core->getFactionManager()->state()->balance($uuid);
-        if($balance>PHP_INT_MAX-$credit){$player->sendMessage('§cSaldo maximo alcanzado.');return;}
-        $this->core->getDeliveryManager()->queue($uuid,[],debitItems:$debits,credit:$credit,
-            messages:['§aVendiste '.$count.' objetos por return $p->hasPermission('hardcorefactions.shop.admin') || $this->core->getServer()->isOp($p->getName());}
-    public function execute(CommandSender $sender,string $kind,array $args) : bool{
-        if(!$sender instanceof Player){$sender->sendMessage('§cEste comando requiere un jugador.');return true;}
-        $edit=$args===['edit'];
-        if(($args!==[]&&!$edit) || ($edit&&!$this->admin($sender))){$sender->sendMessage('§cUso: /'.$kind.($this->admin($sender)?' [edit]':''));return true;}
-        $this->open($sender,$kind,0,$edit);return true;
-    }
-    public function entries(string $kind) : array{return $this->catalogues[$kind]['entries'];}
-    private function available(Player $p) : bool{
-        return $this->core->isReady() && $p->isConnected() && $p->isAlive() && !$this->core->isStaff($p) && $p->hasPermission('hardcorefactions.shop') &&
-            !$this->core->getDeliveryManager()->pending($p) && !$this->core->getLoggerManager()->isPending($p);
-    }
-    private function open(Player $p,string $kind,int $page,bool $edit) : void{
-        $entries=$this->entries($kind);$revision=$this->catalogues[$kind]['revision'];
-        $pages=max(1,(int)ceil((count($entries)+($edit?1:0))/45));$page=max(0,min($page,$pages-1));$icons=[];
-        for($slot=0;$slot<45;++$slot){$entry=$entries[$page*45+$slot]??null;
-            if($entry===null){if($edit){$icons[$slot]=VanillaItems::PAPER()->setCustomName('§aAñadir objeto de la mano');}continue;}
-            $item=ItemCodec::decode($entry['item']);$icons[$slot]=$item->setCount($entry['quantity'])->setLore(array_merge($item->getLore(),['§eCantidad: '.$entry['quantity'],'§6Precio: $'.$entry['price'],$edit?'§7Pulsa para editar':'§aPulsa para '.($kind==='shop'?'comprar':'vender')]));
+        if($debits===[]){$p->sendMessage('§eNo tienes objetos vendibles.');return;}
+        $uuid=FactionManager::uuid($p);
+        if($this->core->getFactionManager()->state()->balance($uuid)>PHP_INT_MAX-$total){
+            $p->sendMessage('§cSaldo maximo alcanzado.');return;
         }
-        $icons[45]=VanillaItems::ARROW()->setCustomName('§ePagina anterior');$icons[53]=VanillaItems::ARROW()->setCustomName('§ePagina siguiente');
-        $icons[49]=VanillaItems::PAPER()->setCustomName('§cCerrar');
-        $this->core->getMenuManager()->catalogue($p,($edit?'Editar ':'').ucfirst($kind).' '.($page+1).'/'.$pages,$icons,
-            function(Player $p,int $slot) use($kind,$page,$edit,$revision,$entries):void{
-                if($slot===45||$slot===53){$this->open($p,$kind,$page+($slot===45?-1:1),$edit);return;}
-                if($slot>=45){return;}$entry=$entries[$page*45+$slot]??null;
-                if($revision!==$this->catalogues[$kind]['revision']){$p->sendMessage('§eEl catalogo cambio. Vuelve a seleccionar.');$this->open($p,$kind,$page,$edit);return;}
-                if($edit){
-                    if(!$this->admin($p)){return;}
-                    if($entry===null){$item=$p->getInventory()->getItemInHand();if($item->isNull()||$item->getNamedTag()->getString('HCF_Staff','')!==''){$p->sendMessage('§cSujeta el objeto que quieres añadir.');return;}
-                        $quantity=$item->getCount();$item->setCount(1);$entry=['id'=>bin2hex(random_bytes(16)),'item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>1];}
-                    $this->edit($p,$kind,$entry,$revision,$page);return;
-                }
-                if($entry!==null){$this->trade($p,$kind,$entry,$revision);}
-            },scope:'shop:'.$kind);
-    }
-    private function edit(Player $p,string $kind,array $entry,int $revision,int $page) : void{
-        if(!$this->admin($p)){return;}
-        $icons=[4=>ItemCodec::decode($entry['item'])->setCount($entry['quantity'])->setLore(['§eCantidad: '.$entry['quantity'],'§6Precio: $'.$entry['price']])];
-        $changes=[10=>-100,11=>-10,12=>-1,14=>1,15=>10,16=>100];
-        foreach($changes as $slot=>$n){$icons[$slot]=VanillaItems::GOLD_INGOT()->setCustomName('§ePrecio '.($n>0?'+':'').$n);}
-        $icons[28]=VanillaItems::PAPER()->setCustomName('§eCantidad -1');$icons[34]=VanillaItems::PAPER()->setCustomName('§eCantidad +1');
-        $icons[40]=VanillaItems::EMERALD()->setCustomName('§aGuardar');$icons[42]=VanillaItems::REDSTONE_DUST()->setCustomName('§cEliminar producto');$icons[49]=VanillaItems::PAPER()->setCustomName('§cCancelar');
-        $this->core->getMenuManager()->catalogue($p,'Precio y cantidad',$icons,function(Player $p,int $slot) use($kind,$entry,$revision,$page,$changes):void{
-            if(!$this->admin($p) || $revision!==$this->catalogues[$kind]['revision']){$p->sendMessage('§cEdicion caducada o sin permisos.');return;}
-            if(isset($changes[$slot])){$entry['price']=max(1,min(2147483647,$entry['price']+$changes[$slot]));}
-            elseif($slot===28||$slot===34){$entry['quantity']=max(1,min(ItemCodec::decode($entry['item'])->getMaxStackSize(),$entry['quantity']+($slot===28?-1:1)));}
-            elseif($slot===40||$slot===42){
-                $rows=$this->entries($kind);$index=null;foreach($rows as $i=>$row){if($row['id']===$entry['id']){$index=$i;break;}}
-                if($slot===42){if($index!==null){array_splice($rows,$index,1);}}elseif($index===null){$rows[]=$entry;}else{$rows[$index]=$entry;}
-                $this->catalogues[$kind]=['revision'=>$revision+1,'entries'=>$rows];$this->store->replace('shop-catalogue',$this->catalogues);
-                $this->store->afterCommit(function() use($p,$kind,$page):void{if($this->core->isReady()&&$p->isConnected()&&$this->admin($p)){$p->sendMessage('§aCatalogo guardado.');$this->open($p,$kind,$page,true);}});return;
-            }else{return;}
-            $this->edit($p,$kind,$entry,$revision,$page);
-        },scope:'shop:'.$kind);
-    }
-    /** The same SQL revision contains the debit and its inventory delivery. */
-    public function trade(Player $p,string $kind,array $entry,int $revision) : void{
-        if(!$this->available($p) || $revision!==$this->catalogues[$kind]['revision']){return;}
-        $current=null;foreach($this->entries($kind) as $candidate){if($candidate['id']===$entry['id']){$current=$candidate;break;}}
-        if($current!==$entry){return;}
-        try{
-            $item=ItemCodec::decode($entry['item'])->setCount($entry['quantity']);$price=$entry['price'];
-            if(!is_int($price)||$price<1||$item->getCount()<1||$item->getCount()>$item->getMaxStackSize()){throw new DomainException('Producto invalido.');}
-            $state=$this->core->getFactionManager()->state();$uuid=FactionManager::uuid($p);
-            $message=$this->core->getMessages()->get($kind==='shop'?'shop_correctly_bought_the_item':'shop_successfully_sold_the_item',['itemName'=>$item->getName()]);
-            if($kind==='shop'){
-                if(!$p->getInventory()->canAddItem($item)){throw new DomainException('shop_inventory_is_full');}
-                $state->adjustBalance($uuid,-$price);$this->core->getFactionManager()->flush(false);
-                $this->core->getDeliveryManager()->queue($uuid,[$item],messages:[$message]);
-            }else{
-                $count=0;foreach($p->getInventory()->getContents() as $stack){if($stack->equals($item,true,true)){$count+=$stack->getCount();}}
-                if($count<$item->getCount()){throw new DomainException('shop_dont_have_that_item');}
-                if($state->balance($uuid)>PHP_INT_MAX-$price){throw new DomainException('Saldo maximo alcanzado.');}
-                $this->core->getDeliveryManager()->queue($uuid,[],debitItems:[$item],credit:$price,messages:[$message]);
-            }
-        }catch(DomainException $e){$p->sendMessage($this->core->getMessages()->get($e->getMessage()));}
-    }
-}
-.number_format($credit).'.']);
+        $this->core->getDeliveryManager()->queue($uuid,[],debitItems:$debits,credit:$total,
+            messages:['§aVendiste '.$count.' objetos por $'.number_format($total).'.']);
     }
 
     private function admin(Player $p) : bool{return $p->hasPermission('hardcorefactions.shop.admin') || $this->core->getServer()->isOp($p->getName());}
