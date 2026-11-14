@@ -31,6 +31,9 @@ final class FactionManager{
             (float) $settings->get("maximum-faction-dtr", 5),
             (int) $settings->get("maximum-faction-members", 8)
         );
+        $plugin->saveResource("faction-settings.yml");
+        $permissionConfig = new Config($plugin->getDataFolder()."faction-settings.yml", Config::YAML);
+        $this->state->configurePermissionDefaults($permissionConfig->get("permissions", []));
         $this->flush();
     }
 
@@ -65,6 +68,7 @@ final class FactionManager{
     }
     public function focus(Player $player, ?string $name) : void{
         if($name === null){unset($this->focus[self::uuid($player)]); return;}
+        $this->state->requirePermission(self::uuid($player),'focus');
         $this->focus[self::uuid($player)] = $this->state->info($name, time())["id"];
     }
     public function focused(Player $player) : ?array{

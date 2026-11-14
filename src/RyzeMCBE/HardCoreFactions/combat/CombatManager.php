@@ -135,7 +135,8 @@ final class CombatManager{
     public function acceptedHit(EntityDamageByEntityEvent $event) : void{
         if($event->isCancelled() || !in_array($event->getCause(), [EntityDamageEvent::CAUSE_ENTITY_ATTACK, EntityDamageEvent::CAUSE_PROJECTILE], true)){return;}
         $a = $event->getDamager(); $b = $event->getEntity();
-        if(!$a instanceof Player || !$b instanceof Player || $a === $b || $this->factions->sameFaction($a, $b) ||
+        if(!$a instanceof Player || !$b instanceof Player || $a === $b || ($this->factions->sameFaction($a,$b) &&
+            !$this->factions->state()->canFriendlyFire(FactionManager::uuid($a),FactionManager::uuid($b))) ||
             $this->claims->isSpawn($a->getPosition()) || $this->claims->isSpawn($b->getPosition()) ||
             $this->claims->isGod($a) || $this->claims->isGod($b)){return;}
         $this->state->tag(FactionManager::uuid($a), FactionManager::uuid($b), $this->now());
@@ -150,7 +151,8 @@ final class CombatManager{
         $attacker = $source instanceof Projectile ? $source->getOwningEntity() : $source;
         if($this->pvpRemaining($victim) > 0 || $this->claims->isSpawn($victim->getPosition()) || $this->claims->isGod($victim) ||
             ($attacker instanceof Player && ($this->pvpRemaining($attacker) > 0 ||
-                $this->claims->isSpawn($attacker->getPosition()) || $this->factions->sameFaction($attacker, $victim)))){
+                $this->claims->isSpawn($attacker->getPosition()) || ($this->factions->sameFaction($attacker,$victim) &&
+                !$this->factions->state()->canFriendlyFire(FactionManager::uuid($attacker),FactionManager::uuid($victim)))))){
             $event->cancel();
         }
     }

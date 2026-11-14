@@ -430,6 +430,7 @@ final class FactionState{
         }
         $f = $this->factions[$id];
         $this->requirePermission($actor,$promote?'promote':'demote');
+        if($f['leader']===$target){throw new DomainException('No puedes modificar el rango del Leader.');}
         if($actor === $target){throw new DomainException("No puedes modificar tu propio rango.");}
         $f["coLeaders"] = array_values(array_filter($f["coLeaders"], static fn(string $m) : bool => $m !== $target));
         if($promote){$f["coLeaders"][] = $target;}

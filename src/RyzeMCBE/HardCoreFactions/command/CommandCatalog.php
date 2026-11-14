@@ -174,7 +174,7 @@ final class CommandCatalog{
             "list" => $s([$a("page", "integer", true)], player: false), "top" => $s([$a("page", "integer", true)], player: false),
             "leave" => $s(), "disband" => $s(), "kick" => $s([$player]), "promote" => $s([$player]), "demote" => $s([$player]),
             "claim" => $s(), "unclaim" => $s([$a("faction_or_zone", "zone", true)]), "map" => $s(), "sethome" => $s(), "home" => $s(), "stuck" => $s(),
-            'rally'=>$s(),'unrally'=>$s(),'sort'=>$s(aliases:['filter']),
+            'rally'=>$s(),'unrally'=>$s(),'sort'=>$s(aliases:['filter']),'settings'=>$s(),
             "focus" => $s([$faction]), "unfocus" => $s(), "chat" => $s([$a("channel", "enum", false, ["public", "p", "faction", "f"])], ["c"]),
             "deposit" => $s([$a("amount", "amount_all")], ["d"]), "withdraw" => $s([$a("amount", "amount_all")], ["w"]),
             "setbalance" => $s([$faction, $a("amount", "balance")], permission: "faction.command.use", player: false),

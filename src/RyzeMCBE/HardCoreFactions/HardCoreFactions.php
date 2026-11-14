@@ -168,7 +168,7 @@ final class HardCoreFactions extends PluginBase{
         $this->signManager = new \RyzeMCBE\HardCoreFactions\gameplay\SignManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents($this->signManager, $this);
         $this->territoryCommands = new TerritoryCommandHandler($this->factionManager, $this->claimManager, $this->getServer(), $this->messages, $this->storage);
-        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager, $this->statsManager, $this->preferenceManager, $this->conquestManager);
+        $this->factionCommands = new FactionCommandHandler($this->factionManager, $this->getServer(), $this->claimManager, $this->messages, $this->gameplayManager, $this->statsManager, $this->preferenceManager, $this->conquestManager, new \RyzeMCBE\HardCoreFactions\faction\FactionSettingsMenu($this));
         $this->rankManager = new RankManager($this, $this->storage);
         $this->rankCommands = new RankCommandHandler($this->rankManager);
         $this->prefixManager = new \RyzeMCBE\HardCoreFactions\prefix\PrefixManager($this, $this->storage);

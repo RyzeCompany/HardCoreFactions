@@ -6,6 +6,7 @@ namespace RyzeMCBE\HardCoreFactions\faction;
 
 use pocketmine\event\Listener;
 use pocketmine\event\entity\EntityDamageByEntityEvent;
+use pocketmine\entity\projectile\Projectile;
 use pocketmine\event\player\PlayerDeathEvent;
 use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\event\player\PlayerLoginEvent;
@@ -51,7 +52,9 @@ final class FactionListener implements Listener{
         }
         $victim = $event->getEntity();
         $damager = $event->getDamager();
-        if($victim instanceof Player && $damager instanceof Player && $this->factions->sameFaction($victim, $damager)){
+        if($damager instanceof Projectile){$damager = $damager->getOwningEntity();}
+        if($victim instanceof Player && $damager instanceof Player && $this->factions->sameFaction($victim, $damager) &&
+            !$this->factions->state()->canFriendlyFire(FactionManager::uuid($damager),FactionManager::uuid($victim))){
             $event->cancel();
             if($this->core !== null){$damager->sendMessage($this->core->getMessages()->get("faction_not_damage_member", ["playerName" => $victim->getName()]));}
         }
