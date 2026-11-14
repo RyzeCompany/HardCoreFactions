@@ -43,7 +43,9 @@ $state->setFriendlyFireOptIn($sa,true);
 friendlyEventCheck($damage($a)->isCancelled(),
     'Opt-in unilateral sigue sin permitir el golpe');
 $state->setFriendlyFireOptIn($sb,true);
-friendlyEventCheck(!$damage($a)->isCancelled() && $combat->tagRemaining($a)>0 &&
+$allowedHit=$damage($a);
+echo 'DEBUG FRIENDLY FIRE: cancelled='.(int)$allowedHit->isCancelled().' tagA='.$combat->tagRemaining($a).' tagB='.$combat->tagRemaining($b).' posA='.json_encode([$a->getPosition()->getFloorX(),$a->getPosition()->getFloorZ()]).' posB='.json_encode([$b->getPosition()->getFloorX(),$b->getPosition()->getFloorZ()]).PHP_EOL;
+friendlyEventCheck(!$allowedHit->isCancelled() && $combat->tagRemaining($a)>0 &&
     $combat->tagRemaining($b)>0,'Combate consensuado hace dano e inicia tag a ambos');
 $fire=new EntityCombustByEntityEvent(new Projectile($a),$b);
 $combat->protectCombust($fire);
