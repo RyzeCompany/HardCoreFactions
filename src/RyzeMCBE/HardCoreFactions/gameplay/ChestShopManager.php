@@ -31,9 +31,6 @@ final class ChestShopManager{
             if(isset($seen[$signature])){continue;}$seen[$signature]=true;
             $this->catalogues[$kind]['entries'][]=['id'=>$signature,'item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>$old['price'],'source'=>$source];
         }
-        if($unsupported!==[]){
-            $this->core->getLogger()->warning('Shop Java: productos omitidos porque RyzeMP no incluye los objetos: '.implode(', ',array_keys($unsupported)));
-        }
         $this->store->replace('shop-catalogue',$this->catalogues);$this->store->flush();
     }
 
@@ -81,6 +78,9 @@ final class ChestShopManager{
         }
         $this->catalogues=['shop'=>['revision'=>1,'entries'=>$buy],
             'sell'=>['revision'=>1,'entries'=>$sell],'categories'=>$categoryList];
+        if($unsupported!==[]){
+            $this->core->getLogger()->warning('Shop Java: productos omitidos porque RyzeMP no incluye los objetos: '.implode(', ',array_keys($unsupported)));
+        }
         $this->store->replace('shop-catalogue',$this->catalogues);
         $this->store->flush();
         $this->freshCatalogue=false;
