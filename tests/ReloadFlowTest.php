@@ -41,7 +41,7 @@ reloadCheck($core->isReady(),'recarga valida mantiene el nucleo disponible');
 foreach($ids as $key=>$id){reloadCheck(spl_object_id(reloadProperty($core,$key))===$id,'recarga conserva manager y sesiones de '.$key);}
 reloadCheck($core->getMessages()->get('command_no_permission')==='§cRELOADED','mensajes cambian en el mismo objeto compartido');
 reloadCheck($f->snapshot()===$beforeFaction,'facciones, saldos y plazo DTR no se reinicializan');
-reloadCheck($core->getRankManager()->getRank('Bob')==='booster' && $store->collection('profiles')===$beforeProfiles && $core->getRankManager()->getPrefix('Bob')==='VIP RELOADED ','rangos actualizan definiciones sin perder asignaciones de jugadores');
+reloadCheck($core->getRankManager()->getRank('Bob')==='booster' && $store->collection('profiles')===$beforeProfiles && $core->getRankManager()->getPrefix('Bob')==='BOOSTER RELOADED ','rangos actualizan definiciones sin perder asignaciones de jugadores');
 reloadCheck($store->collection('events')===$beforeEvents && $store->collection('combat')===$beforeCombat,'eventos y plazos de combate activos permanecen intactos');
 reloadCheck($logger->snapshot()===$loggerBefore,'Combat Loggers pendientes conservan su identidad y estado');
 reloadCheck(isset($store->collection('deliveries')[$receipt]) && $core->getDeliveryManager()->pending($b),'outbox pendiente sobrevive a la recarga');
