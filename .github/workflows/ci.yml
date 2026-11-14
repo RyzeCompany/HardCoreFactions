@@ -113,6 +113,8 @@ jobs:
           grep -q 'HCF_BOOT_OK roots=62' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CATALOGUE_OK kits=17 categories=4 crates=6 abilities=15 packages=15' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_COMMANDO_OK roots=62 native=1 shaded=0' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_CRATE_PROBES_REMOVED_OK' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate packet=1' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CRATE_EFFECTS_OK original=8 extra=48 native=1' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_SCOREBOARD_OK java-design=1 period=5 migration=1' "$RUNNER_TEMP/hcf-boot.log"

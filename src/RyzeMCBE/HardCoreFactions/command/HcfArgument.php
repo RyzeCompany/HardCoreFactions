@@ -17,6 +17,22 @@ final class HcfArgument extends RawStringArgument{
     public function __construct(private CommandRegistry $registry, private array $spec){parent::__construct($spec["name"], $spec["optional"]);}
     public function getSpanLength() : int{return $this->spec["type"] === "text" ? PHP_INT_MAX : 1;}
     public function getTypeName() : string{return $this->spec["type"];}
+    /**
+     * Bedrock 1.26.x renders lower-case hard-enum alternatives reliably.
+     * Only normalize the network values; preserve display/persistent names,
+     * and keep soft enums (players, factions, etc.) unchanged.
+     *
+     * @param list<string> $values
+     * @return list<string>
+     */
+    public static function wireValues(array $values) : array{
+        $result = [];
+        foreach($values as $value){
+            $value = strtolower(trim($value));
+            if($value !== "" && !in_array($value, $result, true)){$result[] = $value;}
+        }
+        return $result;
+    }
     public function getNetworkType() : int{
         return match($this->spec["type"]){"integer", "amount", "balance", "key_amount" => AvailableCommandsPacket::ARG_TYPE_INT,
             "number" => AvailableCommandsPacket::ARG_TYPE_FLOAT, "text" => AvailableCommandsPacket::ARG_TYPE_RAWTEXT, default => AvailableCommandsPacket::ARG_TYPE_STRING};
@@ -37,13 +53,16 @@ final class HcfArgument extends RawStringArgument{
     public function getNetworkParameterData() : CommandParameter{return $this->getNetworkParameterDataFor();}
     public function getNetworkParameterDataFor(?CommandSender $sender = null) : CommandParameter{
         if($this->spec["type"] === "enum"){
-            return CommandParameter::enum($this->name, new CommandHardEnum("hcf:" . $this->name . ":" . substr(hash("sha256", implode("\0", $this->spec["values"])), 0, 12), $this->spec["values"]), 0, $this->optional);
+            $values = self::wireValues($this->spec["values"]);
+            if($values === []){return CommandParameter::standard($this->name, $this->getNetworkType(), 0, $this->optional);}
+            return CommandParameter::enum($this->name, new CommandHardEnum("hcf:" . $this->name . ":" . substr(hash("sha256", implode("\0", $values)), 0, 12), $values), 0, $this->optional);
         }
-        // Bedrock sometimes treats a soft enum as a free text slot and does not
-        // offer values for the next parameter. Use a hard enum for known crates
-        // in nested edit/remove routes; refreshes still follow registry changes.
-        if($this->spec["type"] === "crate_choice"){
-            $values = $this->registry->suggestions("crate", $sender);
+        // Bedrock sometimes treats a soft enum as a free-text slot and stops
+        // offering values for subsequent arguments. Advertise actual crate names
+        // as a hard enum across ALL crate routes (place, info, edit, remove, etc.).
+        // CommandRegistry::tick() refreshes the packet when the list changes.
+        if(in_array($this->spec["type"], ["crate", "crate_choice"], true)){
+            $values = self::wireValues($this->registry->suggestions("crate", $sender));
             if($values !== []){
                 $id = substr(hash("sha256", implode("\0", $values)), 0, 12);
                 return CommandParameter::enum($this->name, new CommandHardEnum("hcf:crate_choice:" . $id, $values), 0, $this->optional);

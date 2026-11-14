@@ -45,8 +45,9 @@ final class HcfCommand extends BaseCommand{
             if(!$sub->testPermissionSilent($sender)){continue;}
             foreach($sub->getConstraints() as $constraint){if(!$constraint->isVisibleTo($sender)){continue 2;}}
             $prefix = \pocketmine\network\mcpe\protocol\types\command\CommandParameter::enum('subcommand',
-                new \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum('hcf:' . $this->getName() . ':' . $name, [$name, ...$definition['aliases']]), 0);
-            foreach($definition['variants'] ?? [$definition['args']] as $arguments){
+                new \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum('hcf:' . $this->getName() . ':' . $name, HcfArgument::wireValues([$name, ...$definition['aliases']])), 0);
+            $variants = $definition['variants'] ?? [$definition['args']];
+            foreach($variants as $arguments){
                 $parameters = [clone $prefix];
                 foreach($arguments as $spec){$parameters[] = (new HcfArgument($this->registry, $spec))->getNetworkParameterDataFor($sender);}
                 $result[] = new CommandOverload(false, $parameters);
@@ -54,7 +55,13 @@ final class HcfCommand extends BaseCommand{
         }
         $parameters = [];
         foreach($this->definition['args'] as $spec){$parameters[] = (new HcfArgument($this->registry, $spec))->getNetworkParameterDataFor($sender);}
-        $result[] = new CommandOverload(false, $parameters);
+        // /crate has independent subcommand overloads; advertising an additional
+        // zero-argument overload can make Bedrock prefer its fallback usage
+        // instead of presenting the real subcommands. The bare command is still
+        // executable server-side; it does not need a separate network overload.
+        if($parameters !== [] || $result === [] || $this->getName() !== "crate"){
+            $result[] = new CommandOverload(false, $parameters);
+        }
         return $result;
     }
 }
