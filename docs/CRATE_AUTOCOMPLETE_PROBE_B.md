@@ -1,52 +1,48 @@
-# Prueba B: distinguir Commando integrado de RyzeMP nativo
+# Prueba B: comparar Commando integrado con la API nativa de RyzeMP
+
+**Importante:** este es un PHAR experimental del PR #4. Las pruebas B
+`/crateprobe` y `/crateprobenative` están registradas **automáticamente**
+al iniciar HardCoreFactions. **No crees ningún archivo .flag** para esta prueba.
 
 ## Preparación
-Esta prueba está en la misma rama experimental del PR #4, **solo en HardCoreFactions**.
-No cambia los comandos normales ni almacena ni modifica crates. Solo aparece si
-está presente un archivo de activación y únicamente es visible a operadores.
+1. Descarga e instala el PHAR del último workflow verde del PR #4, rama
+   `fix/crate-bedrock-autocomplete`. Reemplaza el PHAR anterior en
+   `plugins/` y evita tener dos copias de HardCoreFactions.
+2. Borra `plugin_data/HardCoreFactions/crate-autocomplete-single-effect.flag`
+   si existe, para comparar el comando `/crate` normal.
+   El antiguo `crate-autocomplete-probe.flag` ya no sirve y se puede borrar.
+3. **Apaga y arranca completamente el servidor** para cargar el PHAR actualizado.
+4. Con una cuenta realmente **OP** entra a Bedrock y prueba:
+   - `/crateprobe ` (debe sugerir King / Zeus)
+   - `/crateprobe King ` (debe sugerir NONE / HEART)
+   - `/crateprobenative ` (debe sugerir King / Zeus)
+   - `/crateprobenative King ` (debe sugerir NONE / HEART)
+   - `/crate edit effect ` (control del error original)
+5. Ejecuta `/crateprobe King HEART` y `/crateprobenative Zeus NONE`.
+   Deberían responder con mensajes de éxito, sin cambiar ninguna crate.
+6. Idealmente repite en Bedrock 1.26.40 y 1.26.60.
 
-1. Actualiza el PHAR al generado por la última ejecución verde de la rama
-   `fix/crate-bedrock-autocomplete`.
-2. En `plugin_data/HardCoreFactions/` crea el archivo vacío
-   `crate-autocomplete-probe.flag`. Elimina el antiguo archivo
-   `crate-autocomplete-single-effect.flag` para tener el modo normal de /crate.
-3. Reinicia **completamente** el servidor: los comandos de prueba se registran
-   únicamente cuando se inicia HardCoreFactions. Un simple reconnect sin reinicio
-   no registra comandos nuevos.
-4. Con una cuenta OP en Bedrock 1.26.60, escribe (sin ejecutar) estos comandos:
-   - `/crateprobe `
-   - `/crateprobe King `
-   - `/crateprobenative `
-   - `/crateprobenative King `
-   - `/crate edit effect `
-5. Registra con captura las sugerencias o si alguno de ellos muestra
-   `default`. Ejecutar `/crateprobe King HEART` y
-   `/crateprobenative Zeus NONE` debe mostrar mensajes de éxito sin modificar
-   inventarios ni crates.
-6. Repetir con Minecraft Bedrock 1.26.40 cuando sea posible.
+Si un comando todavía aparece como **desconocido**, comprueba que sea el
+nuevo PHAR y que el jugador tenga OP. Los dos probes no se anuncian a
+jugadores sin OP. El arranque real del workflow ahora verifica su registro
+y la publicación de los enums. No depende de archivos de configuración.
 
 ## Interpretación
-| Resultado | Conclusión investigable |
+| Resultado | Qué investigar |
 |---|---|
-| Ambos probes bien, /crate mal | Problema en la gramática /crate, en la selección de overloads o en colisión de registro de /crate |
-| Commando mal, nativo bien | Investigar NetworkCommandBuilder / argumentos Commando integrados de RyzeMP |
-| Ambos mal | Investigar CommandMetadata, construcción del paquete global, índices y serialización, o diferencias entre sesiones |
-| Ambos bien y /crate bien | Comparar estado de sincronización y efectos de los marcadores y del reinicio |
+| Ambos probes bien, /crate mal | Gramática personalizada de /crate, selección de overloads o registro de ese nombre |
+| Commando mal y nativo bien | NetworkCommandBuilder/Commando dentro de RyzeMP |
+| Ambos mal | CommandMetadata/AvailableCommandsPacket, datos globales o sesión |
+| Ninguno existe incluso con OP y PHAR nuevo | Registro del plugin en el servidor: comprobar log de arranque y PHAR cargado |
 
-Los dos probes usan un único overload, sin subcomandos, y anuncian:
-- `namecrate`: `King`, `Zeus`.
-- `effect`: `NONE`, `HEART`.
+Ambos probes usan **un solo overload, sin subcomandos** y dos enums:
+`namecrate: King, Zeus`; `effect: NONE, HEART`.
 
-El primero usa `CortexPE\\Commando\\BaseCommand` y su
-`NetworkCommandBuilder` nativo; el segundo implementa
-`pocketmine\\command\\CommandOverloadProvider` sin Commando.
-Ambos usan finalmente el paquete `AvailableCommandsPacket` de RyzeMP.
+`/crateprobe` hereda de `CortexPE\\Commando\\BaseCommand`.
+`/crateprobenative` implementa `pocketmine\\command\\CommandOverloadProvider`
+sin Commando. En ambos casos el paquete se emite desde RyzeMP.
 
-## Desactivar
-Elimina `plugin_data/HardCoreFactions/crate-autocomplete-probe.flag` y
-reinicia el servidor. Los dos comandos dejarán de registrarse.
-
-**No fusionar este diagnóstico como solución definitiva:** primero comparar
-los resultados visuales y registrar la causa comprobada. La CI demuestra
-registro, permisos, metadatos y ejecución, **no** valida la interfaz real de
-Minecraft.
+## Retirar el diagnóstico
+Este PHAR es solo para pruebas. Para retirar los dos comandos basta instalar
+una compilación de HardCoreFactions sin los probes. **No fusionar el PR como
+solución definitiva**; la CI no reemplaza la validación visual en Minecraft.
