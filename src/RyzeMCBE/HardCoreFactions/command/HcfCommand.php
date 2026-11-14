@@ -46,7 +46,17 @@ final class HcfCommand extends BaseCommand{
             foreach($sub->getConstraints() as $constraint){if(!$constraint->isVisibleTo($sender)){continue 2;}}
             $prefix = \pocketmine\network\mcpe\protocol\types\command\CommandParameter::enum('subcommand',
                 new \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum('hcf:' . $this->getName() . ':' . $name, [$name, ...$definition['aliases']]), 0);
-            foreach($definition['variants'] ?? [$definition['args']] as $arguments){
+            $variants = $definition['variants'] ?? [$definition['args']];
+            // Temporary, opt-in A/B diagnostic. Do not change parsing/execution:
+            // when the marker file exists, advertise only the 'edit effect'
+            // overload to isolate ambiguous client-side overload selection.
+            // Delete the marker and reconnect to restore every edit variant.
+            if($this->getName() === 'crate' && $name === 'edit' &&
+                is_file($this->core->getDataFolder() . 'crate-autocomplete-single-effect.flag')){
+                $variants = array_values(array_filter($variants, static fn(array $variant) : bool =>
+                    ($variant[0]['values'] ?? null) === ['effect']));
+            }
+            foreach($variants as $arguments){
                 $parameters = [clone $prefix];
                 foreach($arguments as $spec){$parameters[] = (new HcfArgument($this->registry, $spec))->getNetworkParameterDataFor($sender);}
                 $result[] = new CommandOverload(false, $parameters);
