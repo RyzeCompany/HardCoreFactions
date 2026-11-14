@@ -66,22 +66,12 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $console=new \pocketmine\console\ConsoleCommandSender($server,$server->getLanguage());
                 $crateCommand=$server->getCommandMap()->getCommand('hardcorefactions:crate');
                 $protocol=\pocketmine\network\mcpe\protocol\ProtocolInfo::CURRENT_PROTOCOL;
-                // Verify that the downloaded PHAR registered the two diagnostic B
-                // commands during a real RyzeMP boot, with no marker required.
-                foreach(['crateprobe', 'crateprobenative'] as $probeName){
-                    $probe=$server->getCommandMap()->getCommand('hardcorefactions:'.$probeName);
-                    if(!$probe instanceof \pocketmine\command\CommandOverloadProvider){
-                        throw new \RuntimeException('Missing diagnostic B command: '.$probeName);
-                    }
-                    $probeOverloads=\pocketmine\command\CommandMetadata::forProtocol($probe,$console,$protocol);
-                    $probeParameters=$probeOverloads[0]->getParameters()??[];
-                    if(count($probeOverloads)!==1 || count($probeParameters)!==2 ||
-                        ($probeParameters[0]->enum?->getValues()??[])!==['King','Zeus'] ||
-                        ($probeParameters[1]->enum?->getValues()??[])!==['NONE','HEART']){
-                        throw new \RuntimeException('Incorrect diagnostic B metadata: '.$probeName);
+                foreach(['crateprobe', 'crateprobenative','elab1','elab2','elab3','elab4','elab5'] as $probeName){
+                    if($server->getCommandMap()->getCommand('hardcorefactions:'.$probeName)!==null){
+                        throw new \RuntimeException('Experimental probe leaked into release: '.$probeName);
                     }
                 }
-                $this->getLogger()->info('HCF_CRATE_PROBE_B_OK commando=1 native=1 marker=0');
+                $this->getLogger()->info('HCF_CRATE_PROBES_REMOVED_OK');
                 $overloads=\pocketmine\command\CommandMetadata::forProtocol($crateCommand,$console,$protocol);
                 $packet=\pocketmine\network\mcpe\protocol\serializer\AvailableCommandsPacketAssembler::assemble([
                     new \pocketmine\network\mcpe\protocol\types\command\CommandData('crate','',0,1,null,$overloads,[])
@@ -94,13 +84,23 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 foreach($commands[0]->getOverloads() as $overload){
                     $p=$overload->getParameters();$actions=($p[0]??null)?->enum?->getValues()??[];
                     if($actions===['edit']){
-                        if($p[1]->enum===null || $p[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum || $p[2]->isOptional || !in_array('King',$p[2]->enum?->getValues()??[],true)){throw new \RuntimeException('Invalid crate edit packet');}
+                        if($p[1]->enum===null || $p[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum || $p[2]->isOptional || !in_array('king',$p[2]->enum?->getValues()??[],true)){throw new \RuntimeException('Invalid crate edit packet');}
                         array_push($fields,...$p[1]->enum->getValues());
-                        if(in_array('effect',$p[1]->enum->getValues(),true) && ($p[3]->enum?->getValues()??[])!==\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS){throw new \RuntimeException('Incomplete crate effect autocomplete');}
+                        if(in_array('effect',$p[1]->enum->getValues(),true) && ($p[3]->enum?->getValues()??[])!==array_map('strtolower',\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS)){throw new \RuntimeException('Incomplete crate effect autocomplete');}
                     }elseif($actions===['remove']){$remove=count($p)===2 && $p[1]->paramName==='namecrate' && !$p[1]->isOptional;}
                 }
                 sort($fields);
                 if($fields!==['content','effect','hologram','keyitem','rewards'] || !$remove){throw new \RuntimeException('Incomplete crate command packet');}
+                $map=$server->getCommandMap();
+                $itemModeFound=false;
+                foreach($map->getCommand('crateitem')->getNetworkOverloads($console) as $overload){
+                    $p=$overload->getParameters();
+                    if(($p[0]->enum?->getValues()??[])===['setcommand']){
+                        $itemModeFound=($p[1]->enum?->getValues()??[])===['player','console'];
+                    }
+                }
+                if(!$itemModeFound){throw new \RuntimeException('Case-insensitive crateitem mode metadata missing');}
+                $this->getLogger()->info('HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase');
                 $this->getLogger()->info('HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate packet=1');
                 $presentation=(new \ReflectionProperty($core,'presentationManager'))->getValue($core);
                 $boardSettings=(new \ReflectionProperty($presentation,'settings'))->getValue($presentation)['scoreboard'];
