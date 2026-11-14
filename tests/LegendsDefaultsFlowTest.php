@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/support/FlowBootstrap.php';
 use RyzeMCBE\HardCoreFactions\player\HcfPlayer;
+use pocketmine\item\Item;
 use RyzeMCBE\HardCoreFactions\item\ItemCodec;
 function legendsCheck(bool $condition,string $label):void{
     if(!$condition){throw new RuntimeException($label);}
@@ -30,7 +31,7 @@ $folder=sys_get_temp_dir().'/hcf-legends-'.bin2hex(random_bytes(5));mkdir($folde
 $crates=[];
 foreach(['king','mythic','legends','zeus','infernal','koth'] as $name){
     $crates[$name]=['name'=>ucfirst($name),'keyFormat'=>'&d'.ucfirst($name).' Key',
-        'key'=>ItemCodec::encode(new \\pocketmine\\item\\Item('tripwire_hook'))];
+        'key'=>ItemCodec::encode(new Item('tripwire_hook'))];
 }
 (new ReflectionProperty($core->getCrateManager(),'crates'))->setValue($core->getCrateManager(),$crates);
 $reclaim=(new ReflectionProperty($core,'reclaimManager'))->getValue($core);
