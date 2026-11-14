@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/support/FlowBootstrap.php';
+require_once __DIR__.'/support/AirDropDoubles.php';
 use RyzeMCBE\HardCoreFactions\player\HcfPlayer;
 use pocketmine\item\Item;
 use RyzeMCBE\HardCoreFactions\item\ItemCodec;
