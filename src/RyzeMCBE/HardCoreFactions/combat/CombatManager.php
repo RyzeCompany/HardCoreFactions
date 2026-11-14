@@ -119,6 +119,7 @@ final class CombatManager{
         if($event->isCancelled()){return;}
         $victim = $event->getEntity();
         $attacker = $event instanceof EntityDamageByEntityEvent ? $event->getDamager() : null;
+        if($attacker instanceof Projectile){$attacker=$attacker->getOwningEntity();}
         if($victim instanceof Player && $attacker instanceof Player && $this->pvpRemaining($attacker) > 0){
             $event->cancel();
             if(!$this->claims->isSpawn($attacker->getPosition())){$this->notice($attacker, "player_have_invincibility");}
@@ -135,6 +136,7 @@ final class CombatManager{
     public function acceptedHit(EntityDamageByEntityEvent $event) : void{
         if($event->isCancelled() || !in_array($event->getCause(), [EntityDamageEvent::CAUSE_ENTITY_ATTACK, EntityDamageEvent::CAUSE_PROJECTILE], true)){return;}
         $a = $event->getDamager(); $b = $event->getEntity();
+        if($a instanceof Projectile){$a=$a->getOwningEntity();}
         if(!$a instanceof Player || !$b instanceof Player || $a === $b || ($this->factions->sameFaction($a,$b) &&
             !$this->factions->state()->canFriendlyFire(FactionManager::uuid($a),FactionManager::uuid($b))) ||
             $this->claims->isSpawn($a->getPosition()) || $this->claims->isSpawn($b->getPosition()) ||

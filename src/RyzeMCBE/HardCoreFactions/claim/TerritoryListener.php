@@ -137,12 +137,14 @@ final class TerritoryListener implements Listener{
         $clicked = $event->getBlockClicked();
         $destination = $clicked->getSide($event->getBlockFace())->getPosition();
         if(!$this->allowed($event->getPlayer(), $clicked->getPosition()) || !$this->allowed($event->getPlayer(), $destination) ||
+            !$this->ownAction($event->getPlayer(),$destination,'block-place') ||
             !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $clicked->getPosition()) ||
             !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $destination)){$event->cancel();}
     }
 
     public function onFill(PlayerBucketFillEvent $event) : void{
         if(!$this->allowed($event->getPlayer(), $event->getBlockClicked()->getPosition()) ||
+            !$this->ownAction($event->getPlayer(),$event->getBlockClicked()->getPosition(),'block-break') ||
             !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $event->getBlockClicked()->getPosition())){$event->cancel();}
     }
 
