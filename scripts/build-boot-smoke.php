@@ -66,6 +66,22 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $console=new \pocketmine\console\ConsoleCommandSender($server,$server->getLanguage());
                 $crateCommand=$server->getCommandMap()->getCommand('hardcorefactions:crate');
                 $protocol=\pocketmine\network\mcpe\protocol\ProtocolInfo::CURRENT_PROTOCOL;
+                // Verify that the downloaded PHAR registered the two diagnostic B
+                // commands during a real RyzeMP boot, with no marker required.
+                foreach(['crateprobe', 'crateprobenative'] as $probeName){
+                    $probe=$server->getCommandMap()->getCommand('hardcorefactions:'.$probeName);
+                    if(!$probe instanceof \pocketmine\command\CommandOverloadProvider){
+                        throw new \RuntimeException('Missing diagnostic B command: '.$probeName);
+                    }
+                    $probeOverloads=\pocketmine\command\CommandMetadata::forProtocol($probe,$console,$protocol);
+                    $probeParameters=$probeOverloads[0]->getParameters()??[];
+                    if(count($probeOverloads)!==1 || count($probeParameters)!==2 ||
+                        ($probeParameters[0]->enum?->getValues()??[])!==['King','Zeus'] ||
+                        ($probeParameters[1]->enum?->getValues()??[])!==['NONE','HEART']){
+                        throw new \RuntimeException('Incorrect diagnostic B metadata: '.$probeName);
+                    }
+                }
+                $this->getLogger()->info('HCF_CRATE_PROBE_B_OK commando=1 native=1 marker=0');
                 $overloads=\pocketmine\command\CommandMetadata::forProtocol($crateCommand,$console,$protocol);
                 $packet=\pocketmine\network\mcpe\protocol\serializer\AvailableCommandsPacketAssembler::assemble([
                     new \pocketmine\network\mcpe\protocol\types\command\CommandData('crate','',0,1,null,$overloads,[])
