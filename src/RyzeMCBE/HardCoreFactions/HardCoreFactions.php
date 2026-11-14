@@ -71,6 +71,7 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\item\PartnerPackageManager $partnerPackageManager;
     private \RyzeMCBE\HardCoreFactions\kit\ReclaimManager $reclaimManager;
     private \RyzeMCBE\HardCoreFactions\item\PouchManager $pouchManager;
+    private \RyzeMCBE\HardCoreFactions\player\PrizesManager $prizesManager;
     private CrateManager $crateManager;
     private KothManager $kothManager;
     private \RyzeMCBE\HardCoreFactions\conquest\ConquestManager $conquestManager;
@@ -158,6 +159,8 @@ final class HardCoreFactions extends PluginBase{
         $this->kitManager = new KitManager($this, $this->storage);
         $this->reclaimManager = new \RyzeMCBE\HardCoreFactions\kit\ReclaimManager($this, $this->storage);
         $this->crateManager = new CrateManager($this, $this->storage);
+        $this->prizesManager=new \RyzeMCBE\HardCoreFactions\player\PrizesManager($this,$this->storage);
+        $this->getServer()->getPluginManager()->registerEvents($this->prizesManager,$this);
         $this->kothManager = new KothManager($this, $this->storage);
         $this->conquestManager = new \RyzeMCBE\HardCoreFactions\conquest\ConquestManager($this, $this->storage);
         $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\conquest\ConquestListener($this), $this);
@@ -202,6 +205,7 @@ final class HardCoreFactions extends PluginBase{
             $this->loggerManager->joined($player);
         }
         $this->ready = true;
+        $this->prizesManager->startOnline();
         foreach($this->getServer()->getOnlinePlayers() as $player){$this->staffManager->join($player);}
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             try{
@@ -215,7 +219,7 @@ final class HardCoreFactions extends PluginBase{
         }), 1);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             foreach([$this->factionManager, $this->staffManager, $this->combatManager, $this->loggerManager, $this->classManager, $this->deliveryManager,
-                $this->abilityManager, $this->enchantmentShopManager, $this->prefixManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->rewardAbilityManager, $this->crateManager, $this->customEnchantmentManager, $this->hologramService] as $manager){
+                $this->abilityManager, $this->enchantmentShopManager, $this->prizesManager, $this->prefixManager, $this->airDropManager, $this->leaderboardManager, $this->kothManager, $this->conquestManager, $this->gameplayManager, $this->utilityManager, $this->specialItemManager, $this->rewardAbilityManager, $this->crateManager, $this->customEnchantmentManager, $this->hologramService] as $manager){
                 if(!$this->isReady()){break;}
                 try{$manager->tick();}catch(Throwable $e){$this->storageError($e); break;}
             }
@@ -238,6 +242,7 @@ final class HardCoreFactions extends PluginBase{
         $this->stopping = true;
         if(isset($this->staffManager)&&$this->storage->isReady()){$this->staffManager->shutdown();}
         if(isset($this->barrierManager)){$this->barrierManager->shutdown();}
+        if(isset($this->prizesManager)){$this->prizesManager->shutdown();}
         if(isset($this->commandRegistry)){$this->commandRegistry->shutdown();}
         if(isset($this->airDropManager)){$this->airDropManager->shutdown();}
         if(isset($this->abilityManager)){$this->abilityManager->shutdown();}
@@ -311,6 +316,7 @@ final class HardCoreFactions extends PluginBase{
         if($name === "logout"){return $this->loggerManager->execute($sender, $args);}
         if(in_array($name, ["kit", "gkit", "kitadmin"], true)){return $this->kitManager->execute($sender, $name, $args);}
         if(in_array($name, ["crate", "key", "crateitem"], true)){return $this->crateManager->execute($sender, $name, $args);}
+        if($name==='prizes'){if($sender instanceof \pocketmine\player\Player){$this->prizesManager->open($sender);}return true;}
         if($name==='pouch'){return $this->pouchManager->execute($sender,$args);}
         if($name==='ppackage'){return $this->partnerPackageManager->execute($sender,$args);}
         if($name === "koth"){return $this->kothManager->execute($sender, $args);}
@@ -425,6 +431,7 @@ final class HardCoreFactions extends PluginBase{
         $this->kitManager->installDefaults($catalogue);
         $this->crateManager->installDefaults($catalogue);
         $this->partnerPackageManager->installDefaults();
+        $this->reclaimManager->installDefaults();
     }
     public function getCrateManager() : CrateManager{return $this->crateManager;}
     public function getGameplayManager() : \RyzeMCBE\HardCoreFactions\gameplay\GameplayManager{return $this->gameplayManager;}

@@ -7,6 +7,7 @@ namespace RyzeMCBE\HardCoreFactions\kit;
 use DomainException;
 use pocketmine\command\CommandSender;
 use pocketmine\player\Player;
+use pocketmine\utils\Config;
 use RyzeMCBE\HardCoreFactions\claim\ClaimManager;
 use RyzeMCBE\HardCoreFactions\faction\FactionManager;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
@@ -20,22 +21,76 @@ final class ReclaimManager{
     public function __construct(private HardCoreFactions $core, private StateStore $storage){
         $this->reclaims = $storage->collection("reclaims"); $this->timers = $storage->collection("reclaim-cooldowns");
     }
+    /** Install only on a new/empty catalogue, never overwrite administrator-owned SQL data. */
+    public function installDefaults() : void{
+        $markers=$this->storage->collection('catalogue-state');
+        if(isset($markers['reclaims'])){return;}
+        if($this->reclaims===[]){
+            $this->core->saveResource('reclaims.yml');
+            $definitions=(new Config($this->core->getDataFolder().'reclaims.yml',Config::YAML))->get('reclaims',[]);
+            if(!is_array($definitions) || count($definitions)!==17){
+                throw new DomainException('reclaims.yml: se requieren los 17 rangos de Legends.');
+            }
+            foreach($definitions as $rank=>$quantities){
+                if(!is_string($rank) || !is_array($quantities) || !$this->core->getRankManager()->hasRank($rank)){
+                    throw new DomainException('reclaims.yml: rango no valido: '.$rank);
+                }
+                $items=[];
+                foreach(['king','mythic','legends','zeus','infernal'] as $crate){
+                    $amount=$quantities[$crate]??null;
+                    if(!is_int($amount) || $amount<1 || $amount>64){
+                        throw new DomainException('reclaims.yml: keys invalidas para '.$rank.'/'.$crate);
+                    }
+                    $items[]=$this->core->getCrateManager()->key($crate,$amount,'Reclaim');
+                }
+                foreach(['packages','airdrops'] as $kind){
+                    $amount=$quantities[$kind]??null;
+                    if(!is_int($amount) || $amount<0 || $amount>64){
+                        throw new DomainException('reclaims.yml: cantidad invalida para '.$rank.'/'.$kind);
+                    }
+                    if($amount>0){$items[]=$kind==='packages'?
+                        $this->core->getPartnerPackageManager()->item($amount):$this->core->getAirDropManager()->token($amount);}
+                }
+                $this->reclaims[$rank]=['name'=>ucfirst($rank==='default'?'guest':$rank),
+                    'time'=>86400,'permission'=>'hardcorefactions.reclaim.use','items'=>ItemCodec::encodeAll($items)];
+            }
+            $this->storage->replace('reclaims',$this->reclaims);
+        }
+        $markers['reclaims']=['version'=>1];
+        $this->storage->replace('catalogue-state',$markers);
+        $this->storage->flush();
+    }
     public function execute(CommandSender $sender, array $args) : bool{
         if(!$sender instanceof Player){$sender->sendMessage("§cEste comando requiere un jugador."); return true;}
         try{
             $uuid = FactionManager::uuid($sender);
             if($args === []){
-                foreach($this->reclaims as $reclaim){
-                    if(!$sender->hasPermission($reclaim["permission"])){continue;}
-                    $remaining = max(0, ($this->timers[$uuid] ?? 0) - time());
-                    if($remaining > 0){throw new DomainException("Reclaim cooldown: " . \RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($remaining, true));}
-                    $this->timers[$uuid] = time() + $reclaim["time"];
-                    $this->storage->replace("reclaim-cooldowns", $this->timers);
-                    $this->core->getDeliveryManager()->queue($uuid, array_values(ItemCodec::decodeAll($reclaim["items"])));
-                    $this->storage->afterCommit(function() use ($sender, $reclaim) : void{$this->core->getServer()->broadcastMessage($this->core->getMessages()->get("player_reclaim_correctly", ["playerName" => $sender->getName(), "rank" => $reclaim["name"]]));});
-                    return true;
+                if(!$this->core->isReady() || !$sender->isAlive() || $this->core->getDeliveryManager()->pending($sender)){
+                    throw new DomainException('Ya hay una entrega pendiente.');
                 }
-                throw new DomainException("You have not permissions to reclaim!");
+                $rank=$this->core->getRankManager()->getRank($sender->getName());
+                $reclaim=$this->reclaims[$rank]??null;
+                if($reclaim===null){
+                    // Preserve previously configured custom/legacy reclaims.
+                    foreach($this->reclaims as $candidate){
+                        if($sender->hasPermission($candidate['permission'])){$reclaim=$candidate;break;}
+                    }
+                }
+                if($reclaim===null || !$sender->hasPermission($reclaim['permission'])){
+                    throw new DomainException('Tu rango no tiene reclaim configurado.');
+                }
+                $remaining=max(0,($this->timers[$uuid]??0)-time());
+                if($remaining>0){throw new DomainException('Reclaim cooldown: '.\RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($remaining,true));}
+                $items=array_values(ItemCodec::decodeAll($reclaim['items']));
+                if(!KitManager::fits($sender,$items,[])){throw new DomainException('Necesitas espacio para recibir tu reclaim.');}
+                $this->timers[$uuid]=time()+$reclaim['time'];
+                $this->storage->replace('reclaim-cooldowns',$this->timers);
+                $this->core->getDeliveryManager()->queue($uuid,$items);
+                $this->storage->afterCommit(function() use ($sender,$reclaim):void{
+                    $this->core->getServer()->broadcastMessage($this->core->getMessages()->get('player_reclaim_correctly',
+                        ['playerName'=>$sender->getName(),'rank'=>$reclaim['name']]));
+                });
+                return true;
             }
             if(!$this->core->getServer()->isOp($sender->getName())){throw new DomainException("You have not permissions to use this command");}
             $sub = strtolower($args[0]); $id = strtolower($args[1] ?? "");

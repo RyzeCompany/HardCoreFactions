@@ -153,6 +153,7 @@ final class CommandCatalog{
                 'variants'=>[[$crate,$a('amount','key_amount'),$player],[$a('player','online_all'),$crate,$a('amount','key_amount')],[$crate,$a('amount','key_amount')]]
             ],'giveall'=>$s([$crate,$a('amount','key_amount',true)],player:false)
         ],ingame:false);
+        $definitions['prizes']=$root();
         $definitions['pouch']=$root(subs:['give'=>$s([$a('player','online'),$a('tier','enum',false,['I','II','III','IV','V']),$a('count','key_amount')],permission:'hardcorefactions.pouch.admin',player:false)],ingame:false);
         $definitions['ppackage']=$root(subs:[
             'give'=>$s([$player,$a('amount','key_amount',true)],player:false),'giveall'=>$s([$a('amount','key_amount',true)],player:false),

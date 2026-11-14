@@ -1,0 +1,20 @@
+# Reclaims Legends: plantilla inicial; una vez guardados en SQLite, no se reemplazan.
+# Cada rango dispone de una recompensa de 24 horas.
+reclaims:
+  default: {king: 10, mythic: 9, legends: 7, zeus: 6, infernal: 4, packages: 10, airdrops: 2}
+  booster: {king: 14, mythic: 12, legends: 9, zeus: 6, infernal: 5, packages: 14, airdrops: 4}
+  tiktok: {king: 10, mythic: 9, legends: 7, zeus: 6, infernal: 4, packages: 10, airdrops: 2}
+  miniyt: {king: 11, mythic: 10, legends: 8, zeus: 7, infernal: 5, packages: 11, airdrops: 3}
+  youtuber: {king: 12, mythic: 11, legends: 9, zeus: 8, infernal: 6, packages: 12, airdrops: 4}
+  famous: {king: 13, mythic: 12, legends: 10, zeus: 9, infernal: 7, packages: 13, airdrops: 5}
+  partner: {king: 14, mythic: 13, legends: 11, zeus: 10, infernal: 8, packages: 14, airdrops: 6}
+  angel: {king: 18, mythic: 16, legends: 14, zeus: 11, infernal: 8, packages: 18, airdrops: 8}
+  darkiel: {king: 19, mythic: 17, legends: 15, zeus: 12, infernal: 9, packages: 19, airdrops: 9}
+  arcangel: {king: 20, mythic: 18, legends: 16, zeus: 13, infernal: 10, packages: 20, airdrops: 10}
+  legends: {king: 21, mythic: 19, legends: 16, zeus: 13, infernal: 10, packages: 21, airdrops: 11}
+  trainee: {king: 11, mythic: 9, legends: 7, zeus: 5, infernal: 3, packages: 10, airdrops: 0}
+  mod: {king: 12, mythic: 10, legends: 8, zeus: 6, infernal: 4, packages: 11, airdrops: 0}
+  srmod: {king: 13, mythic: 11, legends: 9, zeus: 7, infernal: 5, packages: 12, airdrops: 4}
+  manager: {king: 14, mythic: 12, legends: 10, zeus: 8, infernal: 6, packages: 13, airdrops: 5}
+  sradmin: {king: 14, mythic: 12, legends: 10, zeus: 8, infernal: 6, packages: 13, airdrops: 6}
+  owner: {king: 21, mythic: 18, legends: 16, zeus: 13, infernal: 10, packages: 16, airdrops: 10}
