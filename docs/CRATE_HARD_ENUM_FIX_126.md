@@ -37,13 +37,13 @@ la normalización, la lista completa de 57 efectos y 16 variantes, el
 `player/console` y el uso real de `rainbow_helix` en las crates sin
 cambiar el valor almacenado.
 
-Las pruebas de protocolo del RyzeMP emparejado cubren 2168, 2193 y 2225.
+RyzeMP `main` conserva sus pruebas multiversión de codificación de comandos. La prueba diagnóstica adicional de hard enums minúsculos de RyzeMP PR #62 no se fusiona; la corrección y sus pruebas específicas quedan en este PR de HCF.
 La CI y el arranque real no reemplazan las pruebas de interfaz en Minecraft.
 
 ## Validación del usuario
 
 1. Haz copia de seguridad, instala ambos PHAR de las compilaciones indicadas
-   en los PR #4 (HCF) y #62 (RyzeMP) y reinicia por completo.
+   en el artefacto conjunto del PR #4 (HCF corregido + RyzeMP `main`) y reinicia por completo.
 2. Bedrock **1.26.60**: comprueba `/crate edit effect king` (57 efectos),
    `/crate place king`, `/crate remove king`, `/crate create` y
    `/crateitem setcommand player`.
@@ -51,5 +51,6 @@ La CI y el arranque real no reemplazan las pruebas de interfaz en Minecraft.
    efecto se guarda y funciona. Prueba también el alias `King`.
 4. Repite el autocompletado y ejecución con Bedrock **1.26.40**.
 
-Los PR permanecen en borrador y **no deben fusionarse** hasta verificar la
-interfaz real en ambos clientes. No son necesarios archivos `.flag`.
+Solo el PR #4 de HCF permanece abierto como borrador y **no debe fusionarse** hasta verificar la
+interfaz real en ambos clientes. RyzeMP PR #62 puede cerrarse sin fusionar, ya que sus cambios
+experimentales de runtime fueron retirados. No son necesarios archivos `.flag`.
