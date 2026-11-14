@@ -51,7 +51,6 @@ $server->players['Viewer']=$viewer;
 $core->getFactionManager()->observe($viewer);$sql->drain();
 $server->tick+=20;$shops->execute($viewer,'shop',[]);
 $window=chestFinish($viewer)->getInventory();
-echo 'DEBUG SHOP: active='.(int)($viewer->window===$window).' size='.$window->getSize().' slot4='.$window->getItem(4)->kind.' slot27='.$window->getItem(27)->kind.' category='.json_encode(array_keys($shops->entries('shop'))).' menuScope='.($core->getMenuManager()->dynamic($viewer)?->scope??'none').' pageItems='.json_encode(array_keys($core->getMenuManager()->dynamic($viewer)?->getPage()?->items??[])).PHP_EOL;
 chestCheck($viewer->window===$window && $window->getSize()===54
     && $window->getItem(4)->kind==='emerald'
     && $window->getItem(27)->kind!=='air',
