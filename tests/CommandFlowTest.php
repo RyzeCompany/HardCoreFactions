@@ -37,10 +37,41 @@ $makeRoute=static fn($owner,string $name)=>new class($owner,$name) extends \Cort
     public function onRun(\pocketmine\command\CommandSender $sender,string $aliasUsed,array $args) : void{}
 };
 $foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsolete");$server->getCommandMap()->register("foreignplugin",$foreign);$server->getCommandMap()->register("hardcorefactions",$obsolete);
+// Opt-in probe commands are registered on startup only, and are absent otherwise.
+$probeMarker=$core->getDataFolder().'crate-autocomplete-probe.flag';
+commandCheck($server->getCommandMap()->getCommand('crateprobe')===null &&
+    $server->getCommandMap()->getCommand('crateprobenative')===null,
+    'diagnostic commands are absent before opt-in registration');
+if(file_put_contents($probeMarker,"test-only\n")===false){throw new RuntimeException('Cannot enable command probe test');}
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
 commandCheck(realpath((new ReflectionClass(\CortexPE\Commando\BaseCommand::class))->getFileName()) === realpath($nativeRoot . "/lib/commando/src/CortexPE/Commando/BaseCommand.php"), "el parser real procede de RyzeMP instalado con Composer");
 $nativeOverloads = \pocketmine\command\CommandMetadata::forProtocol($map->getCommand('abilities'), $a, 2225);
 commandCheck(count($nativeOverloads) === count($map->getCommand('abilities')->getNetworkOverloads($a)), "la API nativa conserva las variantes del catalogo HCF");
+$commandoProbe=$map->getCommand('crateprobe');
+$nativeProbe=$map->getCommand('crateprobenative');
+commandCheck($commandoProbe instanceof \RyzeMCBE\HardCoreFactions\command\CrateProbeCommando &&
+    $nativeProbe instanceof \RyzeMCBE\HardCoreFactions\command\CrateProbeNative &&
+    $commandoProbe->getSubCommands()===[],
+    'diagnostic B registers standalone Commando and direct native commands without subcommands');
+foreach([2193, 2225] as $protocol){
+    foreach(['crateprobe'=>$commandoProbe,'crateprobenative'=>$nativeProbe] as $label=>$probe){
+        $overloads=\pocketmine\command\CommandMetadata::forProtocol($probe,$a,$protocol);
+        $parameters=$overloads[0]->getParameters()??[];
+        commandCheck(count($overloads)===1 && count($parameters)===2 &&
+            $parameters[0]->paramName==='namecrate' && $parameters[0]->enum?->getValues()===['King','Zeus'] &&
+            $parameters[1]->paramName==='effect' && $parameters[1]->enum?->getValues()===['NONE','HEART'] &&
+            !$parameters[0]->isOptional && !$parameters[1]->isOptional,
+            'diagnostic B '.$label.' announces exact enums for protocol '.$protocol);
+        commandCheck(\pocketmine\command\CommandMetadata::forProtocol($probe,$b,$protocol)===[],
+            'diagnostic B '.$label.' is hidden for non-operator');
+    }
+}
+$a->messages=[];
+$map->dispatch($a,'crateprobe King HEART');
+$map->dispatch($a,'crateprobenative Zeus NONE');
+commandCheck(str_contains(implode('\n',$a->messages),'CrateProbe Commando OK: King HEART') &&
+    str_contains(implode('\n',$a->messages),'CrateProbe Native OK: Zeus NONE'),
+    'diagnostic B exercises both independent parsers without changing crate data');
 $currentType = $map->getCommand('sc')->getNetworkOverloads($a)[0]->getParameters()[0]->paramType;
 $legacyType = \pocketmine\command\CommandMetadata::forProtocol($map->getCommand('sc'), $a, 649)[0]->getParameters()[0]->paramType;
 commandCheck($legacyType === 58 && $currentType === 70 && $map->getCommand('sc')->getNetworkOverloads($a)[0]->getParameters()[0]->paramType === 70, "RyzeMP adapta tipos por protocolo sin mutar la definicion HCF");
@@ -288,7 +319,16 @@ commandCheck($crates->definitions()===$removed && $crates->at($elsewhere)===null
 $map->dispatch($a,'crate place Test');$crates->breakBlock($a,$elsewhere);$sql->drain();
 commandCheck($crates->at($elsewhere)==='test','la crate retirada por nombre se puede recolocar una sola vez');
 $server->players=$commandPlayers;
-$registry->shutdown();commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null&&$map->getCommand("foreign")===$foreign,"shutdown retira comandos y aliases de la API nativa");
+$registry->shutdown();
+commandCheck($map->getCommand('crateprobe')===null && $map->getCommand('crateprobenative')===null,
+    'diagnostic B removes both probes on registry shutdown');
+unlink($probeMarker);
+$registryWithoutProbe=new CommandRegistry($core);
+commandCheck($map->getCommand('crateprobe')===null && $map->getCommand('crateprobenative')===null &&
+    $map->getCommand('crate') instanceof HcfCommand,
+    'diagnostic B is never registered without the explicit flag');
+$registryWithoutProbe->shutdown();
+commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null&&$map->getCommand("foreign")===$foreign,"shutdown retira comandos y aliases de la API nativa");
 commandCheck($sql->waitCalls===0,"registro, sugerencias y comandos no esperan SQL");
 $server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
 echo "Comandos HCF verificados con la API de comandos de RyzeMP instalada con Composer y SQLite real; servidor/protocolo simulados.".PHP_EOL;
