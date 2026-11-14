@@ -433,6 +433,7 @@ final class HardCoreFactions extends PluginBase{
         $this->crateManager->installDefaults($catalogue);
         $this->partnerPackageManager->installDefaults();
         $this->reclaimManager->installDefaults();
+        $this->shopManager->installDefaults();
     }
     public function getCrateManager() : CrateManager{return $this->crateManager;}
     public function getGameplayManager() : \RyzeMCBE\HardCoreFactions\gameplay\GameplayManager{return $this->gameplayManager;}
