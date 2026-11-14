@@ -37,40 +37,12 @@ $makeRoute=static fn($owner,string $name)=>new class($owner,$name) extends \Cort
     public function onRun(\pocketmine\command\CommandSender $sender,string $aliasUsed,array $args) : void{}
 };
 $foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsolete");$server->getCommandMap()->register("foreignplugin",$foreign);$server->getCommandMap()->register("hardcorefactions",$obsolete);
-// Diagnostic commands are available in the experimental build without a
-// marker, but are not registered before CommandRegistry starts.
-commandCheck($server->getCommandMap()->getCommand('crateprobe')===null &&
-    $server->getCommandMap()->getCommand('crateprobenative')===null,
-    'diagnostic commands are absent before registry initialization');
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
 commandCheck(realpath((new ReflectionClass(\CortexPE\Commando\BaseCommand::class))->getFileName()) === realpath($nativeRoot . "/lib/commando/src/CortexPE/Commando/BaseCommand.php"), "el parser real procede de RyzeMP instalado con Composer");
 $nativeOverloads = \pocketmine\command\CommandMetadata::forProtocol($map->getCommand('abilities'), $a, 2225);
 commandCheck(count($nativeOverloads) === count($map->getCommand('abilities')->getNetworkOverloads($a)), "la API nativa conserva las variantes del catalogo HCF");
-$commandoProbe=$map->getCommand('crateprobe');
-$nativeProbe=$map->getCommand('crateprobenative');
-commandCheck($commandoProbe instanceof \RyzeMCBE\HardCoreFactions\command\CrateProbeCommando &&
-    $nativeProbe instanceof \RyzeMCBE\HardCoreFactions\command\CrateProbeNative &&
-    $commandoProbe->getSubCommands()===[],
-    'diagnostic B registers standalone Commando and direct native commands without subcommands');
-foreach([2193, 2225] as $protocol){
-    foreach(['crateprobe'=>$commandoProbe,'crateprobenative'=>$nativeProbe] as $label=>$probe){
-        $overloads=\pocketmine\command\CommandMetadata::forProtocol($probe,$a,$protocol);
-        $parameters=$overloads[0]->getParameters()??[];
-        commandCheck(count($overloads)===1 && count($parameters)===2 &&
-            $parameters[0]->paramName==='namecrate' && $parameters[0]->enum?->getValues()===['King','Zeus'] &&
-            $parameters[1]->paramName==='effect' && $parameters[1]->enum?->getValues()===['NONE','HEART'] &&
-            !$parameters[0]->isOptional && !$parameters[1]->isOptional,
-            'diagnostic B '.$label.' announces exact enums for protocol '.$protocol);
-        commandCheck(\pocketmine\command\CommandMetadata::forProtocol($probe,$b,$protocol)===[],
-            'diagnostic B '.$label.' is hidden for non-operator');
-    }
-}
-$a->messages=[];
-$map->dispatch($a,'crateprobe King HEART');
-$map->dispatch($a,'crateprobenative Zeus NONE');
-commandCheck(str_contains(implode('\n',$a->messages),'CrateProbe Commando OK: King HEART') &&
-    str_contains(implode('\n',$a->messages),'CrateProbe Native OK: Zeus NONE'),
-    'diagnostic B exercises both independent parsers without changing crate data');
+commandCheck($map->getCommand('crateprobe')===null && $map->getCommand('crateprobenative')===null,
+    'production HCF never registers temporary autocomplete probes');
 $currentType = $map->getCommand('sc')->getNetworkOverloads($a)[0]->getParameters()[0]->paramType;
 $legacyType = \pocketmine\command\CommandMetadata::forProtocol($map->getCommand('sc'), $a, 649)[0]->getParameters()[0]->paramType;
 commandCheck($legacyType === 58 && $currentType === 70 && $map->getCommand('sc')->getNetworkOverloads($a)[0]->getParameters()[0]->paramType === 70, "RyzeMP adapta tipos por protocolo sin mutar la definicion HCF");
@@ -245,7 +217,12 @@ sort($expectedActions);
 $shownActions=array_keys($advertised);sort($shownActions);
 commandCheck($empty===0 && count($crateOverloads)===16 && $expectedActions===$shownActions,
     'Bedrock /crate anuncia exactamente los 16 overloads y los subcomandos reales, sin una ruta vacia que tome prioridad');
-$actualNames=$registry->suggestions('crate',$a);
+$originalNames=$registry->suggestions('crate',$a);
+$actualNames=HcfArgument::wireValues($originalNames);
+commandCheck(in_array('Test',$originalNames,true) && in_array('test',$actualNames,true),
+    'names in the crate registry retain their saved case while network enums use lowercase');
+commandCheck(HcfArgument::wireValues(['King','king',' ZEUS ','Mythic','','MYTHIC'])===['king','zeus','mythic'],
+    'hard-enum network normalization is stable, de-duplicates and rejects empty values');
 $cratePlaceParameters=null;
 foreach($crateOverloads as $overload){
     $params=$overload->getParameters();
@@ -256,30 +233,8 @@ commandCheck($cratePlaceParameters!==null &&
     !($cratePlaceParameters[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum) &&
     $cratePlaceParameters[1]->enum->getValues()===$actualNames,
     'Bedrock /crate place anuncia nombres reales de crates con enum fuerte, no el placeholder default');
-// Opt-in experiment A: temporarily advertise ONLY edit effect without touching
-// Commando parsing, the real commands, or any other Bedrock overloads.
-$diagnosticMarker=$core->getDataFolder().'crate-autocomplete-single-effect.flag';
-if(file_put_contents($diagnosticMarker, "experimental A/B mode\n")===false){throw new RuntimeException('Cannot create crate diagnostic marker');}
-try{
-    $singleEditOverloads=$crateCommand->getNetworkOverloads($a);
-    $experimentalEdit=[];
-    foreach($singleEditOverloads as $overload){
-        $params=$overload->getParameters();
-        if(($params[0]->enum?->getValues()??[])===['edit']){$experimentalEdit[]=$params;}
-    }
-    commandCheck(count($singleEditOverloads)===13 && count($experimentalEdit)===1 &&
-        ($experimentalEdit[0][1]->enum?->getValues()??[])===['effect'] &&
-        ($experimentalEdit[0][2]->enum?->getValues()??[])===$actualNames &&
-        ($experimentalEdit[0][3]->enum?->getValues()??[])===\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS,
-        'experimento A aisla un solo overload edit effect manteniendo crates y efectos reales');
-    $map->dispatch($a,'crate edit effect Test HEART');$sql->drain();
-    commandCheck($crates->definitions()['test']['effect']==='HEART',
-        'experimento A no modifica el parser ni la ejecucion de crate edit');
-}finally{
-    unlink($diagnosticMarker);
-}
 commandCheck(count($crateCommand->getNetworkOverloads($a))===16,
-    'al quitar el marcador el autocomplete de crate recupera sus 16 overloads');
+    'production HCF always advertises the original 16 crate overloads');
 $map->dispatch($a,'crate'); //No arguments must still execute via the native dispatcher.
 
 $editOptions=[];$removeParameters=[];
@@ -292,10 +247,45 @@ foreach($map->getCommand('crate')->getNetworkOverloads($a) as $overload){
 }
 $fields=array_keys($editOptions);sort($fields);
 commandCheck($fields===['content','effect','hologram','keyitem','rewards'],'edit sugiere solo sus cinco opciones, sin mezclar nombres de crates ni rutas antiguas');
-foreach($editOptions as $field=>$p){commandCheck(in_array('Test',$p[2]->enum?->getValues()??[],true)&&!$p[2]->isOptional,'edit '.$field.' exige y autocompleta el nombre en la siguiente posicion');}
-commandCheck(count($removeParameters)===2 && $removeParameters[1]->paramName==='namecrate' && !$removeParameters[1]->isOptional && in_array('Test',$removeParameters[1]->enum?->getValues()??[],true),'remove anuncia namecrate obligatorio con las crates existentes');
-commandCheck(($editOptions['effect'][3]->enum?->getValues()??[])===\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS && count($editOptions['effect'][3]->enum->getValues())===57,'edit effect autocompleta todos los 56 efectos y NONE');
+foreach($editOptions as $field=>$p){commandCheck(in_array('test',$p[2]->enum?->getValues()??[],true)&&!$p[2]->isOptional,'edit '.$field.' exige y autocompleta el nombre en la siguiente posicion');}
+commandCheck(count($removeParameters)===2 && $removeParameters[1]->paramName==='namecrate' && !$removeParameters[1]->isOptional && in_array('test',$removeParameters[1]->enum?->getValues()??[],true),'remove anuncia namecrate obligatorio con las crates existentes');
+commandCheck(($editOptions['effect'][3]->enum?->getValues()??[])===array_map('strtolower',\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS) && count($editOptions['effect'][3]->enum->getValues())===57,'edit effect autocompleta todos los 56 efectos y NONE');
 commandCheck($editOptions['effect'][2]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum && $removeParameters[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum,'edit y remove anuncian nombre de crate como enum fuerte para permitir sugerir los argumentos posteriores en Bedrock');
+
+commandCheck(in_array('rainbow_helix', $editOptions['effect'][3]->enum?->getValues() ?? [], true) &&
+    !in_array('RAINBOW_HELIX', $editOptions['effect'][3]->enum?->getValues() ?? [], true),
+    'Bedrock receives the 57 effect names in lowercase while the effects database remains canonical');
+$createOptions=null;
+foreach($crateOverloads as $overload){
+    $p=$overload->getParameters();
+    if(($p[0]->enum?->getValues()??[])===['create']){$createOptions=$p;break;}
+}
+commandCheck(($createOptions[4]->enum?->getValues()??[])===['hopper','chest','double_chest','1','2','3'],
+    'crate creation advertises lowercase menu types and preserves numeric aliases');
+$itemMode=null;
+foreach($map->getCommand('crateitem')->getNetworkOverloads($a) as $overload){
+    $p=$overload->getParameters();
+    if(($p[0]->enum?->getValues()??[])===['setcommand']){$itemMode=$p[1];break;}
+}
+commandCheck(($itemMode?->enum?->getValues()??[])===['player','console'] &&
+    (new HcfArgument($registry,['name'=>'mode','type'=>'enum','optional'=>false,'values'=>['PLAYER','CONSOLE']]))->canParse('player',$a),
+    'crateitem modes are lowercase on the wire and case-insensitive in the server parser');
+foreach($map->getCommands() as $command){
+    if(!$command instanceof HcfCommand){continue;}
+    foreach($command->getNetworkOverloads($a) as $overload){
+        foreach($overload->getParameters() as $param){
+            if($param->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandHardEnum &&
+                !$param->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum){
+                commandCheck($param->enum->getValues()===array_map('strtolower',$param->enum->getValues()),
+                    'hard enum is lowercase for /'.$command->getName().' '.$param->paramName);
+            }
+        }
+    }
+}
+$map->dispatch($a,'crate edit effect test rainbow_helix');$sql->drain();
+commandCheck($crates->definitions()['test']['effect']==='RAINBOW_HELIX',
+    'lowercase effect input resolves to uppercase canonical effect without changing stored crate names');
+
 commandCheck(in_array('excitedly_dancing',$effectOptions['setemote'][2]->enum?->getValues()??[],true) && in_array('salsa_dancing',$effectOptions['setemote'][2]->enum?->getValues()??[],true) && in_array('doing_aerobics',$effectOptions['setemote'][2]->enum?->getValues()??[],true),'NPC autocompleta los tres bailes importados de Java');
 $map->dispatch($a,'crate edit rewards Test 2');$map->dispatch($a,'crate edit hologram Test &6Primera linea{n}&eSegunda');$map->dispatch($a,'crate edit effect Test HEART');$sql->drain();
 commandCheck($crates->definitions()['test']['rewards']===2 && $crates->definitions()['test']['hologram']===['&6Primera linea','&eSegunda'] && $crates->definitions()['test']['effect']==='HEART','las opciones edit conservan crate, tipo y texto completo por el parser real');
@@ -320,15 +310,7 @@ commandCheck($crates->at($elsewhere)==='test','la crate retirada por nombre se p
 $server->players=$commandPlayers;
 $registry->shutdown();
 commandCheck($map->getCommand('crateprobe')===null && $map->getCommand('crateprobenative')===null,
-    'diagnostic B removes both probes on registry shutdown');
-$registryReloaded=new CommandRegistry($core);
-commandCheck($map->getCommand('crateprobe') instanceof \RyzeMCBE\HardCoreFactions\command\CrateProbeCommando &&
-    $map->getCommand('crateprobenative') instanceof \RyzeMCBE\HardCoreFactions\command\CrateProbeNative &&
-    $map->getCommand('crate') instanceof HcfCommand,
-    'diagnostic B registers both OP-only probes after a restart without any marker');
-$registryReloaded->shutdown();
-commandCheck($map->getCommand('crateprobe')===null && $map->getCommand('crateprobenative')===null,
-    'reloaded diagnostics are unregistered on shutdown');
+    'temporary diagnostic commands remain absent after production shutdown');
 commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null&&$map->getCommand("foreign")===$foreign,"shutdown retira comandos y aliases de la API nativa");
 commandCheck($sql->waitCalls===0,"registro, sugerencias y comandos no esperan SQL");
 $server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
