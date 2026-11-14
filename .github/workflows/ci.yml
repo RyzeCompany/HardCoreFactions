@@ -37,12 +37,25 @@ jobs:
           php -r 'foreach (array_merge(["plugin.yml"], glob("resources/*.yml")) as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
       - name: Empaquetar PHAR para pruebas
         run: php -dphar.readonly=0 scripts/build-phar.php
+      - name: Verificar version y fix de InvMenu dentro del PHAR
+        run: |
+          php -r '
+          $phar = new Phar("build/HardCoreFactions.phar");
+          $notice = $phar["licenses/InvMenu-NOTICE"]->getContent();
+          $dispatcher = $phar["src/RyzeMCBE/HardCoreFactions/libs/invmenu/session/PlayerWindowDispatcher.php"]->getContent();
+          $handler = $phar["src/RyzeMCBE/HardCoreFactions/libs/invmenu/InvMenuEventHandler.php"]->getContent();
+          if (!str_contains($notice, "v4.7.6") || !str_contains($notice, "401777692414cb7849e0ef9e03327673e2d43c7b") || str_contains($dispatcher, "ContainerClosePacket::create(") || str_contains($handler, "PacketViolationWarningPacket")) {
+              fwrite(STDERR, "InvMenu 4.7.6 fix missing from HCF PHAR" . PHP_EOL);
+              exit(1);
+          }
+          echo "HCF_PHAR_INVMENU_476_OK" . PHP_EOL;
+          '
       - name: Bateria completa portable, sin SKIP
         run: php scripts/test.php portable
       - name: Publicar PHAR para la integracion nativa
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-beta48
+          name: HardCoreFactions-InvMenu-v4.7.6
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 14
@@ -67,7 +80,7 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
       - uses: actions/download-artifact@v4
         with:
-          name: HardCoreFactions-beta48
+          name: HardCoreFactions-InvMenu-v4.7.6
           path: build
       - name: Preparar dependencias y PHAR nativo
         shell: bash
@@ -120,97 +133,3 @@ jobs:
           path: ${{ runner.temp }}/hcf-boot.log
           if-no-files-found: ignore
 
-  paired-phars:
-    name: Paquete conjunto RyzeMP y HardCoreFactions 1.26
-    needs: [syntax, native]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - name: Obtener HCF corregido
-        uses: actions/checkout@v4
-      - name: Obtener RyzeMP desde main (sin PR experimental)
-        uses: actions/checkout@v4
-        with:
-          repository: RyzeCompany/RyzeMP
-          ref: main
-          path: .build-pair/ryzemp
-          persist-credentials: false
-      - uses: pmmp/setup-php-action@3.2.0
-        with:
-          php-version: '8.4'
-          install-path: ./bin
-          pm-version-major: 5
-      - name: Recuperar PHAR de HCF comprobado por la CI
-        uses: actions/download-artifact@v4
-        with:
-          name: HardCoreFactions-InvMenu-v4.7.6
-          path: build
-      - name: Construir RyzeMP desde main (no desde el Composer antiguo de HCF)
-        shell: bash
-        run: |
-          set -euo pipefail
-          composer install --working-dir=.build-pair/ryzemp --no-dev --prefer-dist --no-interaction --no-progress
-          (
-            cd .build-pair/ryzemp
-            composer dump-autoload --no-dev --classmap-authoritative
-            php -dphar.readonly=0 build/server-phar.php --out="$GITHUB_WORKSPACE/build/RyzeMP.phar"
-          )
-          test -s build/RyzeMP.phar
-          test -s build/HardCoreFactions.phar
-        env:
-          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
-      - name: Probar ambos PHAR juntos en arranque real
-        shell: bash
-        run: |
-          set -euo pipefail
-          smoke_root="$RUNNER_TEMP/paired-boot"
-          mkdir -p "$smoke_root/plugins"
-          cp build/HardCoreFactions.phar "$smoke_root/plugins/"
-          cp .build-pair/ryzemp/resources/pocketmine.yml "$smoke_root/pocketmine.yml"
-          sed -i 's/enable-dev-builds: false/enable-dev-builds: true/' "$smoke_root/pocketmine.yml"
-          php -dphar.readonly=0 scripts/build-boot-smoke.php "$smoke_root/plugins/HcfBootSmoke.phar"
-          timeout 120s php build/RyzeMP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/paired-boot.log" 2>&1 || {
-            cat "$RUNNER_TEMP/paired-boot.log"
-            exit 1
-          }
-          if grep -Eiq 'Fatal error|Uncaught|CRITICAL|EMERGENCY|HCF_BOOT_FAILED' "$RUNNER_TEMP/paired-boot.log"; then
-            cat "$RUNNER_TEMP/paired-boot.log"
-            exit 1
-          fi
-          grep -q 'HCF_BOOT_OK roots=62' "$RUNNER_TEMP/paired-boot.log"
-          grep -q 'HCF_CRATE_PROBES_REMOVED_OK' "$RUNNER_TEMP/paired-boot.log"
-          grep -q 'HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase' "$RUNNER_TEMP/paired-boot.log"
-          grep -q 'HCF_CRATE_EFFECTS_OK original=8 extra=48 native=1' "$RUNNER_TEMP/paired-boot.log"
-      - name: Preparar dos PHAR compatibles en un único artefacto
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p bundle
-          cp build/RyzeMP.phar build/HardCoreFactions.phar bundle/
-          {
-            echo "PAQUETE DE PRUEBAS BEDROCK 1.26"
-            echo "HCF PR #4 commit: $GITHUB_SHA"
-            echo "RyzeMP main commit: $(git -C .build-pair/ryzemp rev-parse HEAD)"
-            echo "RyzeMP PHAR compilado de su propio composer.lock, no del de HCF."
-            echo
-            echo "SHA256:"
-            (cd bundle && sha256sum RyzeMP.phar HardCoreFactions.phar)
-            echo
-            echo "Instalar RyzeMP.phar como servidor, HardCoreFactions.phar en plugins/"
-            echo "Guardar copia de seguridad; reiniciar; probar Bedrock 1.26.40 y 1.26.60."
-            echo "No fusionar HCF PR #4 hasta validar las sugerencias reales en Minecraft."
-          } > bundle/LEEME.txt
-      - name: Descargar ambos PHAR en un solo ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: RyzeMP-HardCoreFactions-Bedrock126-par
-          path: bundle/
-          if-no-files-found: error
-          retention-days: 14
-      - name: Guardar log de la pareja
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: RyzeMP-HCF-par-boot-log
-          path: ${{ runner.temp }}/paired-boot.log
-          if-no-files-found: ignore
