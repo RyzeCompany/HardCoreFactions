@@ -226,6 +226,30 @@ commandCheck($cratePlaceParameters!==null &&
     !($cratePlaceParameters[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum) &&
     $cratePlaceParameters[1]->enum->getValues()===$actualNames,
     'Bedrock /crate place anuncia nombres reales de crates con enum fuerte, no el placeholder default');
+// Opt-in experiment A: temporarily advertise ONLY edit effect without touching
+// Commando parsing, the real commands, or any other Bedrock overloads.
+$diagnosticMarker=$core->getDataFolder().'crate-autocomplete-single-effect.flag';
+if(file_put_contents($diagnosticMarker, "experimental A/B mode\n")===false){throw new RuntimeException('Cannot create crate diagnostic marker');}
+try{
+    $singleEditOverloads=$crateCommand->getNetworkOverloads($a);
+    $experimentalEdit=[];
+    foreach($singleEditOverloads as $overload){
+        $params=$overload->getParameters();
+        if(($params[0]->enum?->getValues()??[])===['edit']){$experimentalEdit[]=$params;}
+    }
+    commandCheck(count($singleEditOverloads)===13 && count($experimentalEdit)===1 &&
+        ($experimentalEdit[0][1]->enum?->getValues()??[])===['effect'] &&
+        ($experimentalEdit[0][2]->enum?->getValues()??[])===$actualNames &&
+        ($experimentalEdit[0][3]->enum?->getValues()??[])===\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS,
+        'experimento A aisla un solo overload edit effect manteniendo crates y efectos reales');
+    $map->dispatch($a,'crate edit effect Test HEART');$sql->drain();
+    commandCheck($crates->definitions()['test']['effect']==='HEART',
+        'experimento A no modifica el parser ni la ejecucion de crate edit');
+}finally{
+    unlink($diagnosticMarker);
+}
+commandCheck(count($crateCommand->getNetworkOverloads($a))===16,
+    'al quitar el marcador el autocomplete de crate recupera sus 16 overloads');
 $map->dispatch($a,'crate'); //No arguments must still execute via the native dispatcher.
 
 $editOptions=[];$removeParameters=[];
