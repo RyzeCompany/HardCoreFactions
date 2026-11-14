@@ -67,7 +67,7 @@ $claim=new ReflectionMethod($prizeManager,'claim');
 $claim->invoke($prizeManager,$p,'reward-3h-zeus');
 $claim->invoke($prizeManager,$p,'reward-3h-zeus');
 legendsCheck(count($store->collection('deliveries'))===1
-    && $store->collection('events')['playtime-prizes']['alice']['claimed']['reward-3h-zeus']===true,
+    && $store->collection('prizes-playtime')['alice']['claimed']['reward-3h-zeus']===true,
     'prizes: reserva unica por UUID e ID de recompensa');
 $sql->drain();
 $claim->invoke($prizeManager,$p,'reward-3h-zeus');

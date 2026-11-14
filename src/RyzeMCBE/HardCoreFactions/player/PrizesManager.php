@@ -39,16 +39,13 @@ final class PrizesManager implements Listener{
             }
             $slots[$reward['slot']]=true;
         }
-        $events=$storage->collection('events');
-        $this->records=$events['playtime-prizes']??[];
+        $this->records=$storage->collection('prizes-playtime');
         if(!is_array($this->records)){throw new DomainException('Estado prizes SQL invalido.');}
         $this->lastSave=time();
     }
 
     private function persist() : void{
-        $events=$this->storage->collection('events');
-        $events['playtime-prizes']=$this->records;
-        $this->storage->replace('events',$events);
+        $this->storage->replace('prizes-playtime',$this->records);
     }
     private function start(Player $player) : void{
         $uuid=FactionManager::uuid($player);
