@@ -52,14 +52,14 @@ fsGuiCheck($leader->window===$window && $core->getMenuManager()->dynamic($leader
     'Seleccionar Permissions cambia de pagina sin reemplazar el cofre');
 fsSelect($core,$leader,24);
 $guestPermissions=$core->getMenuManager()->dynamic($leader)->getPage()->items;
-fsGuiCheck(str_contains($guestPermissions[4]->getCustomName(),'Guest'),
+fsGuiCheck(str_contains($core->getMenuManager()->dynamic($leader)->getPage()->title,'GUEST'),
     'La seleccion Guest equivale a miembros');
 fsSelect($core,$leader,16); // Invite: last position on first row
 fsGuiCheck($state->permitted($c,'invite'),'Leader activa Invite para Guest desde el GUI');
 fsGuiCheck($leader->window===$window,'Togglear permisos conserva el inventario abierto');
 fsSelect($core,$leader,45);
 fsSelect($core,$leader,22);
-fsGuiCheck(str_contains($core->getMenuManager()->dynamic($leader)->getPage()->items[4]->getCustomName(),'Captain'),
+fsGuiCheck(str_contains($core->getMenuManager()->dynamic($leader)->getPage()->title,'CAPTAIN'),
     'Captain equivale a co-lider y no a Ally');
 fsSelect($core,$leader,45);
 fsSelect($core,$leader,45);
