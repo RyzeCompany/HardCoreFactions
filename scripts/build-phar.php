@@ -105,7 +105,11 @@ if(!isset($check["plugin.yml"]) || !isset($check["src/RyzeMCBE/HardCoreFactions/
     !isset($check["src/RyzeMCBE/HardCoreFactions/libs/invmenu/InvMenu.php"]) ||
     isset($check["src/RyzeMCBE/HardCoreFactions/libs/commando/PacketHooker.php"]) ||
     isset($check["src/RyzeMCBE/HardCoreFactions/libs/simplepackethandler/SimplePacketHandler.php"]) ||
-    !isset($check["resources/sql/sqlite.sql"])){
+    !isset($check["resources/sql/sqlite.sql"]) ||
+    // Experimental probe classes must be present in the downloadable PHAR,
+    // not only in the repository or portable test environment.
+    !isset($check["src/RyzeMCBE/HardCoreFactions/command/CrateProbeCommando.php"]) ||
+    !isset($check["src/RyzeMCBE/HardCoreFactions/command/CrateProbeNative.php"])){
     throw new RuntimeException("Estructura PHAR invalida");
 }
 echo "PHAR creado: " . $out . PHP_EOL;
