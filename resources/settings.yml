@@ -18,3 +18,5 @@ options:
   color: {label: 'Color del scoreboard', icon: 'purple_dye', description: 'Elige tu color favorito.'}
   sort: {label: 'Orden de F-list', icon: 'book', description: 'Cambia el orden de las facciones.'}
   autofeed: {label: 'Auto Feed', icon: 'apple', description: 'Mantiene llena tu barra de comida si tienes permiso.'}
+  one-tap-pearl: {label: 'Perlas con un toque', icon: 'ender_pearl', description: 'Lanza perlas tocando una vez en movil.'}
+  one-tap-potion: {label: 'Pociones con un toque', icon: 'splash_potion', description: 'Lanza pociones arrojadizas tocando una vez en movil.'}

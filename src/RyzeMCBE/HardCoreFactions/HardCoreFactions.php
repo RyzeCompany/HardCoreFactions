@@ -125,6 +125,7 @@ final class HardCoreFactions extends PluginBase{
         $this->getServer()->getPluginManager()->registerEvents($this->getHologramService(), $this);
         $this->factionManager = new FactionManager($this, $this->storage);
         $this->preferenceManager = new \RyzeMCBE\HardCoreFactions\player\PreferenceManager($this,$this->storage);
+        $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\player\TouchProjectileListener($this),$this);
         $this->statsManager = new StatsManager($this, $this->storage);
         $this->utilityManager = new \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager($this, $this->storage);
         $settings = new Config($this->getDataFolder() . "hcf.yml", Config::YAML);
