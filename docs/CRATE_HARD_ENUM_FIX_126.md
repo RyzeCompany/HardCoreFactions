@@ -42,8 +42,7 @@ La CI y el arranque real no reemplazan las pruebas de interfaz en Minecraft.
 
 ## Validación del usuario
 
-1. Haz copia de seguridad, instala ambos PHAR de las compilaciones indicadas
-   en el artefacto conjunto del PR #4 (HCF corregido + RyzeMP `main`) y reinicia por completo.
+1. Haz una copia de seguridad. Descarga **RyzeMP.phar desde el workflow del repositorio RyzeMP** y **HardCoreFactions.phar desde el workflow de HardCoreFactions**, instala ambos archivos y reinicia completamente. No hay workflow ni ZIP que combine los dos PHAR.
 2. Bedrock **1.26.60**: comprueba `/crate edit effect king` (57 efectos),
    `/crate place king`, `/crate remove king`, `/crate create` y
    `/crateitem setcommand player`.
@@ -52,5 +51,10 @@ La CI y el arranque real no reemplazan las pruebas de interfaz en Minecraft.
 4. Repite el autocompletado y ejecución con Bedrock **1.26.40**.
 
 Solo el PR #4 de HCF permanece abierto como borrador y **no debe fusionarse** hasta verificar la
-interfaz real en ambos clientes. RyzeMP PR #62 puede cerrarse sin fusionar, ya que sus cambios
-experimentales de runtime fueron retirados. No son necesarios archivos `.flag`.
+interfaz real en ambos clientes. El PR #62 de RyzeMP está cerrado sin fusionar; su código experimental de runtime fue retirado y no es una dependencia de esta solución.
+
+Cada repositorio publica su propio PHAR:
+- RyzeMP: https://github.com/RyzeCompany/RyzeMP/actions/workflows/release.yml (o su workflow manual de PHAR).
+- HardCoreFactions: https://github.com/RyzeCompany/HardCoreFactions/actions/workflows/ci.yml
+
+La integración de HCF todavía puede compilar una copia **temporal de RyzeMP para sus pruebas**, pero **no la publica para descargar**. No son necesarios archivos `.flag`.
