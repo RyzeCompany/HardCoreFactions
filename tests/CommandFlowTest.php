@@ -37,12 +37,11 @@ $makeRoute=static fn($owner,string $name)=>new class($owner,$name) extends \Cort
     public function onRun(\pocketmine\command\CommandSender $sender,string $aliasUsed,array $args) : void{}
 };
 $foreign=$makeRoute($foreignPlugin,"foreign");$obsolete=$makeRoute($core,"obsolete");$server->getCommandMap()->register("foreignplugin",$foreign);$server->getCommandMap()->register("hardcorefactions",$obsolete);
-// Opt-in probe commands are registered on startup only, and are absent otherwise.
-$probeMarker=$core->getDataFolder().'crate-autocomplete-probe.flag';
+// Diagnostic commands are available in the experimental build without a
+// marker, but are not registered before CommandRegistry starts.
 commandCheck($server->getCommandMap()->getCommand('crateprobe')===null &&
     $server->getCommandMap()->getCommand('crateprobenative')===null,
-    'diagnostic commands are absent before opt-in registration');
-if(file_put_contents($probeMarker,"test-only\n")===false){throw new RuntimeException('Cannot enable command probe test');}
+    'diagnostic commands are absent before registry initialization');
 $registry=new CommandRegistry($core);(new ReflectionProperty($core,"commandRegistry"))->setValue($core,$registry);$map=$server->getCommandMap();
 commandCheck(realpath((new ReflectionClass(\CortexPE\Commando\BaseCommand::class))->getFileName()) === realpath($nativeRoot . "/lib/commando/src/CortexPE/Commando/BaseCommand.php"), "el parser real procede de RyzeMP instalado con Composer");
 $nativeOverloads = \pocketmine\command\CommandMetadata::forProtocol($map->getCommand('abilities'), $a, 2225);
@@ -322,12 +321,14 @@ $server->players=$commandPlayers;
 $registry->shutdown();
 commandCheck($map->getCommand('crateprobe')===null && $map->getCommand('crateprobenative')===null,
     'diagnostic B removes both probes on registry shutdown');
-unlink($probeMarker);
-$registryWithoutProbe=new CommandRegistry($core);
-commandCheck($map->getCommand('crateprobe')===null && $map->getCommand('crateprobenative')===null &&
+$registryReloaded=new CommandRegistry($core);
+commandCheck($map->getCommand('crateprobe') instanceof \RyzeMCBE\HardCoreFactions\command\CrateProbeCommando &&
+    $map->getCommand('crateprobenative') instanceof \RyzeMCBE\HardCoreFactions\command\CrateProbeNative &&
     $map->getCommand('crate') instanceof HcfCommand,
-    'diagnostic B is never registered without the explicit flag');
-$registryWithoutProbe->shutdown();
+    'diagnostic B registers both OP-only probes after a restart without any marker');
+$registryReloaded->shutdown();
+commandCheck($map->getCommand('crateprobe')===null && $map->getCommand('crateprobenative')===null,
+    'reloaded diagnostics are unregistered on shutdown');
 commandCheck($map->getCommand("f")===null&&$map->getCommand("ec")===null&&$map->getCommand("foreign")===$foreign,"shutdown retira comandos y aliases de la API nativa");
 commandCheck($sql->waitCalls===0,"registro, sugerencias y comandos no esperan SQL");
 $server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
