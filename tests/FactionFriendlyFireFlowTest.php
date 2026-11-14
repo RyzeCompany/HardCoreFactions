@@ -27,6 +27,7 @@ $state=$factions->state();$state->create($sa,'Alpha',time());
 $state->invite($sa,$sb,time());$state->join($sb,'Alpha',time());
 $listener=new FactionListener($factions);
 $combat=$core->getCombatManager();
+$combat->connect($a);$combat->connect($b); // The combat tag state requires sessions.
 $damage=function(object $attacker) use($a,$b,$listener,$combat):EntityDamageByEntityEvent{
     $ev=new EntityDamageByEntityEvent($attacker,$b,$attacker instanceof Projectile?
         EntityDamageEvent::CAUSE_PROJECTILE:EntityDamageEvent::CAUSE_ENTITY_ATTACK);
@@ -44,7 +45,6 @@ friendlyEventCheck($damage($a)->isCancelled(),
     'Opt-in unilateral sigue sin permitir el golpe');
 $state->setFriendlyFireOptIn($sb,true);
 $allowedHit=$damage($a);
-echo 'DEBUG FRIENDLY FIRE: cancelled='.(int)$allowedHit->isCancelled().' tagA='.$combat->tagRemaining($a).' tagB='.$combat->tagRemaining($b).' posA='.json_encode([$a->getPosition()->getFloorX(),$a->getPosition()->getFloorZ()]).' posB='.json_encode([$b->getPosition()->getFloorX(),$b->getPosition()->getFloorZ()]).PHP_EOL;
 friendlyEventCheck(!$allowedHit->isCancelled() && $combat->tagRemaining($a)>0 &&
     $combat->tagRemaining($b)>0,'Combate consensuado hace dano e inicia tag a ambos');
 $fire=new EntityCombustByEntityEvent(new Projectile($a),$b);
