@@ -54,7 +54,7 @@ legendsCheck($item->getNamedTag()->getString('HCF_PouchTier','')==='I'
     && $item->getNamedTag()->getInt('HCF_PouchMax',0)===300,'pouch conserva su rango en NBT');
 $p->getInventory()->setItem(0,$item);
 $redeem=new ReflectionMethod($pouch,'redeem');
-$redeem->invoke($p,$item);$redeem->invoke($p,$item);
+$redeem->invoke($pouch,$p,$item);$redeem->invoke($pouch,$p,$item);
 legendsCheck(count($store->collection('deliveries'))===1,'doble clic pouch reserva un unico recibo');
 $sql->drain();
 $balance=$core->getFactionManager()->state()->balance('alice');
