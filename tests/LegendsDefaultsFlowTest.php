@@ -25,14 +25,23 @@ legendsCheck(count($prizes)===6 && $prizes['reward-3h-zeus']['time-seconds']===$
 $db=tempnam(sys_get_temp_dir(),'hcf-legends-');
 $folder=sys_get_temp_dir().'/hcf-legends-'.bin2hex(random_bytes(5));mkdir($folder);
 [$core,$sql,$store,$server,$world]=flowCore($db,$folder);
-$core->installDefaultCatalogue();$sql->drain();
+// Portable tests use six native-key-shaped fixtures; the full item catalogue
+// is validated separately by NativeCatalogueTest against RyzeMP.
+$crates=[];
+foreach(['king','mythic','legends','zeus','infernal','koth'] as $name){
+    $crates[$name]=['name'=>ucfirst($name),'keyFormat'=>'&d'.ucfirst($name).' Key',
+        'key'=>ItemCodec::encode(new \\pocketmine\\item\\Item('tripwire_hook'))];
+}
+(new ReflectionProperty($core->getCrateManager(),'crates'))->setValue($core->getCrateManager(),$crates);
+$reclaim=(new ReflectionProperty($core,'reclaimManager'))->getValue($core);
+$reclaim->installDefaults();$sql->drain();
 $defaults=$store->collection('reclaims');
 legendsCheck(count($defaults)===17 && $defaults['default']['time']===86400
     && $defaults['partner']['time']===86400,'17 reclaims iniciales de 24h');
 $guest=ItemCodec::decodeAll($defaults['default']['items']);
 legendsCheck(count($guest)===7 && $guest[0]->getCount()===10
     && $guest[5]->getCount()===10 && $guest[6]->getCount()===2,'reclaim Guest: llaves, packages y airdrops nativos');
-$core->installDefaultCatalogue();$sql->drain();
+$reclaim->installDefaults();$sql->drain();
 legendsCheck(count($store->collection('reclaims'))===17,'defaults idempotentes');
 $p=new HcfPlayer('Alice',$world);$server->players=['Alice'=>$p];
 $core->getFactionManager()->observe($p);$sql->drain();
