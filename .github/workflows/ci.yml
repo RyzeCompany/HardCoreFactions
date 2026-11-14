@@ -143,7 +143,7 @@ jobs:
       - name: Recuperar PHAR de HCF comprobado por la CI
         uses: actions/download-artifact@v4
         with:
-          name: HardCoreFactions-beta48
+          name: HardCoreFactions-InvMenu-v4.7.6
           path: build
       - name: Construir RyzeMP desde su rama revisada (no desde el Composer antiguo de HCF)
         shell: bash
