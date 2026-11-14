@@ -1,0 +1,55 @@
+# Autocompletado de hard enums para Minecraft Bedrock 1.26
+
+## Causa aislada por pruebas visuales
+
+El cliente Bedrock 1.26.60 recibió correctamente los índices y las tablas del
+paquete `AvailableCommandsPacket`, pero mostró `default default` para
+varios hard enums con valores como `King`, `Zeus`, `NONE` y `HEART`.
+En pruebas comparativas `elab1`–`elab5`, los mismos valores publicados
+**en minúscula** aparecieron correctamente en el menú de comandos.
+
+Esto identifica una **incompatibilidad visible asociada al uso de mayúsculas
+en valores hard enum**. No demuestra la implementación interna exacta del cliente.
+No se necesitan cambios especulativos en Commando, RyzeMP ni BedrockProtocol.
+
+## Arreglo
+
+- `HcfArgument::wireValues()` convierte únicamente los valores de **hard
+  enums publicados a Minecraft** a minúscula, sin valores vacíos ni duplicados.
+- Normaliza los tipos `enum`, `crate` y `crate_choice`, y genera el
+  hash de cada enum a partir de los valores ya normalizados.
+- `HcfCommand` aplica el mismo criterio a los nombres y alias de los
+  subcomandos. Mantiene el orden y la correlación de las 16 variantes de
+  `/crate`.
+- **No toca** nombres de crates guardados, NBT, SQLite, listados visibles,
+  texto libre, soft enums de jugadores, ni las listas de efectos persistidas.
+- El parser conserva la aceptación sin distinción de mayúsculas. Por ejemplo,
+  `/crate edit effect king rainbow_helix` se almacena internamente como
+  `RAINBOW_HELIX`.
+- Quitamos los probes `/crateprobe`, `/crateprobenative`, `/elab*` y las
+  banderas de diagnóstico del PHAR, sin alterar la API nativa de RyzeMP.
+
+## Pruebas
+
+Las pruebas del repositorio verifican el paquete de comandos de HCF,
+la normalización, la lista completa de 57 efectos y 16 variantes, el
+`/crate remove`, el menú `hopper/chest/double_chest`, el modo
+`player/console` y el uso real de `rainbow_helix` en las crates sin
+cambiar el valor almacenado.
+
+Las pruebas de protocolo del RyzeMP emparejado cubren 2168, 2193 y 2225.
+La CI y el arranque real no reemplazan las pruebas de interfaz en Minecraft.
+
+## Validación del usuario
+
+1. Haz copia de seguridad, instala ambos PHAR de las compilaciones indicadas
+   en los PR #4 (HCF) y #62 (RyzeMP) y reinicia por completo.
+2. Bedrock **1.26.60**: comprueba `/crate edit effect king` (57 efectos),
+   `/crate place king`, `/crate remove king`, `/crate create` y
+   `/crateitem setcommand player`.
+3. Ejecuta `/crate edit effect king rainbow_helix` y comprueba que el
+   efecto se guarda y funciona. Prueba también el alias `King`.
+4. Repite el autocompletado y ejecución con Bedrock **1.26.40**.
+
+Los PR permanecen en borrador y **no deben fusionarse** hasta verificar la
+interfaz real en ambos clientes. No son necesarios archivos `.flag`.
