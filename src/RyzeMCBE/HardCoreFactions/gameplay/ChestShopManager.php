@@ -31,6 +31,9 @@ final class ChestShopManager{
             if(isset($seen[$signature])){continue;}$seen[$signature]=true;
             $this->catalogues[$kind]['entries'][]=['id'=>$signature,'item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>$old['price'],'source'=>$source];
         }
+        if($unsupported!==[]){
+            $this->core->getLogger()->warning('Shop Java: productos omitidos porque RyzeMP no incluye los objetos: '.implode(', ',array_keys($unsupported)));
+        }
         $this->store->replace('shop-catalogue',$this->catalogues);$this->store->flush();
     }
 
@@ -42,7 +45,7 @@ final class ChestShopManager{
         $categories=$catalogue['categories']??null;
         $salePrices=$catalogue['sell-prices']??null;
         if(!is_array($categories) || !is_array($salePrices) || $categories===[]){throw new DomainException('shops.yml: catalogo incompleto.');}
-        $buy=[];$sell=[];$categoryList=[];$seen=[];
+        $buy=[];$sell=[];$categoryList=[];$seen=[];$unsupported=[];
         foreach($categories as $category){
             $id=$category['id']??null;
             if(!is_string($id) || !preg_match('/^[a-z0-9_-]+$/',$id) || isset($seen[$id])){throw new DomainException('shops.yml: categoria invalida.');}
@@ -54,7 +57,8 @@ final class ChestShopManager{
                 if(!is_string($itemId)||!is_string($name)||!is_int($amount)||!is_int($price)||$price<1 || $amount<1){
                     throw new DomainException('shops.yml: producto invalido en '.$id);
                 }
-                $item=DefaultCatalogue::material($itemId);
+                try{$item=self::supportedItem($itemId);}
+                catch(\RuntimeException){$unsupported[$itemId]=true;continue;}
                 if(isset($product['potion-type'])){
                     if(!$item instanceof \pocketmine\item\Potion && !$item instanceof \pocketmine\item\SplashPotion){
                         throw new DomainException('shops.yml: potion-type invalido para '.$name);
@@ -69,7 +73,8 @@ final class ChestShopManager{
         }
         foreach($salePrices as $row){
             if(!is_string($row['item']??null)||!is_int($row['price']??null)||$row['price']<1){throw new DomainException('shops.yml: precio de venta invalido.');}
-            $item=DefaultCatalogue::material($row['item']);
+            try{$item=self::supportedItem($row['item']);}
+            catch(\RuntimeException){$unsupported[$row['item']]=true;continue;}
             $id=str_replace('minecraft:','',$row['item']);
             $sell[]=['id'=>'sell:'.$id,'category'=>'sell','label'=>self::label($id),
                 'item'=>ItemCodec::encode($item->setCount(1)),'quantity'=>1,'price'=>$row['price']];
@@ -79,6 +84,14 @@ final class ChestShopManager{
         $this->store->replace('shop-catalogue',$this->catalogues);
         $this->store->flush();
         $this->freshCatalogue=false;
+    }
+
+    private static function supportedItem(string $identifier) : Item{
+        // Bedrock Java uses the current item identifier; RyzeMP still exposes the older alias.
+        if($identifier==='minecraft:glistering_melon_slice'){
+            $identifier='minecraft:glistering_melon';
+        }
+        return DefaultCatalogue::material($identifier);
     }
 
     private static function label(string $id) : string{

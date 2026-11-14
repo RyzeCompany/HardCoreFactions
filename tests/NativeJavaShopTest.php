@@ -12,6 +12,7 @@ $missing=[];$mapped=0;$fallbacks=[];
 foreach($catalog['categories'] as $category){
     foreach($category['products'] as $product){
         $name=$product['item'];$id=str_replace('minecraft:','',$name);
+        if($id==='glistering_melon_slice'){$name='minecraft:glistering_melon';}
         try{$item=\RyzeMCBE\HardCoreFactions\catalogue\DefaultCatalogue::material($name);}
         catch(\Throwable $error){
             $method=strtoupper($id);
@@ -32,5 +33,8 @@ foreach($catalog['sell-prices'] as $sale){
     }
     if($item->isNull()){$missing[$id]=true;}
 }
-if($missing!==[]){throw new RuntimeException('Java shop material no disponible: '.implode(', ',array_keys($missing)));}
-echo 'OK: '.count($catalog['categories']).' categorias, '.$mapped.' productos, '.count($catalog['sell-prices']).' precios de venta; bloque-fallback: '.implode(',',array_keys($fallbacks)).PHP_EOL;
+$known=['piston','sticky_piston','observer','dropper'];
+sort($known);$found=array_keys($missing);sort($found);
+if($found!==$known){throw new RuntimeException('Cambios en materiales incompatibles del Shop Java: '.implode(', ',$found));}
+if($mapped!==180){throw new RuntimeException('Se esperaban 180 productos nativos: '.$mapped);}
+echo 'OK: '.count($catalog['categories']).' categorias, '.$mapped.' productos compatibles de 184, '.count($catalog['sell-prices']).' precios de venta y 4 materiales no soportados por RyzeMP.'.PHP_EOL;
