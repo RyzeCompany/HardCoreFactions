@@ -31,6 +31,12 @@ final class ReclaimManager{
             if(!is_array($definitions) || count($definitions)!==17){
                 throw new DomainException('reclaims.yml: se requieren los 17 rangos de Legends.');
             }
+            foreach(['king','mythic','legends','zeus','infernal'] as $crate){
+                if(!$this->core->getCrateManager()->exists($crate)){
+                    $this->core->getLogger()->warning('Omitiendo reclaims iniciales: falta la crate '.$crate.' en SQL.');
+                    return;
+                }
+            }
             foreach($definitions as $rank=>$quantities){
                 if(!is_string($rank) || !is_array($quantities)){
                     throw new DomainException('reclaims.yml: rango no valido.');

@@ -78,6 +78,10 @@ final class DeliveryManager{
                 $this->storage->fail(new \RuntimeException("Recibo pendiente no coincide con el inventario nativo: " . $id)); return;
             }
             if($overflow === null){
+                if(($record['action']['type']??'')==='prize' && !\RyzeMCBE\HardCoreFactions\kit\KitManager::fits($player,ItemCodec::decodeAll($record['items']),[])){
+                    // Keep the durable prize in the outbox; never drop it on the ground.
+                    unset($this->processing[$id]);return;
+                }
                 if(($record['action']['type']??'')==='kit' && !\RyzeMCBE\HardCoreFactions\kit\KitManager::fits($player,ItemCodec::decodeAll($record['items']),ItemCodec::decodeAll($record['armor']))){
                     $this->actionOutcome($record,false);
                     unset($this->records[$id],$this->ready[$id],$this->processing[$id]);$this->stage();$this->storage->flush();
@@ -149,7 +153,7 @@ final class DeliveryManager{
         $action=$record['action']??[];
         if(($action['type']??'')==='kit'){
             if(!$success){$this->core->getKitManager()->deliveryFailed($record['owner'],$action);}
-        }elseif(!in_array($action['type']??'',['crate','package'],true) && $action!==[]){$this->core->getAirDropManager()->deliveryOutcome($action,$success);}
+        }elseif(!in_array($action['type']??'',['crate','package','prize'],true) && $action!==[]){$this->core->getAirDropManager()->deliveryOutcome($action,$success);}
     }
 
     private function finish(HcfPlayer $player, string $id) : void{

@@ -82,10 +82,23 @@ final class PrizesManager implements Listener{
         return max(0,(int)($this->records[$uuid]['seconds']??0)+max(0,time()-($this->sessionStart[$uuid]??time())));
     }
     public function tick() : void{
-        if(time()-$this->lastSave<60){return;}
-        $this->lastSave=time();
-        foreach(array_keys($this->sessionStart) as $uuid){$this->accrue($uuid);}
-        $this->storage->flush();
+        if(time()-$this->lastSave>=60){
+            $this->lastSave=time();
+            foreach(array_keys($this->sessionStart) as $uuid){$this->accrue($uuid);}
+            $this->storage->flush();
+        }
+        // Pending playtime rewards are restored when the player has inventory space.
+        foreach($this->core->getServer()->getOnlinePlayers() as $player){
+            if(!$player->isConnected() || !$player->isAlive() || $this->core->isStaff($player)
+                || $this->core->getLoggerManager()->isPending($player)
+                || $this->core->getDeliveryManager()->pending($player)){continue;}
+            $uuid=FactionManager::uuid($player);
+            foreach(array_keys($this->records[$uuid]['pending']??[]) as $id){
+                if(!isset($this->rewards[$id])){continue;}
+                $this->claim($player,$id);
+                break; // Only one inventory transition per player at a time.
+            }
+        }
     }
     public function shutdown() : void{
         if(!$this->storage->isReady()){return;}
@@ -111,6 +124,7 @@ final class PrizesManager implements Listener{
         if(!empty($this->records[$uuid]['claimed'][$id])){
             return $this->core->getDeliveryManager()->pending($p)?'pending':'claimed';
         }
+        if(!empty($this->records[$uuid]['pending'][$id])){return 'pending';}
         return $this->seconds($p)>=$reward['time-seconds']?'available':'locked';
     }
     public function open(Player $p) : void{
@@ -159,15 +173,26 @@ final class PrizesManager implements Listener{
             $items[]=$this->core->getCrateManager()->key($reward['crate'],min(64,$left),'Prizes');
         }
         if(!KitManager::fits($p,$items,[])){
-            $p->sendMessage('§eDeja espacio en tu inventario para reclamar.');return;
+            if(empty($this->records[$uuid]['pending'][$id])){
+                $this->accrue($uuid);
+                $record=$this->records[$uuid]??['seconds'=>0,'claimed'=>[]];
+                $record['pending'][$id]=true;
+                $this->records[$uuid]=$record;
+                $this->persist();
+                $this->storage->flush();
+                $p->sendMessage('§ePremio reservado. Se entregara cuando tengas espacio en el inventario.');
+            }
+            return;
         }
-        // Reserve the stable reward ID in the same SQLite revision as its delivery outbox.
+        // Confirm both the claimed ID and its delivery in the same SQLite revision.
         $this->accrue($uuid);
         $record=$this->records[$uuid]??['seconds'=>0,'claimed'=>[]];
+        unset($record['pending'][$id]);
         $record['claimed'][$id]=true;
         $this->records[$uuid]=$record;
         $this->persist();
         $this->core->getDeliveryManager()->queue($uuid,$items,
-            messages:['§aRecibiste '.$reward['amount'].' keys '.$reward['name'].' por tu tiempo conectado.']);
+            messages:['§aRecibiste '.$reward['amount'].' keys '.$reward['name'].' por tu tiempo conectado.'],
+            action:['type'=>'prize','id'=>$id]);
     }
 }
