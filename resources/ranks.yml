@@ -1,17 +1,171 @@
-# Rangos globales del servidor. Independientes de los roles de faccion.
-# Los nombres internos se escriben en minusculas, sin espacios.
+# Rango interno default = Guest (compatibilidad con RankManager PHP).
+# Solo plantilla inicial: rangos y asignaciones se conservan en SQLite.
 default:
-  prefix: "§7[Default] "
+  prefix: "§7[§aGuest§7] "
   suffix: ""
   inherits: []
-  permissions: {}
-vip:
-  prefix: "§a[VIP] "
+  permissions: 
+    hardcorefactions.utility.use: true
+booster:
+  prefix: "§7[§dBoost§7] "
   suffix: ""
   inherits: [default]
-  permissions: {}
-admin:
-  prefix: "§c[Admin] "
+  permissions: 
+    archer.kit: true
+    fixall.command.use: true
+    fixhand.command.use: true
+tiktok:
+  prefix: "§7[§5TikTok§7] "
   suffix: ""
-  inherits: [vip]
-  permissions: {}
+  inherits: [default]
+  permissions: 
+    archer.kit: true
+    fixall.command.use: true
+    fixhand.command.use: true
+miniyt:
+  prefix: "§7[§fMini§cYT§7] "
+  suffix: ""
+  inherits: [tiktok]
+  permissions: 
+    bard.kit: true
+    angel.kit: true
+    craft.command.use: true
+youtuber:
+  prefix: "§7[§fYou§cTuber§7] "
+  suffix: ""
+  inherits: [miniyt]
+  permissions: 
+    rogue.kit: true
+    diamond.kit: true
+    feed.command.use: true
+    rename.command.use: true
+famous:
+  prefix: "§7[§2Famous§7] "
+  suffix: ""
+  inherits: [youtuber]
+  permissions: 
+    python.kit: true
+    darkiel.kit: true
+    autofeed.command.use: true
+    fixallother.command.use: true
+partner:
+  prefix: "§7[§bPartner§7] "
+  suffix: ""
+  inherits: [famous]
+  permissions: 
+    arcangel.kit: true
+    near.command.use: true
+angel:
+  prefix: "§7[§eAngel§7] "
+  suffix: ""
+  inherits: [default]
+  permissions: 
+    angel.kit: true
+    archer.kit: true
+    bard.kit: true
+    diamond.kit: true
+    python.kit: true
+    rogue.kit: true
+    feed.command.use: true
+    fixall.command.use: true
+    fixhand.command.use: true
+    fixallother.command.use: true
+darkiel:
+  prefix: "§7[§dDarkiel§7] "
+  suffix: ""
+  inherits: [angel]
+  permissions: 
+    darkiel.kit: true
+    rename.command.use: true
+arcangel:
+  prefix: "§7[§cArcangel§7] "
+  suffix: ""
+  inherits: [darkiel]
+  permissions: 
+    arcangel.kit: true
+    autofeed.command.use: true
+    craft.command.use: true
+legends:
+  prefix: "§7[§5Legends§7] "
+  suffix: ""
+  inherits: [arcangel]
+  permissions: 
+    legends.kit: true
+    near.command.use: true
+trainee:
+  prefix: "§7[§eTrainee§7] "
+  suffix: ""
+  inherits: [default]
+  permissions: 
+    archer.kit: true
+    bard.kit: true
+    hardcorefactions.staff: true
+    hardcorefactions.staff.chat: true
+    hardcorefactions.staff.see: true
+    hardcorefactions.staff.freeze: true
+mod:
+  prefix: "§7[§5Mod§7] "
+  suffix: ""
+  inherits: [trainee]
+  permissions: 
+    rogue.kit: true
+srmod:
+  prefix: "§7[§dSrMod§7] "
+  suffix: ""
+  inherits: [mod]
+  permissions: 
+    python.kit: true
+    faction.command.use: true
+manager:
+  prefix: "§7[§bManager§7] "
+  suffix: ""
+  inherits: [srmod]
+  permissions: 
+    diamond.kit: true
+sradmin:
+  prefix: "§7[§9SrAdmin§7] "
+  suffix: ""
+  inherits: [manager]
+  permissions: 
+    angel.kit: true
+owner:
+  prefix: "§7[§4Owner§7] "
+  suffix: ""
+  inherits: [default]
+  permissions: 
+    hardcorefactions.staff: true
+    hardcorefactions.staff.build: true
+    hardcorefactions.staff.freeze: true
+    hardcorefactions.staff.freeze.bypass: true
+    hardcorefactions.staff.chat: true
+    hardcorefactions.staff.see: true
+    hardcorefactions.shop.admin: true
+    hardcorefactions.tops.admin: true
+    hardcorefactions.prefix.npc.admin: true
+    hardcorefactions.ceshop.admin: true
+    hardcorefactions.abilities.admin: true
+    hardcorefactions.reload: true
+    hardcorefactions.items.admin: true
+    hardcorefactions.kit.admin: true
+    hardcorefactions.crate.admin: true
+    hardcorefactions.rank.admin: true
+    hardcorefactions.events.admin: true
+    hardcorefactions.pouch.admin: true
+    airdrops.command: true
+    faction.command.use: true
+    koth.start: true
+    fixall.command.use: true
+    fixhand.command.use: true
+    fixallother.command.use: true
+    near.command.use: true
+    feed.command.use: true
+    autofeed.command.use: true
+    rename.command.use: true
+    craft.command.use: true
+    endplayers.command.use: true
+    netherplayers.command.use: true
+    rb.command.use: true
+    angel.kit: true
+    darkiel.kit: true
+    arcangel.kit: true
+    legends.kit: true

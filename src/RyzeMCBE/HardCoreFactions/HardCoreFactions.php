@@ -70,6 +70,7 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\item\RewardAbilityManager $rewardAbilityManager;
     private \RyzeMCBE\HardCoreFactions\item\PartnerPackageManager $partnerPackageManager;
     private \RyzeMCBE\HardCoreFactions\kit\ReclaimManager $reclaimManager;
+    private \RyzeMCBE\HardCoreFactions\item\PouchManager $pouchManager;
     private CrateManager $crateManager;
     private KothManager $kothManager;
     private \RyzeMCBE\HardCoreFactions\conquest\ConquestManager $conquestManager;
@@ -177,6 +178,8 @@ final class HardCoreFactions extends PluginBase{
         $catalogue=new \RyzeMCBE\HardCoreFactions\catalogue\DefaultCatalogue($this);
         $this->rewardAbilityManager=new \RyzeMCBE\HardCoreFactions\item\RewardAbilityManager($this,$catalogue->data['abilities']);
         $this->partnerPackageManager=new \RyzeMCBE\HardCoreFactions\item\PartnerPackageManager($this,$this->storage);
+        $this->pouchManager=new \RyzeMCBE\HardCoreFactions\item\PouchManager($this);
+        $this->getServer()->getPluginManager()->registerEvents($this->pouchManager,$this);
         $this->getServer()->getPluginManager()->registerEvents($this->rewardAbilityManager,$this);
         $this->getServer()->getPluginManager()->registerEvents($this->partnerPackageManager,$this);
         $this->abilityManager = new \RyzeMCBE\HardCoreFactions\ability\AbilityManager($this, $this->storage);
@@ -308,6 +311,7 @@ final class HardCoreFactions extends PluginBase{
         if($name === "logout"){return $this->loggerManager->execute($sender, $args);}
         if(in_array($name, ["kit", "gkit", "kitadmin"], true)){return $this->kitManager->execute($sender, $name, $args);}
         if(in_array($name, ["crate", "key", "crateitem"], true)){return $this->crateManager->execute($sender, $name, $args);}
+        if($name==='pouch'){return $this->pouchManager->execute($sender,$args);}
         if($name==='ppackage'){return $this->partnerPackageManager->execute($sender,$args);}
         if($name === "koth"){return $this->kothManager->execute($sender, $args);}
         if($name === "conquest"){return $this->conquestManager->execute($sender, $args);}
