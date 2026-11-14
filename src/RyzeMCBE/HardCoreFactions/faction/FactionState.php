@@ -7,6 +7,8 @@ namespace RyzeMCBE\HardCoreFactions\faction;
 use DomainException;
 use RyzeMCBE\HardCoreFactions\claim\ClaimGeometry;
 
+require_once __DIR__.'/FactionPermissions.php';
+
 /**
  * Reglas y estado de facciones independientes de RyzeMP.
  * Los UUID son la identidad persistente; los nombres son solo presentación.
@@ -23,6 +25,8 @@ final class FactionState{
     private array $systemClaims;
     private array $subclaims;
     private ?array $regionsByWorld = null;
+    /** @var array<string,array<string,bool>> */
+    private array $permissionDefaults = FactionPermissions::DEFAULTS;
 
     /**
      * @param array<string, mixed> $state
@@ -79,6 +83,93 @@ final class FactionState{
             $this->users[$uuid]["name"] = $name;
             $this->dirty = true;
         }
+    }
+
+
+    /**
+     * This only changes fallback rules. Per-faction overrides live within the
+     * existing factions collection and survive ordinary renames/restarts.
+     */
+    public function configurePermissionDefaults(array $settings) : void{
+        $this->permissionDefaults=FactionPermissions::defaults($settings);
+    }
+
+    public function role(string $actor) : ?string{
+        $id=$this->getFactionId($actor);
+        if($id===null){return null;}
+        $f=$this->factions[$id];
+        if($f['leader']===$actor){return 'leader';}
+        return in_array($actor,$f['coLeaders']??[],true)?'captain':'guest';
+    }
+
+    /** @return array<string,bool> */
+    public function rolePermissions(string $id,string $role) : array{
+        if(!isset(FactionPermissions::ROLES[$role])){throw new DomainException('Rango de faccion desconocido.');}
+        $f=$this->requireFaction($id);
+        $defaults=$this->permissionDefaults[$role];
+        if($role==='leader'){return $defaults;}
+        $saved=$f['settings']['permissions'][$role]??[];
+        if(!is_array($saved)){return $defaults;}
+        foreach($defaults as $key=>$default){
+            if(isset($saved[$key]) && is_bool($saved[$key])){$defaults[$key]=$saved[$key];}
+        }
+        return $defaults;
+    }
+
+    public function permitted(string $actor,string $action) : bool{
+        if(!isset(FactionPermissions::ACTIONS[$action])){throw new DomainException('Permiso de faccion desconocido.');}
+        $id=$this->getFactionId($actor);
+        $role=$this->role($actor);
+        return $id!==null && $role!==null && $this->rolePermissions($id,$role)[$action];
+    }
+
+    public function requirePermission(string $actor,string $action) : string{
+        $id=$this->getFactionId($actor);
+        if($id===null){throw new DomainException('sender_not_in_faction');}
+        if(!$this->permitted($actor,$action)){throw new DomainException('No tienes permiso de faccion para esta accion.');}
+        return $id;
+    }
+
+    public function setRankPermission(string $actor,string $role,string $action,bool $enabled) : void{
+        if(!in_array($role,['guest','captain'],true) || !isset(FactionPermissions::ACTIONS[$action])){
+            throw new DomainException('Rango o permiso de faccion invalido.');
+        }
+        $id=$this->getFactionId($actor);
+        if($id===null || $this->factions[$id]['leader']!==$actor){
+            throw new DomainException('Solo el Leader puede editar permisos.');
+        }
+        $this->factions[$id]['settings']['permissions'][$role][$action]=$enabled;
+        $this->dirty=true;
+    }
+
+    /** Returns the user's *personal* choice, not the effective combat rule. */
+    public function friendlyFireOptIn(string $actor) : bool{
+        return $this->getFactionId($actor)!==null && ($this->users[$actor]['friendlyFire']??false)===true;
+    }
+
+    public function setFriendlyFireOptIn(string $actor,bool $enabled) : void{
+        if($this->getFactionId($actor)===null){throw new DomainException('sender_not_in_faction');}
+        if($enabled){$this->requirePermission($actor,'friendly-fire');}
+        if(($this->users[$actor]['friendlyFire']??false)===$enabled){return;}
+        $this->users[$actor]['friendlyFire']=$enabled;
+        $this->dirty=true;
+    }
+
+    /** Both participants must opt in and both ranks must allow it. */
+    public function canFriendlyFire(string $attacker,string $victim) : bool{
+        $id=$this->getFactionId($attacker);
+        return $id!==null && $attacker!==$victim && $id===$this->getFactionId($victim)
+            && $this->friendlyFireOptIn($attacker) && $this->friendlyFireOptIn($victim)
+            && $this->permitted($attacker,'friendly-fire') && $this->permitted($victim,'friendly-fire');
+    }
+
+    /** A rank permission cannot bypass another faction's claim or subclaims. */
+    public function permittedInOwnClaim(string $actor,string $world,int $x,int $z,string $action) : bool{
+        $id=$this->getFactionId($actor);
+        if($id===null){return true;}
+        $region=$this->regionAt($world,$x,$z);
+        if(($region['type']??null)!=='faction' || ($region['id']??null)!==$id){return true;}
+        return $this->permitted($actor,$action);
     }
 
     public function getFactionId(string $uuid) : ?string{
@@ -184,6 +275,7 @@ final class FactionState{
             "claim" => null
         ];
         $this->users[$uuid]["faction"] = $id;
+        $this->users[$uuid]["friendlyFire"] = false;
         $this->dirty = true;
         return $id;
     }
@@ -239,7 +331,7 @@ final class FactionState{
     public function invite(string $actor, string $target, int $now) : void{
         $id = $this->getFactionId($actor);
         if($id === null){throw new DomainException("No tienes faccion.");}
-        $this->checkCoLeader($actor, $id);
+        $this->requirePermission($actor,'invite');
         if($this->getFactionId($target) !== null){
             throw new DomainException("Ese jugador ya pertenece a una faccion.");
         }
@@ -269,6 +361,7 @@ final class FactionState{
         $this->beginRecovery($f, $current, $now, true);
         $this->factions[$id] = $f;
         $this->users[$uuid]["faction"] = $id;
+        $this->users[$uuid]["friendlyFire"] = false;
         unset($this->invites[$uuid]);
         $this->dirty = true;
     }
@@ -310,6 +403,7 @@ final class FactionState{
         $this->beginRecovery($f, min($before, $this->maximum($f)), $now, true);
         $this->factions[$id] = $f;
         $this->users[$uuid]["faction"] = "";
+        $this->users[$uuid]["friendlyFire"] = false;
         $this->dirty = true;
     }
 
@@ -324,7 +418,7 @@ final class FactionState{
         if($id === null || $id !== $this->getFactionId($target)){
             throw new DomainException("El jugador no pertenece a tu faccion.");
         }
-        $this->checkCoLeader($actor, $id);
+        $this->requirePermission($actor,'kick');
         if($actor === $target){throw new DomainException("No puedes expulsarte a ti mismo.");}
         $this->removeMember($target, $now);
     }
@@ -335,8 +429,8 @@ final class FactionState{
             throw new DomainException("El jugador no pertenece a tu faccion.");
         }
         $f = $this->factions[$id];
-        if($f["leader"] !== $actor){throw new DomainException("Solo el lider puede cambiar co-lideres.");}
-        if($actor === $target){throw new DomainException("El lider ya tiene control completo.");}
+        $this->requirePermission($actor,$promote?'promote':'demote');
+        if($actor === $target){throw new DomainException("No puedes modificar tu propio rango.");}
         $f["coLeaders"] = array_values(array_filter($f["coLeaders"], static fn(string $m) : bool => $m !== $target));
         if($promote){$f["coLeaders"][] = $target;}
         $this->factions[$id] = $f;
@@ -354,7 +448,7 @@ final class FactionState{
 
     private function deleteFaction(string $id, array $f) : void{
         foreach($f["members"] as $uuid){
-            if(isset($this->users[$uuid])){$this->users[$uuid]["faction"] = "";}
+            if(isset($this->users[$uuid])){$this->users[$uuid]["faction"] = "";$this->users[$uuid]["friendlyFire"] = false;}
         }
         foreach($this->invites as $uuid => $invites){
             unset($this->invites[$uuid][$id]);
@@ -524,8 +618,7 @@ final class FactionState{
     }
 
     public function deposit(string $actor, string $input) : int{
-        $id = $this->getFactionId($actor);
-        if($id === null){throw new DomainException("sender_not_in_faction");}
+        $id = $this->requirePermission($actor,'deposit');
         $balance = $this->balance($actor);
         $amount = $input === "all" ? $balance : self::amount($input);
         if($amount <= 0 || $balance < $amount){throw new DomainException("sender_has_not_money");}
@@ -537,7 +630,7 @@ final class FactionState{
     }
 
     public function withdraw(string $actor, string $input) : int{
-        $id = $this->managementFaction($actor);
+        $id = $this->requirePermission($actor,'withdraw');
         $bank = $this->factionBalance($id);
         $amount = $input === "all" ? $bank : self::amount($input);
         if($amount <= 0 || $bank < $amount){throw new DomainException("sender_has_not_money");}
@@ -553,7 +646,7 @@ final class FactionState{
     }
 
     public function requireClaimableFaction(string $actor) : string{
-        $id = $this->managementFaction($actor);
+        $id = $this->requirePermission($actor,'claim');
         if($this->claimFor($id) !== null){throw new DomainException("faction_zone_exists");}
         return $id;
     }
@@ -606,7 +699,7 @@ final class FactionState{
     public function claim(string $actor, array $a, array $b, bool $god = false) : int{
         // Revalidate membership, role, overlap and cost at acceptance, not only when selecting.
         $cost = $this->quoteClaim($actor, $a, $b, $god);
-        $id = $this->managementFaction($actor);
+        $id = $this->requirePermission($actor,'claim');
         $balance = $this->factionBalance($id);
         if($balance < $cost){throw new DomainException("faction_not_have_money_for_claim_zone");}
         $this->factions[$id]["claim"] = ClaimGeometry::rectangle($a, $b);
