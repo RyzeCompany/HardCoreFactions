@@ -91,15 +91,12 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 }
                 sort($fields);
                 if($fields!==['content','effect','hologram','keyitem','rewards'] || !$remove){throw new \RuntimeException('Incomplete crate command packet');}
-                $map=$server->getCommandMap();
-                $itemModeFound=false;
-                foreach($map->getCommand('crateitem')->getNetworkOverloads($console) as $overload){
-                    $p=$overload->getParameters();
-                    if(($p[0]->enum?->getValues()??[])===['setcommand']){
-                        $itemModeFound=($p[1]->enum?->getValues()??[])===['player','console'];
-                    }
+                // This route is OP-only and is intentionally hidden from
+                // the console in HCF; the real-player test covers its overload.
+                // Verify the common wire-value transformation here instead.
+                if(\RyzeMCBE\HardCoreFactions\command\HcfArgument::wireValues(['PLAYER','CONSOLE','player'])!==['player','console']){
+                    throw new \RuntimeException('Case-insensitive crateitem wire values missing');
                 }
-                if(!$itemModeFound){throw new \RuntimeException('Case-insensitive crateitem mode metadata missing');}
                 $this->getLogger()->info('HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase');
                 $this->getLogger()->info('HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate packet=1');
                 $presentation=(new \ReflectionProperty($core,'presentationManager'))->getValue($core);
