@@ -12,7 +12,7 @@ $db=tempnam(sys_get_temp_dir(),'hcf-reload-');$folder=sys_get_temp_dir().'/hcf-r
 [$core,$sql,$store,$server,$world]=flowCore($db,$folder);$a=new HcfPlayer('Alice',$world);$b=new HcfPlayer('Bob',$world);$server->players=['Alice'=>$a,'Bob'=>$b];$server->ops=['Alice'=>true];
 foreach($server->players as $p){$core->getFactionManager()->observe($p);$core->getCombatManager()->connect($p);$core->getRankManager()->attach($p);}
 $f=$core->getFactionManager()->state();$f->create('alice','Alpha',time());$f->adjustBalance('alice',1234);$f->death('alice',time());$core->getFactionManager()->flush();
-$core->getRankManager()->setRank('Bob','vip');$sql->drain();
+$core->getRankManager()->setRank('Bob','booster');$sql->drain();
 $core->getGameplayManager()->setCooldown($b,'EnderPearl',15);$core->getGameplayManager()->execute($a,'sotw',['on','2m']);$sql->drain();
 $beforeFaction=$f->snapshot();$beforeProfiles=$store->collection('profiles');$beforeEvents=$store->collection('events');$beforeCombat=$store->collection('combat');
 $logger=new LoggerState();$logger->create('offline','Offline',['world'=>'world','x'=>500,'y'=>64,'z'=>500],[],microtime(true));(new ReflectionProperty($core->getLoggerManager(),'state'))->setValue($core->getLoggerManager(),$logger);$loggerBefore=$logger->snapshot();
@@ -27,7 +27,7 @@ $config['enchants.yml']['implants']['interval-seconds']=3;
 $config['conquest.yml']['capture-seconds']=45;
 $config['airdrops.yml']['fall-ticks']=20;
 $config['presentation.yml']['welcome-hologram']=['&aNEW HOLOGRAM'];
-$config['ranks.yml']['vip']['prefix']='VIP RELOADED ';
+$config['ranks.yml']['booster']['prefix']='BOOSTER RELOADED ';
 $config['prefixes.yml']['prefixes']=['reloaded'=>['text'=>'&c[Reloaded]','price'=>123]];
 $config['prefixes.yml']['menu']['store']='reload.example';
 $config['prefixes.yml']['menu']['lore']['locked']=['{prefix} {status} {price} {store}'];
@@ -41,7 +41,7 @@ reloadCheck($core->isReady(),'recarga valida mantiene el nucleo disponible');
 foreach($ids as $key=>$id){reloadCheck(spl_object_id(reloadProperty($core,$key))===$id,'recarga conserva manager y sesiones de '.$key);}
 reloadCheck($core->getMessages()->get('command_no_permission')==='§cRELOADED','mensajes cambian en el mismo objeto compartido');
 reloadCheck($f->snapshot()===$beforeFaction,'facciones, saldos y plazo DTR no se reinicializan');
-reloadCheck($core->getRankManager()->getRank('Bob')==='vip' && $store->collection('profiles')===$beforeProfiles && $core->getRankManager()->getPrefix('Bob')==='VIP RELOADED ','rangos actualizan definiciones sin perder asignaciones de jugadores');
+reloadCheck($core->getRankManager()->getRank('Bob')==='booster' && $store->collection('profiles')===$beforeProfiles && $core->getRankManager()->getPrefix('Bob')==='VIP RELOADED ','rangos actualizan definiciones sin perder asignaciones de jugadores');
 reloadCheck($store->collection('events')===$beforeEvents && $store->collection('combat')===$beforeCombat,'eventos y plazos de combate activos permanecen intactos');
 reloadCheck($logger->snapshot()===$loggerBefore,'Combat Loggers pendientes conservan su identidad y estado');
 reloadCheck(isset($store->collection('deliveries')[$receipt]) && $core->getDeliveryManager()->pending($b),'outbox pendiente sobrevive a la recarga');

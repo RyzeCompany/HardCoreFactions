@@ -105,7 +105,7 @@ final class PreferenceManager{
                     [$active?'§aSeleccionado':'§7Disponible',$active?'§7Este es tu color actual.':'§ePulsa para seleccionar.']);
             }
             $items[31]=self::item('map','§d✦ §lVista previa',
-                ['§7Color: §f'.self::COLORS[$selected], '§'.$selected.'§l|§r §fKOTH: North']);
+                ['§7Color: §f'.self::COLORS[$selected], '§'.($selected==='default'?'5':$selected).'§l|§r §fKOTH: North']);
         }else{
             $selected=$this->get($p,'f-sort');
             foreach(self::SORT_SLOTS as $slot=>$order){

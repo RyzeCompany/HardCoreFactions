@@ -76,7 +76,7 @@ La compra es permanente y se conserva por UUID en `db/hcf.sqlite`. El permiso
 ofrece acceso sin compra ni cobro. Se puede asignar con los comandos existentes:
 
 ```text
-/setgperm vip hardcorefactions.prefix.dragon true
+/setgperm booster hardcorefactions.prefix.dragon true
 /setuperm Mykoss hardcorefactions.prefix.exclusivo true
 ```
 

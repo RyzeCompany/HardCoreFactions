@@ -32,8 +32,13 @@ final class ReclaimManager{
                 throw new DomainException('reclaims.yml: se requieren los 17 rangos de Legends.');
             }
             foreach($definitions as $rank=>$quantities){
-                if(!is_string($rank) || !is_array($quantities) || !$this->core->getRankManager()->hasRank($rank)){
-                    throw new DomainException('reclaims.yml: rango no valido: '.$rank);
+                if(!is_string($rank) || !is_array($quantities)){
+                    throw new DomainException('reclaims.yml: rango no valido.');
+                }
+                // A server with pre-existing SQL ranks must not be reconfigured implicitly.
+                if(!$this->core->getRankManager()->hasRank($rank)){
+                    $this->core->getLogger()->warning('Omitiendo reclaims predeterminados: faltan rangos de Legends en SQL.');
+                    return;
                 }
                 $items=[];
                 foreach(['king','mythic','legends','zeus','infernal'] as $crate){

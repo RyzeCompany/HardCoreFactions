@@ -94,6 +94,11 @@ final class PouchManager implements Listener{
         if($now-($this->recent[$uuid]??0)<0.35){return true;}
         $this->recent[$uuid]=$now;
         $amount = random_int($min,$max);
+        try{$balance=$this->core->getFactionManager()->state()->balance($uuid);}
+        catch(DomainException){$player->sendMessage('§cTu saldo no esta disponible.');return true;}
+        if($balance>PHP_INT_MAX-$amount){
+            $player->sendMessage('§cTu saldo no puede recibir este pouch.');return true;
+        }
         // Debit is persisted in the RyzeMP-native receipt before the balance is credited.
         $this->core->getDeliveryManager()->queue($uuid,[],debitItems:[(clone $item)->setCount(1)],
             credit:$amount,messages:['§aReclamaste $'.number_format($amount).' de tu Pouch Tier '.$tier.'.']);

@@ -137,7 +137,7 @@ commandCheck(in_array("status",$visible,true)&&!in_array("start",$visible,true)&
 $map->dispatch($a,"sotw on 1m");commandCheck($core->getGameplayManager()->sotw(),"duracion validada llega al evento SOTW");$map->dispatch($a,"sotw off");
 $map->dispatch($a,"f chat faction");commandCheck($core->getFactionManager()->isFactionChat($a),"enum de canal conserva el cambio a chat de faccion");
 $map->dispatch($a,"f chat invalid");commandCheck($core->getFactionManager()->isFactionChat($a),"canal invalido no cambia el chat");
-$map->dispatch($a,"setrank Bob vip");commandCheck($core->getRankManager()->getRank("Bob")==="vip","comando de rango llega al manejador real");
+$map->dispatch($a,"setrank Bob booster");commandCheck($core->getRankManager()->getRank("Bob")==="booster","comando de rango llega al manejador real");
 // New routes exercise the real RyzeMP parser, permission filtering and raw argument dispatch.
 commandCheck($map->getCommand("items")===null && !isset($definitions["items"]),"items queda retirado de rutas y metadatos");
 $abilityTarget=new \RyzeMCBE\HardCoreFactions\player\HcfPlayer("Ability Target",$world);$server->players["Ability Target"]=$abilityTarget;$core->getFactionManager()->observe($abilityTarget);$sql->drain();

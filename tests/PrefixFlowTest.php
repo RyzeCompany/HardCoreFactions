@@ -140,10 +140,10 @@ $manager->equip($buyer, 'star', $revision); $buyer->removeCurrentWindow(); $sql-
 prefixCheck($buyer->getCurrentWindow() === null && $buyer->opens === $opens, 'confirmacion SQL tardia no vuelve a abrir un menu cerrado');
 
 $settings = (new ReflectionProperty($core, 'presentationManager'))->getValue($core);
-$core->getRankManager()->setRank('Buyer', 'vip'); $sql->drain();
+$core->getRankManager()->setRank('Buyer', 'booster'); $sql->drain();
 $event = new PlayerChatEvent($buyer, 'Hola', [$buyer, $other]); $settings->onChat($event); $chat = $event->formatter->format('Buyer', 'Hola');
-prefixCheck(strpos($chat, '[VIP]') < strpos($chat, '[Star]') && strpos($chat, '[Star]') < strpos($chat, 'Buyer'), 'chat conserva el rango y coloca el prefijo cosmetico a su costado');
-prefixCheck(str_contains($chat, '§aBuyer') && !str_contains($chat, '{{custom_prefix}}'), 'prefijo cosmetico no cambia el color del nombre que establece el rango');
+prefixCheck(strpos($chat, '[Boost]') < strpos($chat, '[Star]') && strpos($chat, '[Star]') < strpos($chat, 'Buyer'), 'chat conserva el rango y coloca el prefijo cosmetico a su costado');
+prefixCheck(str_contains($chat, '§7Buyer') && !str_contains($chat, '{{custom_prefix}}'), 'prefijo cosmetico no cambia el color del nombre que establece el rango');
 $variables = (new ReflectionMethod($settings, 'variables'))->invoke($settings, $buyer);
 $nametag = strtr('{{factionLine}}{{prefix}}{{player}}{{suffix}}', $variables);
 prefixCheck(!str_contains($nametag, '[Star]') && !isset($variables['{{custom_prefix}}']) && $buyer->nameTag === '', 'prefijo solo se inyecta en chat y nunca en variables de nametags o scoreboard');
