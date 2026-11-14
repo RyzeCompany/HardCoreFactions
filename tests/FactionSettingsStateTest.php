@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../src/RyzeMCBE/HardCoreFactions/faction/FactionState.php';
+require_once __DIR__.'/../src/RyzeMCBE/HardCoreFactions/claim/ClaimGeometry.php';
 
 use RyzeMCBE\HardCoreFactions\faction\FactionState;
 use RyzeMCBE\HardCoreFactions\faction\FactionPermissions;
