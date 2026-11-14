@@ -104,7 +104,7 @@ foreach($map->getCommand('prefix')->getNetworkOverloads($a) as $overload){
 commandCheck(($prefixOptions['setemote'][2]->enum?->getValues() ?? []) === \RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::emotes() &&
     ($prefixOptions['setparticle'][2]->enum?->getValues() ?? []) === \RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::particles(), 'prefix npc autocompleta el catalogo compartido segun la accion');
 commandCheck(count($map->getCommand('prefix')->getNetworkOverloads($b)) === 1, 'jugador conserva /prefix publico y no ve variantes administrativas');
-commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===62,"los 62 comandos principales tienen esquema y registro nativo");
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===64,"los 64 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
 $map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");
