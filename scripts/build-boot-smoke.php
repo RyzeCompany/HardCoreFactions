@@ -66,6 +66,12 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $console=new \pocketmine\console\ConsoleCommandSender($server,$server->getLanguage());
                 $crateCommand=$server->getCommandMap()->getCommand('hardcorefactions:crate');
                 $protocol=\pocketmine\network\mcpe\protocol\ProtocolInfo::CURRENT_PROTOCOL;
+                foreach(['crateprobe', 'crateprobenative','elab1','elab2','elab3','elab4','elab5'] as $probeName){
+                    if($server->getCommandMap()->getCommand('hardcorefactions:'.$probeName)!==null){
+                        throw new \RuntimeException('Experimental probe leaked into release: '.$probeName);
+                    }
+                }
+                $this->getLogger()->info('HCF_CRATE_PROBES_REMOVED_OK');
                 $overloads=\pocketmine\command\CommandMetadata::forProtocol($crateCommand,$console,$protocol);
                 $packet=\pocketmine\network\mcpe\protocol\serializer\AvailableCommandsPacketAssembler::assemble([
                     new \pocketmine\network\mcpe\protocol\types\command\CommandData('crate','',0,1,null,$overloads,[])
@@ -78,13 +84,20 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 foreach($commands[0]->getOverloads() as $overload){
                     $p=$overload->getParameters();$actions=($p[0]??null)?->enum?->getValues()??[];
                     if($actions===['edit']){
-                        if($p[1]->enum===null || $p[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum || $p[2]->isOptional || !in_array('King',$p[2]->enum?->getValues()??[],true)){throw new \RuntimeException('Invalid crate edit packet');}
+                        if($p[1]->enum===null || $p[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum || $p[2]->isOptional || !in_array('king',$p[2]->enum?->getValues()??[],true)){throw new \RuntimeException('Invalid crate edit packet');}
                         array_push($fields,...$p[1]->enum->getValues());
-                        if(in_array('effect',$p[1]->enum->getValues(),true) && ($p[3]->enum?->getValues()??[])!==\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS){throw new \RuntimeException('Incomplete crate effect autocomplete');}
+                        if(in_array('effect',$p[1]->enum->getValues(),true) && ($p[3]->enum?->getValues()??[])!==array_map('strtolower',\RyzeMCBE\HardCoreFactions\crate\CrateEffectDesign::EFFECTS)){throw new \RuntimeException('Incomplete crate effect autocomplete');}
                     }elseif($actions===['remove']){$remove=count($p)===2 && $p[1]->paramName==='namecrate' && !$p[1]->isOptional;}
                 }
                 sort($fields);
                 if($fields!==['content','effect','hologram','keyitem','rewards'] || !$remove){throw new \RuntimeException('Incomplete crate command packet');}
+                // This route is OP-only and is intentionally hidden from
+                // the console in HCF; the real-player test covers its overload.
+                // Verify the common wire-value transformation here instead.
+                if(\RyzeMCBE\HardCoreFactions\command\HcfArgument::wireValues(['PLAYER','CONSOLE','player'])!==['player','console']){
+                    throw new \RuntimeException('Case-insensitive crateitem wire values missing');
+                }
+                $this->getLogger()->info('HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase');
                 $this->getLogger()->info('HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate packet=1');
                 $presentation=(new \ReflectionProperty($core,'presentationManager'))->getValue($core);
                 $boardSettings=(new \ReflectionProperty($presentation,'settings'))->getValue($presentation)['scoreboard'];
