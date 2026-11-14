@@ -72,6 +72,18 @@ legendsCheck(count($store->collection('deliveries'))===1
 $sql->drain();
 $claim->invoke($prizeManager,$p,'reward-3h-zeus');
 legendsCheck(count($store->collection('deliveries'))===0,'prize no se entrega dos veces despues del COMMIT');
+$full=[];for($slot=0;$slot<36;$slot++){$full[$slot]=new Item('stone');}
+$p->getInventory()->setContents($full);
+$claim->invoke($prizeManager,$p,'reward-3h-infernal');$sql->drain();
+$record=$store->collection('prizes-playtime')['alice'];
+legendsCheck(!empty($record['pending']['reward-3h-infernal']) && empty($record['claimed']['reward-3h-infernal']),
+    'prizes conserva el premio sin espacio y no lo marca reclamado');
+$p->getInventory()->clearAll();
+$prizeManager->tick();$sql->drain();
+$record=$store->collection('prizes-playtime')['alice'];
+legendsCheck(!empty($record['claimed']['reward-3h-infernal']) && empty($record['pending']['reward-3h-infernal'])
+    && count($store->collection('deliveries'))===0,
+    'prize pendiente se entrega al liberar espacio sin duplicacion');
 $store->close();
 unlink($db);foreach(glob($folder.'/*') as $path){unlink($path);}rmdir($folder);
 echo "Catalogos y entregas Legends validados con dobles y SQLite.".PHP_EOL;
