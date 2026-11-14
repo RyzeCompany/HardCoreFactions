@@ -211,7 +211,8 @@ final class ChestShopManager{
         if(!$sender instanceof Player){$sender->sendMessage('§cEste comando requiere un jugador.');return true;}
         $edit=$args===['edit'];
         if(($args!==[]&&!$edit) || ($edit&&!$this->admin($sender))){$sender->sendMessage('§cUso: /'.$kind.($this->admin($sender)?' [edit]':''));return true;}
-        $this->open($sender,$kind,0,$edit);return true;
+        if($kind==='shop' && !$edit){$this->openCatalog($sender);}
+        else{$this->open($sender,$kind,0,$edit);}return true;
     }
     public function entries(string $kind) : array{return $this->catalogues[$kind]['entries'];}
     private function available(Player $p) : bool{
@@ -235,7 +236,7 @@ final class ChestShopManager{
                 if($edit){
                     if(!$this->admin($p)){return;}
                     if($entry===null){$item=$p->getInventory()->getItemInHand();if($item->isNull()||$item->getNamedTag()->getString('HCF_Staff','')!==''){$p->sendMessage('§cSujeta el objeto que quieres añadir.');return;}
-                        $quantity=$item->getCount();$item->setCount(1);$entry=['id'=>bin2hex(random_bytes(16)),'item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>1];}
+                        $quantity=$item->getCount();$item->setCount(1);$entry=['id'=>bin2hex(random_bytes(16)),'category'=>'custom','item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>1];}
                     $this->edit($p,$kind,$entry,$revision,$page);return;
                 }
                 if($entry!==null){$this->trade($p,$kind,$entry,$revision);}
