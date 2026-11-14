@@ -128,11 +128,11 @@ jobs:
     steps:
       - name: Obtener HCF corregido
         uses: actions/checkout@v4
-      - name: Obtener RyzeMP revisado (PR 62)
+      - name: Obtener RyzeMP desde main (sin PR experimental)
         uses: actions/checkout@v4
         with:
           repository: RyzeCompany/RyzeMP
-          ref: diagnostic/bedrock-enum-autocomplete-2225
+          ref: main
           path: .build-pair/ryzemp
           persist-credentials: false
       - uses: pmmp/setup-php-action@3.2.0
@@ -145,7 +145,7 @@ jobs:
         with:
           name: HardCoreFactions-InvMenu-v4.7.6
           path: build
-      - name: Construir RyzeMP desde su rama revisada (no desde el Composer antiguo de HCF)
+      - name: Construir RyzeMP desde main (no desde el Composer antiguo de HCF)
         shell: bash
         run: |
           set -euo pipefail
@@ -190,7 +190,7 @@ jobs:
           {
             echo "PAQUETE DE PRUEBAS BEDROCK 1.26"
             echo "HCF PR #4 commit: $GITHUB_SHA"
-            echo "RyzeMP PR #62 commit: $(git -C .build-pair/ryzemp rev-parse HEAD)"
+            echo "RyzeMP main commit: $(git -C .build-pair/ryzemp rev-parse HEAD)"
             echo "RyzeMP PHAR compilado de su propio composer.lock, no del de HCF."
             echo
             echo "SHA256:"
@@ -198,7 +198,7 @@ jobs:
             echo
             echo "Instalar RyzeMP.phar como servidor, HardCoreFactions.phar en plugins/"
             echo "Guardar copia de seguridad; reiniciar; probar Bedrock 1.26.40 y 1.26.60."
-            echo "No fusionar PRs hasta validar las sugerencias reales en Minecraft."
+            echo "No fusionar HCF PR #4 hasta validar las sugerencias reales en Minecraft."
           } > bundle/LEEME.txt
       - name: Descargar ambos PHAR en un solo ZIP
         uses: actions/upload-artifact@v4
