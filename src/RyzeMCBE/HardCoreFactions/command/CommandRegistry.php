@@ -13,6 +13,8 @@ use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 final class CommandRegistry{
     /** @var list<HcfCommand> */
     private array $commands = [];
+    /** @var list<\pocketmine\command\Command> */
+    private array $probeCommands = [];
     private ?string $fingerprint = null;
     public function __construct(private HardCoreFactions $core){
         $map = $core->getServer()->getCommandMap(); $seen = [];
@@ -27,6 +29,15 @@ final class CommandRegistry{
             if(!isset($definitions[$name])){throw new \LogicException("Comando HCF sin esquema: " . $name);}
             $command = new HcfCommand($core, $this, $name, $definitions[$name], $metadata);
             $map->register($core->getName(), $command); $this->commands[] = $command;
+        }
+        // Diagnostic B is opt-in and enabled only when the marker exists at startup.
+        // Register a Commando-based probe and a direct native API control group.
+        // Both are operator-only, independent of all crate records, and temporary.
+        if(is_file($core->getDataFolder() . 'crate-autocomplete-probe.flag')){
+            foreach([new CrateProbeCommando($core), new CrateProbeNative($core)] as $probe){
+                $map->register($core->getName(), $probe);
+                $this->probeCommands[] = $probe;
+            }
         }
     }
     public function suggestions(string $type, ?CommandSender $sender = null) : array{
@@ -52,6 +63,8 @@ final class CommandRegistry{
     public function shutdown() : void{
         $map = $this->core->getServer()->getCommandMap();
         foreach($this->commands as $command){$map->unregister($command);}
+        foreach($this->probeCommands as $probe){$map->unregister($probe);}
         $this->commands = [];
+        $this->probeCommands = [];
     }
 }
