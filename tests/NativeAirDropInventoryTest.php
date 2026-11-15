@@ -46,7 +46,8 @@ $other=new DispenserInventory($inventory->getHolder());
 inventoryCheck($identify->invoke($manager,$other)===null,'inventario ajeno en mismas coordenadas no suplanta el AirDrop');
 $virtualDispenser=new DispenserInventory(new Position(0,0,0,null));
 inventoryCheck($identify->invoke($manager,$virtualDispenser)===null,'dispensador sin mundo no provoca AssumptionFailedError');
-if(class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){
+if(!class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){throw new RuntimeException('RyzeMP debe incluir HopperTransferItemEvent');}
+{
     $hopper=(new ReflectionClass(\pocketmine\block\Hopper::class))->newInstanceWithoutConstructor();
     $item=new \pocketmine\item\Item(new \pocketmine\item\ItemIdentifier(99999),'Test');
     $normal=new \pocketmine\event\inventory\HopperTransferItemEvent($hopper,$menu,0,$virtualDispenser,0,$item);
@@ -55,9 +56,6 @@ if(class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){
     $protected=new \pocketmine\event\inventory\HopperTransferItemEvent($hopper,$menu,0,$inventory,0,$item);
     $manager->onHopper($protected);
     inventoryCheck($protected->isCancelled(),'tolva hacia AirDrop se cancela cuando existe evento');
-}else{
-    inventoryCheck(!class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class),
-        'VanillaMine carece de evento de transferencia de tolvas: pendiente de soporte del motor');
 }
 $reads=$world->tileReads;$world->testLoaded=false;
 inventoryCheck($identify->invoke($manager,$inventory)===null&&$world->tileReads===$reads,'mundo descargado se descarta antes de consultar tiles');
