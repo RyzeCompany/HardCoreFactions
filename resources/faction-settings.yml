@@ -1,0 +1,32 @@
+# Valores iniciales para facciones nuevas y antiguas sin cambios guardados.
+# Los cambios realizados por el Leader desde /f settings prevalecen sobre este archivo.
+# Leader no puede perder sus derechos de propietario.
+permissions:
+  guest:
+    block-place: true
+    block-break: true
+    containers: true
+    doors: true
+    deposit: true
+    withdraw: false
+    invite: false
+    kick: false
+    claim: false
+    promote: false
+    demote: false
+    focus: true
+    friendly-fire: true
+  captain:
+    block-place: true
+    block-break: true
+    containers: true
+    doors: true
+    deposit: true
+    withdraw: true
+    invite: true
+    kick: true
+    claim: true
+    promote: false
+    demote: false
+    focus: true
+    friendly-fire: true

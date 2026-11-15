@@ -18,7 +18,8 @@ final class FactionCommandHandler{
     public function __construct(private FactionManager $manager, private Server $server,
         private ClaimManager $claims, private Messages $messages, private ?\RyzeMCBE\HardCoreFactions\gameplay\GameplayManager $gameplay = null,
         private ?StatsManager $stats = null,private ?\RyzeMCBE\HardCoreFactions\player\PreferenceManager $preferences=null,
-        private ?\RyzeMCBE\HardCoreFactions\conquest\ConquestManager $conquest=null){}
+        private ?\RyzeMCBE\HardCoreFactions\conquest\ConquestManager $conquest=null,
+        private ?FactionSettingsMenu $factionSettings=null){}
     private FactionListOrder $ordering;
 
     private function reply(CommandSender $sender, string $key, array $parameters = []) : void{
@@ -163,6 +164,9 @@ final class FactionCommandHandler{
             }
             $uuid = FactionManager::uuid($sender);
             switch($sub){
+                case 'settings':
+                    if($args!==[]){throw new DomainException('Uso: /f settings');}
+                    $this->factionSettings?->open($sender);break;
                 case 'sort':
                 case 'filter':
                     if($args!==[]){throw new DomainException('Uso: /f sort');}

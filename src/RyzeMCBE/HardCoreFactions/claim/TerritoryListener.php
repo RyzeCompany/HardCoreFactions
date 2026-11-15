@@ -51,6 +51,7 @@ use pocketmine\item\Shovel;
 use pocketmine\player\Player;
 use pocketmine\world\Position;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
+use RyzeMCBE\HardCoreFactions\faction\FactionManager;
 
 /** Registered before SQL loads: mutations are blocked until claims are available. */
 final class TerritoryListener implements Listener{
@@ -62,6 +63,14 @@ final class TerritoryListener implements Listener{
         if($claims->canBuild($player, $p)){return true;}
         $claims->deny($player, $p);
         return false;
+    }
+
+
+    /** A rank rule only applies in the actor's own faction claim. */
+    private function ownAction(Player $player, Position $position, string $key) : bool{
+        return $this->core->getFactionManager()->state()->permittedInOwnClaim(
+            FactionManager::uuid($player),
+            $position->getWorld()->getFolderName(),$position->getFloorX(),$position->getFloorZ(),$key);
     }
 
     /** @priority LOWEST
@@ -77,7 +86,7 @@ final class TerritoryListener implements Listener{
             return;
         }
         foreach($event->getBlock()->getAffectedBlocks() as $block){
-            if(!$this->allowed($player, $block->getPosition()) || !$this->core->getSubclaimManager()->canModify($player, $block->getPosition())){$event->cancel(); return;}
+            if(!$this->allowed($player, $block->getPosition()) || !$this->ownAction($player,$block->getPosition(),'block-break') || !$this->core->getSubclaimManager()->canModify($player, $block->getPosition())){$event->cancel(); return;}
         }
     }
 
@@ -86,7 +95,7 @@ final class TerritoryListener implements Listener{
         if(!$this->core->isReady()){$event->cancel(); return;}
         foreach($event->getTransaction()->getBlocks() as [$x, $y, $z, $block]){
             $p = new Position($x, $y, $z, $event->getBlockAgainst()->getPosition()->getWorld());
-            if(!$this->allowed($event->getPlayer(), $p) || !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $p)){$event->cancel(); return;}
+            if(!$this->allowed($event->getPlayer(), $p) || !$this->ownAction($event->getPlayer(),$p,'block-place') || !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $p)){$event->cancel(); return;}
         }
     }
 
@@ -112,6 +121,11 @@ final class TerritoryListener implements Listener{
             $event->cancel(); $this->core->getClaimManager()->deny($player, $p); return;
         }
         $container = $p->getWorld()->getTile($p) instanceof Container;
+        if($event->getAction()===PlayerInteractEvent::RIGHT_CLICK_BLOCK){
+            if($container && !$this->ownAction($player,$p,'containers')){$event->cancel();return;}
+            if(($block instanceof Door || $block instanceof Trapdoor || $block instanceof FenceGate || $block instanceof Fence) &&
+                !$this->ownAction($player,$p,'doors')){$event->cancel();return;}
+        }
         if($block instanceof Door || $block instanceof Trapdoor || $block instanceof FenceGate || $block instanceof Fence ||
             $block instanceof ItemFrame || $container || $item instanceof Bucket || $item instanceof Hoe || $item instanceof Shovel ||
             $item instanceof Axe || $item instanceof Fertilizer || $item instanceof FlintSteel || $item instanceof FireCharge){
@@ -123,12 +137,14 @@ final class TerritoryListener implements Listener{
         $clicked = $event->getBlockClicked();
         $destination = $clicked->getSide($event->getBlockFace())->getPosition();
         if(!$this->allowed($event->getPlayer(), $clicked->getPosition()) || !$this->allowed($event->getPlayer(), $destination) ||
+            !$this->ownAction($event->getPlayer(),$destination,'block-place') ||
             !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $clicked->getPosition()) ||
             !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $destination)){$event->cancel();}
     }
 
     public function onFill(PlayerBucketFillEvent $event) : void{
         if(!$this->allowed($event->getPlayer(), $event->getBlockClicked()->getPosition()) ||
+            !$this->ownAction($event->getPlayer(),$event->getBlockClicked()->getPosition(),'block-break') ||
             !$this->core->getSubclaimManager()->canModify($event->getPlayer(), $event->getBlockClicked()->getPosition())){$event->cancel();}
     }
 
@@ -155,7 +171,7 @@ final class TerritoryListener implements Listener{
 
     public function onOpen(InventoryOpenEvent $event) : void{
         foreach($this->inventoryPositions($event->getInventory()) as $p){
-            if(!$this->allowed($event->getPlayer(), $p) || !$this->core->getSubclaimManager()->canAccess($event->getPlayer(), $p)){$event->cancel(); return;}
+            if(!$this->allowed($event->getPlayer(), $p) || !$this->ownAction($event->getPlayer(),$p,'containers') || !$this->core->getSubclaimManager()->canAccess($event->getPlayer(), $p)){$event->cancel(); return;}
         }
     }
 
@@ -167,7 +183,7 @@ final class TerritoryListener implements Listener{
             }
             if($action instanceof SlotChangeAction){
                 foreach($this->inventoryPositions($action->getInventory()) as $p){
-                    if(!$this->allowed($transaction->getSource(), $p) || !$this->core->getSubclaimManager()->canAccess($transaction->getSource(), $p)){$event->cancel(); return;}
+                    if(!$this->allowed($transaction->getSource(), $p) || !$this->ownAction($transaction->getSource(),$p,'containers') || !$this->core->getSubclaimManager()->canAccess($transaction->getSource(), $p)){$event->cancel(); return;}
                 }
             }
         }
