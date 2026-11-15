@@ -6,11 +6,11 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   lock:
-    name: Resolver Composer contra RyzeMP beta.6
+    name: Verificar lockfile contra RyzeMP beta.6
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -20,11 +20,11 @@ jobs:
           php-version: '8.4'
           install-path: ./bin
           pm-version-major: 5
-      - name: Regenerar dependencias exactas
+      - name: Validar dependencias exactas
         env:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
         run: |
-          composer update --no-scripts --prefer-dist --no-interaction --no-progress --with-all-dependencies
+          composer install --no-scripts --prefer-dist --no-interaction --no-progress
           composer validate --no-check-publish
           composer show ryzemcbe/ryzemp --locked
           php -r '$data=json_decode(file_get_contents("composer.lock"),true,512,JSON_THROW_ON_ERROR); $packages=array_merge($data["packages"]??[], $data["packages-dev"]??[]); foreach($packages as $p){if($p["name"]==="ryzemcbe/ryzemp" && $p["version"]==="v1.0.0-beta.6"){echo "RYZEMP_COMPOSER_BETA6_OK\n";exit(0);}} exit(1);'
@@ -35,16 +35,6 @@ jobs:
           path: composer.lock
           if-no-files-found: error
           retention-days: 14
-      - name: Guardar lockfile en la rama del PR 8
-        if: github.event_name == 'push' && github.ref_name == 'feature/hcf-abilities-shop-touch-controls'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add composer.lock
-          if ! git diff --cached --quiet; then
-            git commit -m "build(hcf): lock exact RyzeMP beta.6 dependencies (#8)"
-            git push origin HEAD:feature/hcf-abilities-shop-touch-controls
-          fi
 
   syntax:
     name: PHAR, sintaxis y bateria portable
