@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace RyzeMCBE\HardCoreFactions\command;
 
 use pocketmine\command\CommandSender;
-use pocketmine\command\CommandMetadata;
 
 use pocketmine\plugin\PluginOwned;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
