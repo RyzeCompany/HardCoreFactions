@@ -17,13 +17,27 @@ jobs:
           ref: 0cb1cb8451513d9fd2e903f7652083fe7b7d6717
           path: .build-deps/libasynql
           persist-credentials: false
+      - name: InvMenu corregido, commit fijado
+        uses: actions/checkout@v4
+        with:
+          repository: RyzeCompany/InvMenu
+          ref: 401777692414cb7849e0ef9e03327673e2d43c7b
+          path: .build-deps/invmenu
+          persist-credentials: false
+      - name: CortexPE Commando oficial, commit fijado
+        uses: actions/checkout@v4
+        with:
+          repository: CortexPE/Commando
+          ref: fc4e9e5199267118eff59763807682e69bcab812
+          path: .build-deps/commando
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.1"
           extensions: yaml, sqlite3, mbstring
           coverage: none
-      - name: Instalar RyzeMP e InvMenu desde Composer
-        run: composer install --prefer-dist --no-interaction --no-progress --ignore-platform-req='ext-*'
+      - name: Resolver VanillaMine desde GitLab con Composer
+        run: composer update --prefer-dist --no-interaction --no-progress --ignore-platform-req='ext-*'
       - name: Preparar NBT y BinaryUtils de Composer para los flujos
         run: |
           mkdir -p .build-deps
@@ -37,31 +51,31 @@ jobs:
           php -r 'foreach (array_merge(["plugin.yml"], glob("resources/*.yml")) as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
       - name: Empaquetar PHAR para pruebas
         run: php -dphar.readonly=0 scripts/build-phar.php
-      - name: Verificar version y fix de InvMenu dentro del PHAR
+      - name: Verificar InvMenu corregido y Commando en el PHAR
         run: |
           php -r '
           $phar = new Phar("build/HardCoreFactions.phar");
           $notice = $phar["licenses/InvMenu-NOTICE"]->getContent();
           $dispatcher = $phar["src/RyzeMCBE/HardCoreFactions/libs/invmenu/session/PlayerWindowDispatcher.php"]->getContent();
           $handler = $phar["src/RyzeMCBE/HardCoreFactions/libs/invmenu/InvMenuEventHandler.php"]->getContent();
-          if (!str_contains($notice, "v4.7.6") || !str_contains($notice, "401777692414cb7849e0ef9e03327673e2d43c7b") || str_contains($dispatcher, "ContainerClosePacket::create(") || str_contains($handler, "PacketViolationWarningPacket")) {
+          if (!str_contains($notice, "v4.7.6") || !str_contains($notice, "401777692414cb7849e0ef9e03327673e2d43c7b") || str_contains($dispatcher, "ContainerClosePacket::create(") || str_contains($handler, "PacketViolationWarningPacket") || !isset($phar["src/RyzeMCBE/HardCoreFactions/libs/commando/BaseCommand.php"])) {
               fwrite(STDERR, "InvMenu 4.7.6 fix missing from HCF PHAR" . PHP_EOL);
               exit(1);
           }
-          echo "HCF_PHAR_INVMENU_476_OK" . PHP_EOL;
+          echo "HCF_PHAR_VANILLAMINE_COMMANDO_INVMENU_OK" . PHP_EOL;
           '
       - name: Bateria completa portable, sin SKIP
         run: php scripts/test.php portable
       - name: Publicar PHAR para la integracion nativa
         uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-InvMenu-v4.7.6
+          name: HardCoreFactions-VanillaMine-integration
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 14
 
   native:
-    name: RyzeMP nativo y arranque real
+    name: VanillaMine nativo y arranque real
     needs: syntax
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -72,15 +86,13 @@ jobs:
           php-version: '8.4'
           install-path: ./bin
           pm-version-major: 5
-      - name: Instalar API y servidor RyzeMP desde Composer
-        run: |
-          composer install --prefer-dist --no-interaction --no-progress
-          composer install --working-dir=vendor/ryzemcbe/ryzemp --no-dev --prefer-dist --no-interaction --no-progress
+      - name: Instalar API VanillaMine desde Composer
+        run: composer update --prefer-dist --no-interaction --no-progress
         env:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
       - uses: actions/download-artifact@v4
         with:
-          name: HardCoreFactions-InvMenu-v4.7.6
+          name: HardCoreFactions-VanillaMine-integration
           path: build
       - name: Preparar dependencias y PHAR nativo
         shell: bash
@@ -89,14 +101,16 @@ jobs:
           mkdir -p .build-deps
           ln -s "$GITHUB_WORKSPACE/vendor/pocketmine/nbt" .build-deps/nbt
           ln -s "$GITHUB_WORKSPACE/vendor/pocketmine/binaryutils" .build-deps/binaryutils
-          cd vendor/ryzemcbe/ryzemp
-          composer dump-autoload --no-dev --classmap-authoritative
-          php -dphar.readonly=0 build/server-phar.php --out="$GITHUB_WORKSPACE/build/RyzeMP.phar"
+          curl -fsSL --retry 3 "https://gitlab.com/VanillaMine/VanillaMine/-/releases/5.48.4/downloads/PocketMine-MP.phar" -o build/VanillaMine.phar
+          curl -fsSL --retry 3 "https://gitlab.com/api/v4/projects/87649804/packages/generic/PocketMine-MP/5.48.4/PocketMine-MP.phar.sha256" -o build/VanillaMine.sha256
+          expected="$(awk '{print $1}' build/VanillaMine.sha256)"
+          actual="$(sha256sum build/VanillaMine.phar | awk '{print $1}')"
+          test "$actual" = "$expected" && echo "VANILLAMINE_RELEASE_SHA256_OK"
       - name: Todas las pruebas nativas, sin SKIP
         run: php scripts/test.php native --keep-going
         env:
-          POCKETMINE_API_ROOT: ${{ github.workspace }}/vendor/ryzemcbe/ryzemp
-          POCKETMINE_NATIVE_PHAR: ${{ github.workspace }}/build/RyzeMP.phar
+          POCKETMINE_API_ROOT: ${{ github.workspace }}/vendor/pocketmine/pocketmine-mp
+          POCKETMINE_NATIVE_PHAR: ${{ github.workspace }}/build/VanillaMine.phar
       - name: Arranque real con HCF, SQLite y libasynql
         shell: bash
         run: |
@@ -104,15 +118,15 @@ jobs:
           smoke_root="$RUNNER_TEMP/hcf-boot"
           mkdir -p "$smoke_root/plugins"
           cp build/HardCoreFactions.phar "$smoke_root/plugins/"
-          cp vendor/ryzemcbe/ryzemp/resources/pocketmine.yml "$smoke_root/pocketmine.yml"
+          cp vendor/pocketmine/pocketmine-mp/resources/pocketmine.yml "$smoke_root/pocketmine.yml"
           sed -i 's/enable-dev-builds: false/enable-dev-builds: true/' "$smoke_root/pocketmine.yml"
           php -dphar.readonly=0 scripts/build-boot-smoke.php "$smoke_root/plugins/HcfBootSmoke.phar"
-          timeout 120s php build/RyzeMP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
+          timeout 120s php build/VanillaMine.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
           cat "$RUNNER_TEMP/hcf-boot.log"
           if grep -Eiq 'Fatal error|Uncaught|CRITICAL|EMERGENCY|HCF_BOOT_FAILED' "$RUNNER_TEMP/hcf-boot.log"; then exit 1; fi
           grep -q 'HCF_BOOT_OK roots=64' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CATALOGUE_OK kits=17 categories=4 crates=6 abilities=15 packages=15' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_COMMANDO_OK roots=64 native=1 shaded=0' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_COMMANDO_OK roots=64 native=1 shaded=1' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CRATE_PROBES_REMOVED_OK' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate packet=1' "$RUNNER_TEMP/hcf-boot.log"
@@ -129,7 +143,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: HCF-beta48-native-log
+          name: HCF-VanillaMine-native-log
           path: ${{ runner.temp }}/hcf-boot.log
           if-no-files-found: ignore
 
