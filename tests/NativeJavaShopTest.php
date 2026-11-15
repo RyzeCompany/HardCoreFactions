@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $native=getenv('POCKETMINE_NATIVE_PHAR');
-if(!$native || !is_file($native)){echo "SKIP: POCKETMINE_NATIVE_PHAR required\n";exit;}
+if(!$native || !is_file($native)){throw new RuntimeException("RyzeMP PHAR oficial requerido");}
 require 'phar://'.$native.'/vendor/autoload.php';
 spl_autoload_register(static function(string $class):void{
     $file=__DIR__.'/../src/'.str_replace('\\','/',$class).'.php';
@@ -34,6 +34,6 @@ foreach($catalog['sell-prices'] as $sale){
     if($item->isNull()){$missing[$id]=true;}
 }
 $found=array_keys($missing);sort($found);
-if($found!==[]){throw new RuntimeException('Materiales de VanillaMine no reconocidos: '.implode(', ',$found));}
+if($found!==[]){throw new RuntimeException('Materiales de RyzeMP no reconocidos: '.implode(', ',$found));}
 if($mapped!==184){throw new RuntimeException('Se esperaban 184 productos nativos: '.$mapped);}
-echo 'OK: '.count($catalog['categories']).' categorias, '.$mapped.' productos compatibles de 184, '.count($catalog['sell-prices']).' precios de venta, VanillaMine 5.48.4.'.PHP_EOL;
+echo 'OK: '.count($catalog['categories']).' categorias, '.$mapped.' productos compatibles de 184, '.count($catalog['sell-prices']).' precios de venta, RyzeMP beta.6.'.PHP_EOL;
