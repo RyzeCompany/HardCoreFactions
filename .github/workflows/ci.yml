@@ -155,8 +155,12 @@ jobs:
           cp build/HardCoreFactions.phar "$smoke_root/plugins/"
           cp vendor/ryzemcbe/ryzemp/resources/pocketmine.yml "$smoke_root/pocketmine.yml"
           sed -i 's/enable-dev-builds: false/enable-dev-builds: true/' "$smoke_root/pocketmine.yml"
+          sed -i 's/async-workers: auto/async-workers: 1/' "$smoke_root/pocketmine.yml"
+          # The HCF boot smoke is RakNet-only and uses a flat throwaway world.
+          # Production RyzeMP keeps NetherNet enabled and uses RyzeRTC from its Egg.
+          printf 'server-ip=127.0.0.1\nserver-port=19132\nenable-nethernet=off\nlevel-type=flat\nperformance-profile=economy\n' > "$smoke_root/server.properties"
           php -dphar.readonly=0 scripts/build-boot-smoke.php "$smoke_root/plugins/HcfBootSmoke.phar"
-          timeout 120s php build/RyzeMP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
+          timeout --signal=INT --kill-after=10s 120s php build/RyzeMP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
           cat "$RUNNER_TEMP/hcf-boot.log"
           if grep -Eiq 'Fatal error|Uncaught|CRITICAL|EMERGENCY|HCF_BOOT_FAILED' "$RUNNER_TEMP/hcf-boot.log"; then exit 1; fi
           grep -q 'HCF_BOOT_OK roots=64' "$RUNNER_TEMP/hcf-boot.log"
