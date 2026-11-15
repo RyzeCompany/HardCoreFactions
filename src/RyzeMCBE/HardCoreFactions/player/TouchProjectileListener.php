@@ -96,7 +96,7 @@ final class TouchProjectileListener implements Listener{
         return true;
     }
 
-    /** VanillaMine does not expose RyzeMP's AntiCheatManager timeline. */
+    /** Use input modes supported by RyzeMP multiversion; do not rely on internal anticheat state. */
     public function onPacketReceive(DataPacketReceiveEvent $event) : void{
         $packet=$event->getPacket();
         if(!$packet instanceof PlayerAuthInputPacket){return;}
