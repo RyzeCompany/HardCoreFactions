@@ -93,7 +93,7 @@ final class ChestShopManager{
         }
         try{return DefaultCatalogue::material($identifier);}
         catch(\RuntimeException $notRegistered){
-            // VanillaMine exposes some obtainable blocks only as VanillaBlocks entries.
+            // RyzeMP exposes some obtainable blocks only as VanillaBlocks entries.
             // Preserve the original item form, not a surrogate, for piston/observer/dropper.
             $blockName=strtoupper(str_replace('minecraft:','',$identifier));
             try{$block=\pocketmine\block\VanillaBlocks::$blockName();}
