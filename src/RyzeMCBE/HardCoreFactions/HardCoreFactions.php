@@ -98,10 +98,15 @@ final class HardCoreFactions extends PluginBase{
         \RyzeMCBE\HardCoreFactions\item\CustomEnchantment::register();
     }
 
+    /**
+     * Remains OFF even if an experimental HopperTransferItemEvent is available.
+     * Only a subsequent reviewed change may enable this after an official
+     * Composer API release, official matching PHAR, and regression tests.
+     */
+    public const HOPPER_TRANSFER_PROTECTION_ENABLED = false;
+
     protected function onEnable() : void{
-        if(!class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){
-            $this->getLogger()->warning("VanillaMine 5.48.4 no expone HopperTransferItemEvent: proteccion de transferencias por tolvas entre claims y AirDrops pendiente; no usar esta build en produccion.");
-        }
+        $this->getLogger()->warning("Proteccion HCF de transferencias automaticas por tolvas entre claims/subclaims y AirDrops DESACTIVADA. Las tolvas de VanillaMine siguen funcionando; no usar esta build en produccion con claims protegidos.");
         $this->stopping = false;
         $this->messages = new Messages($this);
         $this->commandRegistry = new \RyzeMCBE\HardCoreFactions\command\CommandRegistry($this);
