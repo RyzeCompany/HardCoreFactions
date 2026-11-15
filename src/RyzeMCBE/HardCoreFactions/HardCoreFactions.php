@@ -91,22 +91,17 @@ final class HardCoreFactions extends PluginBase{
     protected function onLoad() : void{
         if(!interface_exists(\pocketmine\command\parameter\ParameterizedCommand::class) ||
             !class_exists(\RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand::class)){
-            throw new \RuntimeException("HardCoreFactions requiere VanillaMine 5.48+ y Commando integrado.");
+            throw new \RuntimeException("HardCoreFactions requiere RyzeMP v1.0.0-beta.6 y Commando integrado.");
+        }
+        if(!class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){
+            throw new \RuntimeException('RyzeMP beta.6 debe proporcionar HopperTransferItemEvent para proteger claims y AirDrops.');
         }
         \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::registerTile();
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
         \RyzeMCBE\HardCoreFactions\item\CustomEnchantment::register();
     }
 
-    /**
-     * Remains OFF even if an experimental HopperTransferItemEvent is available.
-     * Only a subsequent reviewed change may enable this after an official
-     * Composer API release, official matching PHAR, and regression tests.
-     */
-    public const HOPPER_TRANSFER_PROTECTION_ENABLED = false;
-
     protected function onEnable() : void{
-        $this->getLogger()->warning("Proteccion HCF de transferencias automaticas por tolvas entre claims/subclaims y AirDrops DESACTIVADA. Las tolvas de VanillaMine siguen funcionando; no usar esta build en produccion con claims protegidos.");
         $this->stopping = false;
         $this->messages = new Messages($this);
         $this->commandRegistry = new \RyzeMCBE\HardCoreFactions\command\CommandRegistry($this);
