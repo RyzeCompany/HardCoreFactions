@@ -357,13 +357,8 @@ final class AirDropManager implements Listener{
         $world=$event->getBlockAgainst()->getPosition()->getWorld();
         foreach($event->getTransaction()->getBlocks() as [$x,$y,$z,$block]){if($this->at(new Position($x,$y,$z,$world))!==null){$event->cancel();return;}}
     }
-    /** @priority HIGHEST
-     * @notHandler
-     * Disabled until the upstream event is in a published Composer API
-     * and matching official VanillaMine PHAR. Keep all other AirDrop rules.
-     */
+    /** @priority HIGHEST */
     public function onHopper(HopperTransferItemEvent $event) : void{
-        if(!HardCoreFactions::HOPPER_TRANSFER_PROTECTION_ENABLED){return;}
         if($this->containerId($event->getSourceInventory())!==null||$this->containerId($event->getDestinationInventory())!==null){$event->cancel();}
     }
     public function onChunk(ChunkLoadEvent $event) : void{
