@@ -6,7 +6,7 @@ namespace RyzeMCBE\HardCoreFactions\command;
 
 use RyzeMCBE\HardCoreFactions\libs\commando\args\RawStringArgument;
 use pocketmine\command\CommandSender;
-use pocketmine\command\parameter\CommandParameter as VanillaCommandParameter;
+use pocketmine\command\parameter\CommandParameter as RyzeMPCommandParameter;
 use pocketmine\network\mcpe\protocol\AvailableCommandsPacket;
 use pocketmine\network\mcpe\protocol\types\command\CommandHardEnum;
 use pocketmine\network\mcpe\protocol\types\command\CommandParameter;
@@ -51,29 +51,29 @@ final class HcfArgument extends RawStringArgument{
         }
         return true;
     }
-    /** API-5 parameter objects supported directly by VanillaMine 5.48.x. */
-    public function getVanillaParameter() : VanillaCommandParameter{
+    /** API-5 parameter objects supported directly by RyzeMP beta.6. */
+    public function getRyzeMPParameter() : RyzeMPCommandParameter{
         $name=$this->spec["name"];
         $optional=(bool)$this->spec["optional"];
         $type=$this->spec["type"];
         if($type==="enum"){
             $values=self::wireValues($this->spec["values"]);
-            return $values!==[] ? VanillaCommandParameter::enum($name,"hcf:".$name.":".substr(hash("sha256",implode("\0",$values)),0,12),$values,$optional)
-                : VanillaCommandParameter::string($name,$optional);
+            return $values!==[] ? RyzeMPCommandParameter::enum($name,"hcf:".$name.":".substr(hash("sha256",implode("\0",$values)),0,12),$values,$optional)
+                : RyzeMPCommandParameter::string($name,$optional);
         }
         if(in_array($type,["crate","crate_choice"],true)){
             $values=self::wireValues($this->registry->suggestions("crate"));
             if($values!==[]){
-                return VanillaCommandParameter::enum($name,"hcf:crate_choice:".substr(hash("sha256",implode("\0",$values)),0,12),$values,$optional);
+                return RyzeMPCommandParameter::enum($name,"hcf:crate_choice:".substr(hash("sha256",implode("\0",$values)),0,12),$values,$optional);
             }
         }
         $values=$this->registry->suggestions($type);
-        if($values!==[]){return VanillaCommandParameter::softEnum($name,"hcf:".$type,$values,$optional);}
+        if($values!==[]){return RyzeMPCommandParameter::softEnum($name,"hcf:".$type,$values,$optional);}
         return match($type){
-            "integer","amount","balance","key_amount"=>VanillaCommandParameter::int($name,$optional),
-            "number"=>VanillaCommandParameter::float($name,$optional),
-            "text"=>VanillaCommandParameter::rawText($name,$optional),
-            default=>VanillaCommandParameter::string($name,$optional)
+            "integer","amount","balance","key_amount"=>RyzeMPCommandParameter::int($name,$optional),
+            "number"=>RyzeMPCommandParameter::float($name,$optional),
+            "text"=>RyzeMPCommandParameter::rawText($name,$optional),
+            default=>RyzeMPCommandParameter::string($name,$optional)
         };
     }
     public function getNetworkParameterData() : CommandParameter{return $this->getNetworkParameterDataFor();}
