@@ -5,8 +5,8 @@ $core=file_get_contents($root.'/src/RyzeMCBE/HardCoreFactions/HardCoreFactions.p
 $territory=file_get_contents($root.'/src/RyzeMCBE/HardCoreFactions/claim/TerritoryListener.php');
 $airdrop=file_get_contents($root.'/src/RyzeMCBE/HardCoreFactions/airdrop/AirDropManager.php');
 foreach(['TerritoryListener'=>$territory,'AirDropManager'=>$airdrop] as $name=>$source){
-    if(!str_contains($source,'public function onHopper(HopperTransferItemEvent $event)') ||
-        preg_match('/@notHandler[\s\S]*?public function onHopper/',$source)){
+    $position=strpos($source,'public function onHopper(HopperTransferItemEvent $event)');
+    if($position===false || str_contains(substr($source,max(0,$position-160),160),'@notHandler')){
         throw new RuntimeException('Proteccion RyzeMP sin registrar en '.$name);
     }
     echo 'OK: listener de tolvas activo '.$name.PHP_EOL;
