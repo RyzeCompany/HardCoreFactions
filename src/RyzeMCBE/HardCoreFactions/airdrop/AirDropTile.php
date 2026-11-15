@@ -16,7 +16,7 @@ final class AirDropTile extends Dispenser{
     protected function writeSaveData(CompoundTag $nbt) : void{
         $this->saveName($nbt);$nbt->setString('HCFAirDrop',$this->airdropId)->setTag('Items',new ListTag([]));
     }
-    protected function addAdditionalSpawnData(CompoundTag $nbt) : void{
+    public function addAdditionalSpawnData(CompoundTag $nbt) : void{
         parent::addAdditionalSpawnData($nbt);$nbt->setString('id','Dispenser');
     }
     protected function onBlockDestroyedHook() : void{$this->inventory->clearAll();}
