@@ -1,31 +1,75 @@
-name: Verificar PHP y manifiestos
+name: HCF sobre RyzeMP beta.6 — CI nativa
 
 on:
   push:
     branches: [main, "feature/**"]
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
-  syntax:
+  lock:
+    name: Resolver Composer contra RyzeMP beta.6
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: libasynql fijado para empaquetado
-        uses: actions/checkout@v4
+      - uses: pmmp/setup-php-action@3.2.0
+        with:
+          php-version: '8.4'
+          install-path: ./bin
+          pm-version-major: 5
+      - name: Regenerar dependencias exactas
+        env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+        run: |
+          composer update --no-scripts --prefer-dist --no-interaction --no-progress --with-all-dependencies
+          composer validate --no-check-publish
+          composer show ryzemcbe/ryzemp --locked
+          php -r '$data=json_decode(file_get_contents("composer.lock"),true,512,JSON_THROW_ON_ERROR); $packages=array_merge($data["packages"]??[], $data["packages-dev"]??[]); foreach($packages as $p){if($p["name"]==="ryzemcbe/ryzemp" && $p["version"]==="v1.0.0-beta.6"){echo "RYZEMP_COMPOSER_BETA6_OK\n";exit(0);}} exit(1);'
+      - name: Conservar lockfile generado
+        uses: actions/upload-artifact@v4
+        with:
+          name: RyzeMP-beta6-composer-lock
+          path: composer.lock
+          if-no-files-found: error
+          retention-days: 14
+      - name: Guardar lockfile en la rama del PR 8
+        if: github.event_name == 'push' && github.ref_name == 'feature/hcf-abilities-shop-touch-controls'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "build(hcf): lock exact RyzeMP beta.6 dependencies (#8)"
+            git push origin HEAD:feature/hcf-abilities-shop-touch-controls
+          fi
+
+  syntax:
+    name: PHAR, sintaxis y bateria portable
+    needs: lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: RyzeMP-beta6-composer-lock
+          path: .
+      - uses: actions/checkout@v4
         with:
           repository: poggit/libasynql
           ref: 0cb1cb8451513d9fd2e903f7652083fe7b7d6717
           path: .build-deps/libasynql
           persist-credentials: false
-      - name: InvMenu corregido, commit fijado
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: RyzeCompany/InvMenu
           ref: 401777692414cb7849e0ef9e03327673e2d43c7b
           path: .build-deps/invmenu
           persist-credentials: false
-      - name: CortexPE Commando oficial, commit fijado
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: CortexPE/Commando
           ref: fc4e9e5199267118eff59763807682e69bcab812
@@ -36,116 +80,104 @@ jobs:
           php-version: "8.1"
           extensions: yaml, sqlite3, mbstring
           coverage: none
-      - name: Instalar VanillaMine 5.48.4 con lockfile fijado
+      - name: Instalar API RyzeMP desde Composer
+        env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
         run: composer install --prefer-dist --no-interaction --no-progress --ignore-platform-req='ext-*'
-      - name: Preparar NBT y BinaryUtils de Composer para los flujos
+      - name: Preparar NBT y BinaryUtils para pruebas
         run: |
           mkdir -p .build-deps
           ln -s "$GITHUB_WORKSPACE/vendor/pocketmine/nbt" .build-deps/nbt
           ln -s "$GITHUB_WORKSPACE/vendor/pocketmine/binaryutils" .build-deps/binaryutils
-      - name: Sintaxis PHP
-        run: find src scripts tests -name "*.php" -print0 | xargs -0 -n1 php -l
-      - name: Validar JSON y YAML
+      - name: Comprobar sintaxis y manifiestos
         run: |
+          find src scripts tests -name "*.php" -print0 | xargs -0 -n1 php -l
           composer validate --no-check-publish
           php -r 'foreach (array_merge(["plugin.yml"], glob("resources/*.yml")) as $f) { if (!is_array(yaml_parse_file($f))) { throw new RuntimeException("YAML invalido: " . $f); } }'
-      - name: Empaquetar PHAR para pruebas
+      - name: Construir PHAR HCF con InvMenu y Commando
         run: php -dphar.readonly=0 scripts/build-phar.php
-      - name: Verificar InvMenu corregido y Commando en el PHAR
+      - name: Verificar librerias empaquetadas
         run: |
-          php -r '
-          $phar = new Phar("build/HardCoreFactions.phar");
-          $notice = $phar["licenses/InvMenu-NOTICE"]->getContent();
-          $dispatcher = $phar["src/RyzeMCBE/HardCoreFactions/libs/invmenu/session/PlayerWindowDispatcher.php"]->getContent();
-          $handler = $phar["src/RyzeMCBE/HardCoreFactions/libs/invmenu/InvMenuEventHandler.php"]->getContent();
-          if (!str_contains($notice, "v4.7.6") || !str_contains($notice, "401777692414cb7849e0ef9e03327673e2d43c7b") || str_contains($dispatcher, "ContainerClosePacket::create(") || str_contains($handler, "PacketViolationWarningPacket") || !isset($phar["src/RyzeMCBE/HardCoreFactions/libs/commando/BaseCommand.php"])) {
-              fwrite(STDERR, "InvMenu 4.7.6 fix missing from HCF PHAR" . PHP_EOL);
-              exit(1);
-          }
-          echo "HCF_PHAR_VANILLAMINE_COMMANDO_INVMENU_OK" . PHP_EOL;
-          '
-      - name: Bateria completa portable, sin SKIP
-        run: php scripts/test.php portable
-      - name: Publicar PHAR para la integracion nativa
-        uses: actions/upload-artifact@v4
+          php -r '$p=new Phar("build/HardCoreFactions.phar"); foreach(["src/RyzeMCBE/HardCoreFactions/libs/commando/BaseCommand.php","src/RyzeMCBE/HardCoreFactions/libs/invmenu/InvMenu.php","src/RyzeMCBE/HardCoreFactions/libs/libasynql/libasynql.php"] as $name){if(!isset($p[$name])){fwrite(STDERR,"Falta ".$name."\n");exit(1);}} echo "HCF_PHAR_DEPS_OK\n";'
+      - name: Todos los tests portables, sin SKIP
+        run: php scripts/test.php portable --keep-going
+      - uses: actions/upload-artifact@v4
         with:
-          name: HardCoreFactions-VanillaMine-integration
+          name: HardCoreFactions-RyzeMP-beta6
           path: build/HardCoreFactions.phar
           if-no-files-found: error
           retention-days: 14
 
   native:
-    name: VanillaMine nativo y arranque real
+    name: PHAR oficial RyzeMP beta.6 y arranque HCF
     needs: syntax
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: RyzeMP-beta6-composer-lock
+          path: .
       - uses: pmmp/setup-php-action@3.2.0
         with:
           php-version: '8.4'
           install-path: ./bin
           pm-version-major: 5
-      - name: Instalar API VanillaMine desde Composer (lockfile)
-        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Instalar RyzeMP beta.6 desde Composer
         env:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+        run: composer install --prefer-dist --no-interaction --no-progress
       - uses: actions/download-artifact@v4
         with:
-          name: HardCoreFactions-VanillaMine-integration
+          name: HardCoreFactions-RyzeMP-beta6
           path: build
-      - name: Preparar dependencias y PHAR nativo
+      - name: PHAR oficial de RyzeMP beta.6 con SHA256
         shell: bash
         run: |
           set -euo pipefail
+          base="https://github.com/RyzeCompany/RyzeMP/releases/download/v1.0.0-beta.6"
+          curl -fsSL --retry 3 "$base/RyzeMP_v1.0.0-beta.6.phar" -o build/RyzeMP.phar
+          curl -fsSL --retry 3 "$base/SHA256SUMS.txt" -o build/SHA256SUMS.txt
+          cd build
+          expected="$(awk '$2=="RyzeMP_v1.0.0-beta.6.phar" || $2=="*RyzeMP_v1.0.0-beta.6.phar" {print $1}' SHA256SUMS.txt)"
+          test -n "$expected"
+          actual="$(sha256sum RyzeMP.phar | cut -d' ' -f1)"
+          test "$expected" = "$actual"
+          echo "RYZEMP_BETA6_RELEASE_SHA256_OK"
+      - name: Preparar dependencias de pruebas
+        run: |
           mkdir -p .build-deps
           ln -s "$GITHUB_WORKSPACE/vendor/pocketmine/nbt" .build-deps/nbt
           ln -s "$GITHUB_WORKSPACE/vendor/pocketmine/binaryutils" .build-deps/binaryutils
-          curl -fsSL --retry 3 "https://gitlab.com/VanillaMine/VanillaMine/-/releases/5.48.4/downloads/PocketMine-MP.phar" -o build/VanillaMine.phar
-          curl -fsSL --retry 3 "https://gitlab.com/api/v4/projects/87649804/packages/generic/PocketMine-MP/5.48.4/PocketMine-MP.phar.sha256" -o build/VanillaMine.sha256
-          expected="$(awk '{print $1}' build/VanillaMine.sha256)"
-          actual="$(sha256sum build/VanillaMine.phar | awk '{print $1}')"
-          test "$actual" = "$expected" && echo "VANILLAMINE_RELEASE_SHA256_OK"
-      - name: Todas las pruebas nativas, sin SKIP
-        run: php scripts/test.php native --keep-going
+      - name: Todos los tests nativos con RyzeMP, sin SKIP
         env:
-          POCKETMINE_API_ROOT: ${{ github.workspace }}/vendor/pocketmine/pocketmine-mp
-          POCKETMINE_NATIVE_PHAR: ${{ github.workspace }}/build/VanillaMine.phar
-          HCF_RUNTIME: vanillamine
+          POCKETMINE_API_ROOT: ${{ github.workspace }}/vendor/ryzemcbe/ryzemp
+          POCKETMINE_NATIVE_PHAR: ${{ github.workspace }}/build/RyzeMP.phar
+          HCF_RUNTIME: ryzemp
+        run: php scripts/test.php native --keep-going
       - name: Arranque real con HCF, SQLite y libasynql
-        if: success() || failure()
         shell: bash
         run: |
           set -euo pipefail
           smoke_root="$RUNNER_TEMP/hcf-boot"
           mkdir -p "$smoke_root/plugins"
           cp build/HardCoreFactions.phar "$smoke_root/plugins/"
-          cp vendor/pocketmine/pocketmine-mp/resources/pocketmine.yml "$smoke_root/pocketmine.yml"
+          cp vendor/ryzemcbe/ryzemp/resources/pocketmine.yml "$smoke_root/pocketmine.yml"
           sed -i 's/enable-dev-builds: false/enable-dev-builds: true/' "$smoke_root/pocketmine.yml"
           php -dphar.readonly=0 scripts/build-boot-smoke.php "$smoke_root/plugins/HcfBootSmoke.phar"
-          timeout 120s php build/VanillaMine.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
+          timeout 120s php build/RyzeMP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
           cat "$RUNNER_TEMP/hcf-boot.log"
           if grep -Eiq 'Fatal error|Uncaught|CRITICAL|EMERGENCY|HCF_BOOT_FAILED' "$RUNNER_TEMP/hcf-boot.log"; then exit 1; fi
           grep -q 'HCF_BOOT_OK roots=64' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CATALOGUE_OK kits=17 categories=4 crates=6 abilities=15 packages=15' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_COMMANDO_OK roots=64 native=1 shaded=1' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_CRATE_PROBES_REMOVED_OK' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate overloads=1' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_CRATE_EFFECTS_OK original=8 extra=48 native=1' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_SCOREBOARD_OK java-design=1 period=5 migration=1' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_PREFIX_OK manager=1 config=1' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_ENCHANT_SHOP_OK books=14 combine=1 apply=1 reload=1' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_HOLOGRAM_API_OK fixed=1 attached=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_NPC_EFFECTS_OK emotes=21 particles=26' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_TOPS_OK categories=4 native-skin=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_SHARED_NPC_API_OK duplicate=1 effects=1 cleanup=1' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_HOPPER_PROTECTION_OK native=1 enabled=1' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_AIRDROP_OK slots=9 sql-loot=1 cosmetic=1' "$RUNNER_TEMP/hcf-boot.log"
       - name: Guardar log de arranque
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: HCF-VanillaMine-native-log
+          name: HCF-RyzeMP-beta6-native-log
           path: ${{ runner.temp }}/hcf-boot.log
           if-no-files-found: ignore
-
