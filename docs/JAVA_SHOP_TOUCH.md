@@ -1,6 +1,6 @@
 # Shop y controles táctiles de Legends en PHP
 
-Implementado en una rama dependiente del PR #7, sin tocar RyzeMP ni InvMenu y sin migraciones.
+Integrado en el PR #8 para RyzeMP beta.6, sin modificar el servidor ni el repositorio InvMenu y sin migraciones SQL.
 
 ## Abilities
 El GUI reutiliza las 22 abilities existentes. Tiene paginación dinámica cuando el catálogo supera 28 iconos; no modifica los efectos, usos ni objetos.
@@ -8,7 +8,7 @@ El GUI reutiliza las 22 abilities existentes. Tiene paginación dinámica cuando
 ## Shop
 La plantilla resources/shops.yml contiene las 8 categorías, 184 productos y 7 precios de venta de Java. Solo se instala si el catálogo SQL está vacío y no existen tiendas heredadas. Las tiendas y precios existentes se conservan.
 
-RyzeMP no tiene ítems registrables para piston, sticky_piston, observer y dropper. Estos cuatro productos se mantienen en el YAML como referencia pero se omiten al crear el catálogo y se informa por consola. El ítem glistering_melon_slice se adapta al identificador glistering_melon existente. Hay 180 productos actualmente disponibles.
+Los 184 productos se validan contra el parser de RyzeMP beta.6 y los bloques obtenibles de VanillaBlocks. Si un material no existe, se informa por consola y la CI nativa marca un error de compatibilidad. El identificador glistering_melon_slice conserva el alias glistering_melon.
 
 /shop muestra categorías, precios, cantidades y balance, navega en el mismo inventario; /shop edit y /sell conservan su editor y venta actuales. Vender todo usa la entrega duradera SQL para acreditar saldo sin duplicaciones.
 
