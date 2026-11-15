@@ -111,7 +111,9 @@ jobs:
         env:
           POCKETMINE_API_ROOT: ${{ github.workspace }}/vendor/pocketmine/pocketmine-mp
           POCKETMINE_NATIVE_PHAR: ${{ github.workspace }}/build/VanillaMine.phar
+          HCF_RUNTIME: vanillamine
       - name: Arranque real con HCF, SQLite y libasynql
+        if: success() || failure()
         shell: bash
         run: |
           set -euo pipefail

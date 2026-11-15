@@ -99,6 +99,9 @@ final class HardCoreFactions extends PluginBase{
     }
 
     protected function onEnable() : void{
+        if(!class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){
+            $this->getLogger()->warning("VanillaMine 5.48.4 no expone HopperTransferItemEvent: proteccion de transferencias por tolvas entre claims y AirDrops pendiente; no usar esta build en produccion.");
+        }
         $this->stopping = false;
         $this->messages = new Messages($this);
         $this->commandRegistry = new \RyzeMCBE\HardCoreFactions\command\CommandRegistry($this);

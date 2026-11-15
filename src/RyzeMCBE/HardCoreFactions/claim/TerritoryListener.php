@@ -28,6 +28,7 @@ use pocketmine\event\entity\EntityTrampleFarmlandEvent;
 use pocketmine\event\inventory\InventoryOpenEvent;
 use pocketmine\event\inventory\InventoryTransactionEvent;
 use pocketmine\event\inventory\HopperTransferItemEvent;
+use pocketmine\event\block\BlockItemPickupEvent;
 use pocketmine\event\player\PlayerBucketEmptyEvent;
 use pocketmine\event\player\PlayerBucketFillEvent;
 use pocketmine\event\player\PlayerChatEvent;
@@ -173,6 +174,10 @@ final class TerritoryListener implements Listener{
         }
     }
 
+    /** @notHandler
+     * VanillaMine 5.48.4 has no HopperTransferItemEvent. Retain the logic as reference
+     * pending an upstream transfer hook; never register a nonexistent event.
+     */
     public function onHopper(HopperTransferItemEvent $event) : void{
         if(!$this->core->isReady() || ClaimManager::isTool($event->getItem())){$event->cancel(); return;}
         $state = $this->core->getFactionManager()->state();
@@ -189,6 +194,10 @@ final class TerritoryListener implements Listener{
         }
     }
 
+    /** Claim selection tools must not be vacuumed up by VanillaMine's hopper item pickup. */
+    public function onHopperPickup(BlockItemPickupEvent $event) : void{
+        if(ClaimManager::isTool($event->getItem())){$event->cancel();}
+    }
     public function onDamage(EntityDamageEvent $event) : void{
         if(!$this->core->isReady()){$event->cancel(); return;}
         $claims = $this->core->getClaimManager();

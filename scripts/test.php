@@ -10,6 +10,9 @@ $files = glob($root.'/tests/*Test.php'); sort($files);
 foreach($files as $file){
     $name = basename($file);
     $native = str_starts_with($name, 'Native') || $name === 'CommandFlowTest.php';
+    // The legacy CommandFlowTest asserts RyzeMP-only CommandMetadata/Commando.
+    // NativeVanillaCommandFlowTest covers the VanillaMine native command API instead.
+    if($name==='CommandFlowTest.php' && getenv('HCF_RUNTIME')==='vanillamine'){continue;}
     if(($mode === 'portable' && $native) || ($mode === 'native' && !$native)){continue;}
     $process = proc_open([getenv('HCF_PHP_BINARY') ?: PHP_BINARY, $file], [1=>['pipe','w'],2=>['redirect',1]], $pipes, $root);
     if(!is_resource($process)){throw new RuntimeException('Could not launch '.$name);}

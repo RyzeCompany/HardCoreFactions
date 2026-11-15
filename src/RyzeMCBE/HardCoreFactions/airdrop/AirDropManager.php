@@ -358,6 +358,10 @@ final class AirDropManager implements Listener{
         foreach($event->getTransaction()->getBlocks() as [$x,$y,$z,$block]){if($this->at(new Position($x,$y,$z,$world))!==null){$event->cancel();return;}}
     }
     /** @priority HIGHEST */
+    /** @notHandler
+     * VanillaMine provides no cancellable inventory-to-inventory hopper event.
+     * This protection remains pending an upstream hook.
+     */
     public function onHopper(HopperTransferItemEvent $event) : void{
         if($this->containerId($event->getSourceInventory())!==null||$this->containerId($event->getDestinationInventory())!==null){$event->cancel();}
     }
