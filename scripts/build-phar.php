@@ -100,7 +100,7 @@ $phar->addFromString("licenses/InvMenu-NOTICE", "InvMenu v4.7.6, Muqsit and Ryze
     "Source: https://github.com/RyzeCompany/InvMenu\nRevision: 401777692414cb7849e0ef9e03327673e2d43c7b\n" .
     "Pinned checkout, namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\invmenu during packaging.\n");
 
-// Embed upstream CortexPE/Commando independently of the server software.
+// Shade CortexPE/Commando for the RyzeMP beta.6 ParameterizedCommand adapter.
 $source = $commando . "/src/CortexPE/Commando";
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS));
 foreach($iterator as $file){
