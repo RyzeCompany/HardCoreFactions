@@ -60,6 +60,14 @@ try{
     }
     nativeListenerCheck(array_search($joinPriorities['staff'],\pocketmine\event\EventPriority::ALL,true)>array_search($joinPriorities['rank'],\pocketmine\event\EventPriority::ALL,true),'staff auto y vanish consultan permisos despues de adjuntar rangos');
     nativeListenerCheck($count > 0, 'la regresion descubre los listeners de produccion');
+    $hopperOwners=[];
+    foreach($handlers->getHandlersFor(\pocketmine\event\inventory\HopperTransferItemEvent::class) as $handler){
+        $method=new ReflectionFunction($handler->getHandler());
+        if($method->getName()==='onHopper'){$hopperOwners[]=get_class($method->getClosureThis());}
+    }
+    nativeListenerCheck(in_array(\RyzeMCBE\HardCoreFactions\claim\TerritoryListener::class,$hopperOwners,true)
+        && in_array(\RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::class,$hopperOwners,true),
+        'RyzeMP registra ambos handlers de tolvas (claims y AirDrops)');
     $found = false;
     foreach($handlers->getHandlersFor(PlayerItemUseEvent::class) as $handler){
         $method = new ReflectionFunction($handler->getHandler());
