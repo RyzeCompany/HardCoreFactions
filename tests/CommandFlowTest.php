@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 /** Portable command grammar guard; real packet and Commando validation belongs to NativeRyzeMPCommandFlowTest. */
+require_once __DIR__.'/support/FlowBootstrap.php';
 require_once __DIR__.'/../src/RyzeMCBE/HardCoreFactions/command/CommandCatalog.php';
 use RyzeMCBE\HardCoreFactions\command\CommandCatalog;
 function commandCheck(bool $pass,string $label):void{
