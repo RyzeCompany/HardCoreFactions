@@ -60,9 +60,13 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $this->getLogger()->info('HCF_PREFIX_OK manager=1 config=1');
                 if(!interface_exists(\pocketmine\command\parameter\ParameterizedCommand::class) ||
                     !str_contains((new \ReflectionClass(\RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand::class))->getFileName(), 'HardCoreFactions.phar')){
-                    throw new \RuntimeException('VanillaMine native command overloads or shaded Commando unavailable');
+                    throw new \RuntimeException('RyzeMP native command overloads or shaded Commando unavailable');
                 }
                 $this->getLogger()->info('HCF_COMMANDO_OK roots='.$count.' native=1 shaded=1');
+                if(!class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){
+                    throw new \RuntimeException('RyzeMP hopper event missing');
+                }
+                $this->getLogger()->info('HCF_HOPPER_PROTECTION_OK native=1 enabled=1');
                 $console=new \pocketmine\console\ConsoleCommandSender($server,$server->getLanguage());
                 $crateCommand=$server->getCommandMap()->getCommand('hardcorefactions:crate');
                 $protocol=\pocketmine\network\mcpe\protocol\ProtocolInfo::CURRENT_PROTOCOL;
@@ -73,7 +77,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 }
                 $this->getLogger()->info('HCF_CRATE_PROBES_REMOVED_OK');
                 $overloads=$crateCommand->getNetworkOverloads($console);
-                // Validate exact overload structures; VanillaMine's mapper will serialize the native
+                // Validate exact overload structures; RyzeMP's mapper will serialize the native
                 // ParameterizedCommand overloads to the client's current protocol.
                 $fields=[];$remove=false;
                 foreach($overloads as $overload){
