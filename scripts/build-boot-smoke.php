@@ -51,18 +51,18 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $count=0;
                 foreach($core->getDescription()->getCommands() as $name=>$metadata){
                     $command=$server->getCommandMap()->getCommand('hardcorefactions:'.$name);
-                    if(!$command instanceof \CortexPE\Commando\BaseCommand || $command->getOwningPlugin()!==$core){throw new \RuntimeException('Invalid HCF route '.$name);}
+                    if(!$command instanceof \RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand || $command->getOwningPlugin()!==$core){throw new \RuntimeException('Invalid HCF route '.$name);}
                     foreach($metadata->getAliases() as $alias){if($server->getCommandMap()->getCommand('hardcorefactions:'.$alias)!==$command){throw new \RuntimeException('Invalid alias '.$alias);}}
                     ++$count;
                 }
                 if($count!==64){throw new \RuntimeException('Unexpected roots '.$count);}
                 if(!$core->getPrefixManager() instanceof \RyzeMCBE\HardCoreFactions\prefix\PrefixManager || !is_file($core->getDataFolder().'prefixes.yml')){throw new \RuntimeException('Prefix manager did not activate');}
                 $this->getLogger()->info('HCF_PREFIX_OK manager=1 config=1');
-                if(\pocketmine\command\CommandMetadata::API_VERSION < 1 ||
-                    str_contains((new \ReflectionClass(\CortexPE\Commando\BaseCommand::class))->getFileName(), 'HardCoreFactions.phar')){
-                    throw new \RuntimeException('RyzeMP native command API not loaded from server');
+                if(!interface_exists(\pocketmine\command\parameter\ParameterizedCommand::class) ||
+                    !str_contains((new \ReflectionClass(\RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand::class))->getFileName(), 'HardCoreFactions.phar')){
+                    throw new \RuntimeException('VanillaMine native command overloads or shaded Commando unavailable');
                 }
-                $this->getLogger()->info('HCF_COMMANDO_OK roots='.$count.' native=1 shaded=0');
+                $this->getLogger()->info('HCF_COMMANDO_OK roots='.$count.' native=1 shaded=1');
                 $console=new \pocketmine\console\ConsoleCommandSender($server,$server->getLanguage());
                 $crateCommand=$server->getCommandMap()->getCommand('hardcorefactions:crate');
                 $protocol=\pocketmine\network\mcpe\protocol\ProtocolInfo::CURRENT_PROTOCOL;
@@ -72,16 +72,11 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     }
                 }
                 $this->getLogger()->info('HCF_CRATE_PROBES_REMOVED_OK');
-                $overloads=\pocketmine\command\CommandMetadata::forProtocol($crateCommand,$console,$protocol);
-                $packet=\pocketmine\network\mcpe\protocol\serializer\AvailableCommandsPacketAssembler::assemble([
-                    new \pocketmine\network\mcpe\protocol\types\command\CommandData('crate','',0,1,null,$overloads,[])
-                ],[],[]);
-                $writer=new \pmmp\encoding\ByteBufferWriter();$packet->encode($writer,$protocol);
-                $decoded=new \pocketmine\network\mcpe\protocol\AvailableCommandsPacket();
-                $decoded->decode(new \pmmp\encoding\ByteBufferReader($writer->getData()),$protocol);
-                $commands=\pocketmine\network\mcpe\protocol\serializer\AvailableCommandsPacketDisassembler::disassemble($decoded)->commandData;
+                $overloads=$crateCommand->getNetworkOverloads($console);
+                // Validate exact overload structures; VanillaMine's mapper will serialize the native
+                // ParameterizedCommand overloads to the client's current protocol.
                 $fields=[];$remove=false;
-                foreach($commands[0]->getOverloads() as $overload){
+                foreach($overloads as $overload){
                     $p=$overload->getParameters();$actions=($p[0]??null)?->enum?->getValues()??[];
                     if($actions===['edit']){
                         if($p[1]->enum===null || $p[1]->enum instanceof \pocketmine\network\mcpe\protocol\types\command\CommandSoftEnum || $p[2]->isOptional || !in_array('king',$p[2]->enum?->getValues()??[],true)){throw new \RuntimeException('Invalid crate edit packet');}
@@ -98,7 +93,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                     throw new \RuntimeException('Case-insensitive crateitem wire values missing');
                 }
                 $this->getLogger()->info('HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase');
-                $this->getLogger()->info('HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate packet=1');
+                $this->getLogger()->info('HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate overloads=1');
                 $presentation=(new \ReflectionProperty($core,'presentationManager'))->getValue($core);
                 $boardSettings=(new \ReflectionProperty($presentation,'settings'))->getValue($presentation)['scoreboard'];
                 if($presentation->updatePeriod()!==5 || $boardSettings['title']!=='&l&5LegendsMC&r &7[&cEvil&7]' ||
