@@ -183,7 +183,7 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 $cx=$dropPosition->getFloorX() >> 4;$cz=$dropPosition->getFloorZ() >> 4;
                 // Populate a brand-new isolated smoke chunk before placing the AirDrop.
                 $chunk=$world->getChunk($cx,$cz);
-                if($chunk===null || !$chunk->isTerrainPopulated()){
+                if($chunk===null || !$chunk->isPopulated()){
                     $world->setChunk($cx,$cz,new \pocketmine\world\format\Chunk([],true));
                 }
                 $world->setBlock($dropPosition,\pocketmine\block\VanillaBlocks::DISPENSER());
