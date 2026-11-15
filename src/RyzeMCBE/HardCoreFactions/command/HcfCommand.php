@@ -8,7 +8,7 @@ use RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand;
 use RyzeMCBE\HardCoreFactions\libs\commando\BaseSubCommand;
 use pocketmine\command\CommandSender;
 use pocketmine\command\parameter\ParameterizedCommand;
-use pocketmine\command\parameter\CommandParameter as VanillaCommandParameter;
+use pocketmine\command\parameter\CommandParameter as RyzeMPCommandParameter;
 use pocketmine\player\Player;
 use pocketmine\network\mcpe\protocol\types\command\CommandOverload;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
@@ -37,20 +37,20 @@ final class HcfCommand extends BaseCommand implements ParameterizedCommand{
     public function onRun(CommandSender $sender, string $aliasUsed, array $args) : void{
         $this->core->dispatchHcfCommand($sender, $this->getName(), array_values($args));
     }
-    /** VanillaMine's native API-5 command overloads; no PacketHooker is needed. */
+    /** RyzeMP beta.6 native API-5 command overloads; no PacketHooker is needed. */
     public function getOverloads() : array{
         $result=[];
         foreach($this->definition["subs"] as $name=>$def){
             $variants=$def["variants"]??[$def["args"]];
             foreach($variants as $variant){
-                $parameters=[VanillaCommandParameter::enum("subcommand","hcf:".$this->getName().":".$name,
+                $parameters=[RyzeMPCommandParameter::enum("subcommand","hcf:".$this->getName().":".$name,
                     HcfArgument::wireValues([$name,...$def["aliases"]]))];
-                foreach($variant as $spec){$parameters[]=(new HcfArgument($this->registry,$spec))->getVanillaParameter();}
+                foreach($variant as $spec){$parameters[]=(new HcfArgument($this->registry,$spec))->getRyzeMPParameter();}
                 $result[]=$parameters;
             }
         }
         $root=[];
-        foreach($this->definition["args"] as $spec){$root[]=(new HcfArgument($this->registry,$spec))->getVanillaParameter();}
+        foreach($this->definition["args"] as $spec){$root[]=(new HcfArgument($this->registry,$spec))->getRyzeMPParameter();}
         if($root!==[] || $result===[] || $this->getName()!=="crate"){$result[]=$root;}
         return $result;
     }
