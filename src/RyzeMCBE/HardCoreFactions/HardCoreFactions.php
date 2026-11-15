@@ -89,9 +89,9 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\command\CommandRegistry $commandRegistry;
 
     protected function onLoad() : void{
-        if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1 ||
-            !class_exists(\CortexPE\Commando\BaseCommand::class)){
-            throw new \RuntimeException("HardCoreFactions requiere la API nativa de comandos de RyzeMP (CommandMetadata API >= 1).");
+        if(!interface_exists(\pocketmine\command\parameter\ParameterizedCommand::class) ||
+            !class_exists(\RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand::class)){
+            throw new \RuntimeException("HardCoreFactions requiere VanillaMine 5.48+ y Commando integrado.");
         }
         \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::registerTile();
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();

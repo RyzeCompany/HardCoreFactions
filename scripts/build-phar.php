@@ -12,11 +12,15 @@ $dependency = $root . "/.build-deps/libasynql";
 if(!is_file($dependency . "/libasynql/src/poggit/libasynql/libasynql.php")){
     throw new RuntimeException("Falta libasynql. Consulta README.md para preparar la dependencia fijada.");
 }
-$invmenu = $root . "/vendor/ryzecompany/invmenu";
+$invmenu = $root . "/.build-deps/invmenu";
+$commando = $root . "/.build-deps/commando";
 if(!is_file($invmenu . "/src/muqsit/invmenu/InvMenu.php")){
-    throw new RuntimeException("Falta ryzecompany/invmenu. Ejecuta composer install.");
+    throw new RuntimeException("Falta InvMenu fijado. Prepara .build-deps/invmenu.");
 }
 
+if(!is_file($commando . "/src/CortexPE/Commando/BaseCommand.php")){
+    throw new RuntimeException("Falta Commando. Prepara .build-deps/commando.");
+}
 require_once $root . "/vendor/autoload.php";
 
 if(!is_dir(dirname($out)) && !mkdir(dirname($out), 0775, true) && !is_dir(dirname($out))){
@@ -92,18 +96,34 @@ foreach($iterator as $file){
     $phar->addFromString("src/RyzeMCBE/HardCoreFactions/libs/invmenu/" . $relative, $code);
 }
 $phar->addFile($invmenu . "/LICENSE", "licenses/InvMenu-LICENSE");
-$phar->addFromString("licenses/InvMenu-NOTICE", "InvMenu " . \Composer\InstalledVersions::getPrettyVersion("ryzecompany/invmenu") . ", Muqsit and RyzeCompany, GPL-3.0-only.\n" .
-    "Source: https://github.com/RyzeCompany/InvMenu\nRevision: " . \Composer\InstalledVersions::getReference("ryzecompany/invmenu") . "\n" .
-    "Installed with Composer; namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\invmenu during packaging.\n");
+$phar->addFromString("licenses/InvMenu-NOTICE", "InvMenu v4.7.6, Muqsit and RyzeCompany, GPL-3.0-only.\n" .
+    "Source: https://github.com/RyzeCompany/InvMenu\nRevision: 401777692414cb7849e0ef9e03327673e2d43c7b\n" .
+    "Pinned checkout, namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\invmenu during packaging.\n");
 
-// Commando and native command metadata are provided by RyzeMP at runtime.
+// Embed upstream CortexPE/Commando independently of the server software.
+$source = $commando . "/src/CortexPE/Commando";
+$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS));
+foreach($iterator as $file){
+    if(!$file->isFile() || $file->getExtension() !== "php"){continue;}
+    $relative = str_replace("\\", "/", substr($file->getPathname(), strlen($source) + 1));
+    $code = "";
+    foreach(token_get_all(file_get_contents($file->getPathname())) as $token){
+        $code .= is_array($token) ? (in_array($token[0], [T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true) ?
+            str_replace("CortexPE\\Commando", "RyzeMCBE\\HardCoreFactions\\libs\\commando", $token[1]) : $token[1]) : $token;
+    }
+    $phar->addFromString("src/RyzeMCBE/HardCoreFactions/libs/commando/" . $relative, $code);
+}
+$phar->addFile($commando . "/LICENSE", "licenses/Commando-LICENSE");
+$phar->addFromString("licenses/Commando-NOTICE", "CortexPE/Commando (LGPL-3.0-only)\n" .
+    "Source: https://github.com/CortexPE/Commando\nRevision: fc4e9e5199267118eff59763807682e69bcab812\n" .
+    "Namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\commando during packaging.\n");
 $phar->stopBuffering();
 
 $check = new Phar($out);
 if(!isset($check["plugin.yml"]) || !isset($check["src/RyzeMCBE/HardCoreFactions/HardCoreFactions.php"]) ||
     !isset($check["src/RyzeMCBE/HardCoreFactions/libs/libasynql/libasynql.php"]) ||
     !isset($check["src/RyzeMCBE/HardCoreFactions/libs/invmenu/InvMenu.php"]) ||
-    isset($check["src/RyzeMCBE/HardCoreFactions/libs/commando/PacketHooker.php"]) ||
+    !isset($check["src/RyzeMCBE/HardCoreFactions/libs/commando/BaseCommand.php"]) ||
     isset($check["src/RyzeMCBE/HardCoreFactions/libs/simplepackethandler/SimplePacketHandler.php"]) ||
     !isset($check["resources/sql/sqlite.sql"]) ||
     isset($check["src/RyzeMCBE/HardCoreFactions/command/CrateProbeCommando.php"]) ||

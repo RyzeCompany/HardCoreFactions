@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 namespace RyzeMCBE\HardCoreFactions\player;
 
-use pocketmine\anticheat\AntiCheatManager;
+use pocketmine\event\server\DataPacketReceiveEvent;
+use pocketmine\network\mcpe\protocol\PlayerAuthInputPacket;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerItemUseEvent;
@@ -30,6 +31,8 @@ final class TouchProjectileListener implements Listener{
     private array $gestures=[];
     /** @var array<string, bool> */
     private array $emitting=[];
+    /** @var array<string, array{mode:int,at:float}> */
+    private array $inputModes=[];
 
     public function __construct(private HardCoreFactions $core){}
 
@@ -44,12 +47,10 @@ final class TouchProjectileListener implements Listener{
     private function mobileTouch(Player $player) : bool{
         $data=$player->getPlayerInfo()->getExtraData();
         if(!in_array((int)($data['DeviceOS']??0),[1,2,4,14],true)){return false;}
-        if(!class_exists(AntiCheatManager::class)){return false;}
-        $frame=AntiCheatManager::getInstance()->getSession($player)->getInputTimeline()->getLatest();
-        return $frame!==null
-            && $frame->inputMode===InputMode::TOUCHSCREEN
-            && microtime(true)-$frame->receivedAt>=0
-            && microtime(true)-$frame->receivedAt<=2.0;
+        $frame=$this->inputModes[FactionManager::uuid($player)]??null;
+        return $frame!==null && $frame["mode"]===InputMode::TOUCHSCREEN
+            && microtime(true)-$frame["at"]>=0
+            && microtime(true)-$frame["at"]<=2.0;
     }
 
     /** Do not steal chests, menus, claim tools, buttons or non-vanilla blocks. */
@@ -95,6 +96,14 @@ final class TouchProjectileListener implements Listener{
         return true;
     }
 
+    /** VanillaMine does not expose RyzeMP's AntiCheatManager timeline. */
+    public function onPacketReceive(DataPacketReceiveEvent $event) : void{
+        $packet=$event->getPacket();
+        if(!$packet instanceof PlayerAuthInputPacket){return;}
+        $player=$event->getOrigin()->getPlayer();
+        if($player===null){return;}
+        $this->inputModes[FactionManager::uuid($player)]=["mode"=>$packet->getInputMode(),"at"=>microtime(true)];
+    }
     /** @priority NORMAL */
     public function onPunchAir(PlayerMissSwingEvent $event) : void{
         if(!$event->isCancelled() && $this->launch($event->getPlayer(),'punch-air')){$event->cancel();}
@@ -121,6 +130,6 @@ final class TouchProjectileListener implements Listener{
     }
     public function onQuit(PlayerQuitEvent $event) : void{
         $uuid=FactionManager::uuid($event->getPlayer());
-        unset($this->gestures[$uuid],$this->emitting[$uuid]);
+        unset($this->gestures[$uuid],$this->emitting[$uuid],$this->inputModes[$uuid]);
     }
 }
