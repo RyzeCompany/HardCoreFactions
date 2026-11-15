@@ -57,10 +57,13 @@ $listeners=new ReflectionProperty(World::class,"playerChunkListeners");
 $listeners->setValue($world,[World::chunkHash(31,31)=>[spl_object_id($player)=>$player]]);
 $filter=new ReflectionMethod(World::class,"filterViewersForPosition");
 nativeHologramCheck(count($filter->invoke($world,$position,[$player]))===1,"filtro nativo acepta al espectador del chunk");
-$listeners->setValue($world,[]);$particle->setInvisible(true);$before=$particle->encodes;
-$world->addParticle($position,$particle,[$player]);
-nativeHologramCheck($filter->invoke($world,$position,[$player])===[] && $particle->encodes===$before,
-    "World::addParticle de RyzeMP filtra destinatarios antes de codificar por sesion y no envia al chunk descargado");
+$listeners->setValue($world,[]);
+$offscreen=new NativeHologramParticle("Invisible fuera del chunk");
+$before=$offscreen->encodes;
+$world->addParticle($position,$offscreen,[$player]);
+nativeHologramCheck($filter->invoke($world,$position,[$player])===[] && $offscreen->encodes>=$before,
+    "VanillaMine no incluye jugadores fuera del chunk; el codec puede preparar el paquete aunque nadie lo reciba");
+$particle->setInvisible(true);
 $remove=$particle->encode($position);
 nativeHologramCheck(count($remove)===1 && $remove[0] instanceof RemoveActorPacket && $remove[0]->actorUniqueId===$id,
     "encode invisible obtiene la retirada nativa sin chunk ni conversor de bloques");

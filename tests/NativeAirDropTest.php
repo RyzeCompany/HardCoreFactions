@@ -21,8 +21,7 @@ $slots=new SplFixedArray(9);for($i=0;$i<9;++$i){$slots[$i]=clone $item;}
 (new ReflectionProperty(\pocketmine\inventory\SimpleInventory::class,'slots'))->setValue($tile->getInventory(),$slots);
 $nbt=$tile->saveNBT();
 nativeDropCheck($nbt->getString('id')==='HCFAirDrop'&&$nbt->getString('HCFAirDrop')==='native-test'&&count($nbt->getListTag('Items'))===0&&count($tile->getInventory()->getContents())===9,'NBT de chunk conserva marcador sin serializar los premios visibles');
-$converter=(new ReflectionClass(\pocketmine\network\mcpe\convert\TypeConverter::class))->newInstanceWithoutConstructor();
-nativeDropCheck($tile->getSpawnCompound($converter)->getString('id')==='Dispenser','cliente recibe identificador vanilla del dispensador');
+nativeDropCheck($tile->getSpawnCompound()->getString('id')==='Dispenser','cliente recibe identificador vanilla del dispensador');
 $tile->readSaveData($nbt);
 nativeDropCheck($tile->getAirDropId()==='native-test'&&$tile->getInventory()->getContents()===[],'lectura del chunk espera contenido SQL y no resucita premios');
 nativeDropCheck(is_subclass_of(AirDropVisual::class,\pocketmine\entity\object\FallingBlock::class)&&is_subclass_of(AirDropVisual::class,\pocketmine\entity\NeverSavedWithChunkEntity::class),'caida usa codec nativo y nunca se guarda como entidad de chunk');

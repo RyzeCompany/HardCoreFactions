@@ -33,8 +33,7 @@ foreach($catalog['sell-prices'] as $sale){
     }
     if($item->isNull()){$missing[$id]=true;}
 }
-$known=['piston','sticky_piston','observer','dropper'];
-sort($known);$found=array_keys($missing);sort($found);
-if($found!==$known){throw new RuntimeException('Cambios en materiales incompatibles del Shop Java: '.implode(', ',$found));}
-if($mapped!==180){throw new RuntimeException('Se esperaban 180 productos nativos: '.$mapped);}
-echo 'OK: '.count($catalog['categories']).' categorias, '.$mapped.' productos compatibles de 184, '.count($catalog['sell-prices']).' precios de venta y 4 materiales no soportados por RyzeMP.'.PHP_EOL;
+$found=array_keys($missing);sort($found);
+if($found!==[]){throw new RuntimeException('Materiales de VanillaMine no reconocidos: '.implode(', ',$found));}
+if($mapped!==184){throw new RuntimeException('Se esperaban 184 productos nativos: '.$mapped);}
+echo 'OK: '.count($catalog['categories']).' categorias, '.$mapped.' productos compatibles de 184, '.count($catalog['sell-prices']).' precios de venta, VanillaMine 5.48.4.'.PHP_EOL;

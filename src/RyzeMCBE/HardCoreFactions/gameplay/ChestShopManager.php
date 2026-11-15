@@ -91,7 +91,15 @@ final class ChestShopManager{
         if($identifier==='minecraft:glistering_melon_slice'){
             $identifier='minecraft:glistering_melon';
         }
-        return DefaultCatalogue::material($identifier);
+        try{return DefaultCatalogue::material($identifier);}
+        catch(\RuntimeException $notRegistered){
+            // VanillaMine exposes some obtainable blocks only as VanillaBlocks entries.
+            // Preserve the original item form, not a surrogate, for piston/observer/dropper.
+            $blockName=strtoupper(str_replace('minecraft:','',$identifier));
+            try{$block=\pocketmine\block\VanillaBlocks::$blockName();}
+            catch(\Throwable){throw $notRegistered;}
+            return $block->asItem();
+        }
     }
 
     private static function label(string $id) : string{
