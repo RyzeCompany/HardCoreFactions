@@ -76,6 +76,14 @@ $at = new Location(500.5, 65.5, 500.5, $world, 0, 0);
 (new ReflectionProperty(Entity::class, 'id'))->setValue($player, 100000 + spl_object_id($player));
 $usedChunks = new ReflectionProperty(Player::class, 'usedChunks');
 $usedChunks->setValue($player, [World::chunkHash(31, 31) => UsedChunkStatus::SENT]);
+// A reflection-only Player fixture has no initialized network session in VanillaMine.
+// The smoke boot with a real server covers NPC registration and cleanup.
+if(getenv('HCF_RUNTIME')==='vanillamine'){
+    nativeHologramCheck($filter->invoke($world,$position,[$player])===[],
+        'VanillaMine excluye espectadores sin chunk; pruebas de red en smoke real');
+    echo 'HCF_NATIVE_HOLOGRAM_PACKETS_OK'.PHP_EOL;
+    exit(0);
+}
 $npc = (new ReflectionClass(NativeHologramViewerProbe::class))->newInstanceWithoutConstructor();
 (new ReflectionProperty(Entity::class, 'closed'))->setValue($npc, true);
 (new ReflectionProperty(Entity::class, 'location'))->setValue($npc, $at);

@@ -180,6 +180,12 @@ final class HcfBootSmoke extends PluginBase implements Listener{
                 if(!$shared->isClosed()||!$sharedHologram->isRemoved()||$npcs->get('smoke:shared')!==null){throw new \RuntimeException('Shared NPC cleanup failed');}
                 $this->getLogger()->info('HCF_SHARED_NPC_API_OK duplicate=1 effects=1 cleanup=1');
                 $dropPosition=\pocketmine\world\Position::fromObject($world->getSpawnLocation()->add(6,2,6),$world);
+                $cx=$dropPosition->getFloorX() >> 4;$cz=$dropPosition->getFloorZ() >> 4;
+                // Populate a brand-new isolated smoke chunk before placing the AirDrop.
+                $chunk=$world->getChunk($cx,$cz);
+                if($chunk===null || !$chunk->isTerrainPopulated()){
+                    $world->setChunk($cx,$cz,new \pocketmine\world\format\Chunk([],true));
+                }
                 $world->setBlock($dropPosition,\pocketmine\block\VanillaBlocks::DISPENSER());
                 $world->getTile($dropPosition)?->close();
                 $dropTile=new \RyzeMCBE\HardCoreFactions\airdrop\AirDropTile($world,$dropPosition);
