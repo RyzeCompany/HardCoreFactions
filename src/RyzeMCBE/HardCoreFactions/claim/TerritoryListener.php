@@ -174,12 +174,8 @@ final class TerritoryListener implements Listener{
         }
     }
 
-    /** @notHandler
-     * Disabled until an official Composer API and matching released PHAR
-     * provide this event. The explicit gate prevents manual invocation too.
-     */
+    /** @priority HIGHEST */
     public function onHopper(HopperTransferItemEvent $event) : void{
-        if(!HardCoreFactions::HOPPER_TRANSFER_PROTECTION_ENABLED){return;}
         if(!$this->core->isReady() || ClaimManager::isTool($event->getItem())){$event->cancel(); return;}
         $state = $this->core->getFactionManager()->state();
         $hopper = $event->getHopper()->getPosition();
@@ -195,7 +191,7 @@ final class TerritoryListener implements Listener{
         }
     }
 
-    /** Claim selection tools must not be vacuumed up by VanillaMine's hopper item pickup. */
+    /** Claim selection tools must not be vacuumed up by RyzeMP's hopper item pickup. */
     public function onHopperPickup(BlockItemPickupEvent $event) : void{
         if(ClaimManager::isTool($event->getItem())){$event->cancel();}
     }
