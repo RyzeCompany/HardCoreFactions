@@ -110,9 +110,9 @@ jobs:
           timeout 120s php build/RyzeMP.phar --no-wizard --disable-ansi --data="$smoke_root" --plugins="$smoke_root/plugins" > "$RUNNER_TEMP/hcf-boot.log" 2>&1
           cat "$RUNNER_TEMP/hcf-boot.log"
           if grep -Eiq 'Fatal error|Uncaught|CRITICAL|EMERGENCY|HCF_BOOT_FAILED' "$RUNNER_TEMP/hcf-boot.log"; then exit 1; fi
-          grep -q 'HCF_BOOT_OK roots=62' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_BOOT_OK roots=64' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CATALOGUE_OK kits=17 categories=4 crates=6 abilities=15 packages=15' "$RUNNER_TEMP/hcf-boot.log"
-          grep -q 'HCF_COMMANDO_OK roots=62 native=1 shaded=0' "$RUNNER_TEMP/hcf-boot.log"
+          grep -q 'HCF_COMMANDO_OK roots=64 native=1 shaded=0' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CRATE_PROBES_REMOVED_OK' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CRATE_ENUMS_OK crates=lowercase effects=lowercase menus=lowercase modes=lowercase' "$RUNNER_TEMP/hcf-boot.log"
           grep -q 'HCF_CRATE_COMMANDS_OK edit=5 remove=namecrate packet=1' "$RUNNER_TEMP/hcf-boot.log"

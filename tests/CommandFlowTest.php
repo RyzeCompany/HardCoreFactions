@@ -106,7 +106,7 @@ foreach($map->getCommand('prefix')->getNetworkOverloads($a) as $overload){
 commandCheck(($prefixOptions['setemote'][2]->enum?->getValues() ?? []) === \RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::emotes() &&
     ($prefixOptions['setparticle'][2]->enum?->getValues() ?? []) === \RyzeMCBE\HardCoreFactions\npc\NpcEffectRegistry::particles(), 'prefix npc autocompleta el catalogo compartido segun la accion');
 commandCheck(count($map->getCommand('prefix')->getNetworkOverloads($b)) === 1, 'jugador conserva /prefix publico y no ve variantes administrativas');
-commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===62,"los 62 comandos principales tienen esquema y registro nativo");
+commandCheck(array_diff(array_keys($manifest),array_keys($definitions))===[] && count($manifest)===64,"los 64 comandos principales tienen esquema y registro nativo");
 foreach($manifest as $name=>$metadata){commandCheck($map->getCommand($name) instanceof HcfCommand,"registro estructurado de /".$name);foreach($metadata["aliases"]??[] as $alias){commandCheck($map->getCommand($alias)===$map->getCommand($name),"alias /".$alias." conserva su comando");}}
 $map->dispatch($a,"fac create Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("alice")==="alpha","alias de faccion ejecuta create con el manejador real");
 $map->dispatch($a,"f invite Bob");$map->dispatch($b,"f join Alpha");$sql->drain();commandCheck($core->getFactionManager()->state()->getFactionId("bob")==="alpha","invite y alias join conservan las reglas de faccion");
@@ -139,7 +139,7 @@ commandCheck(in_array("status",$visible,true)&&!in_array("start",$visible,true)&
 $map->dispatch($a,"sotw on 1m");commandCheck($core->getGameplayManager()->sotw(),"duracion validada llega al evento SOTW");$map->dispatch($a,"sotw off");
 $map->dispatch($a,"f chat faction");commandCheck($core->getFactionManager()->isFactionChat($a),"enum de canal conserva el cambio a chat de faccion");
 $map->dispatch($a,"f chat invalid");commandCheck($core->getFactionManager()->isFactionChat($a),"canal invalido no cambia el chat");
-$map->dispatch($a,"setrank Bob vip");commandCheck($core->getRankManager()->getRank("Bob")==="vip","comando de rango llega al manejador real");
+$map->dispatch($a,"setrank Bob booster");commandCheck($core->getRankManager()->getRank("Bob")==="booster","comando de rango llega al manejador real");
 // New routes exercise the real RyzeMP parser, permission filtering and raw argument dispatch.
 commandCheck($map->getCommand("items")===null && !isset($definitions["items"]),"items queda retirado de rutas y metadatos");
 $abilityTarget=new \RyzeMCBE\HardCoreFactions\player\HcfPlayer("Ability Target",$world);$server->players["Ability Target"]=$abilityTarget;$core->getFactionManager()->observe($abilityTarget);$sql->drain();

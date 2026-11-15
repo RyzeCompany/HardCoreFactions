@@ -1,0 +1,7 @@
+# Valores iniciales equivalentes a Legends HCF (GitLab).
+tiers:
+  I: {min: 100, max: 300}
+  II: {min: 300, max: 500}
+  III: {min: 500, max: 800}
+  IV: {min: 800, max: 1200}
+  V: {min: 1200, max: 2000}

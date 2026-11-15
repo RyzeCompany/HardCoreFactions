@@ -149,6 +149,12 @@ commands:
     description: Prepara los objetos del editor de crates
     permission: hardcorefactions.crate.admin
     aliases: [citem]
+  prizes:
+    description: Recompensas individuales por tiempo conectado
+    permission: hardcorefactions.prizes.use
+  pouch:
+    description: Entrega los cinco niveles de pouches de dinero
+    permission: hardcorefactions.pouch.admin
   ppackage:
     description: Administra Partner Packages y sus premios
     permission: hardcorefactions.crate.admin
@@ -300,6 +306,10 @@ permissions:
     default: true
   hardcorefactions.crate.admin:
     default: op
+  hardcorefactions.pouch.admin:
+    default: op
+  hardcorefactions.prizes.use:
+    default: true
   hardcorefactions.logout.use:
     default: true
   hardcorefactions.pvp.use:

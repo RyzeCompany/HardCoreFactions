@@ -1,0 +1,20 @@
+# Diseno Legends para las preferencias; se lee al iniciar sin migraciones.
+titles:
+  settings: '&l&5LEGENDS &8| &fAJUSTES'
+  scoreboard: '&l&5LEGENDS &8| &fCOLORES'
+  sort: '&l&5LEGENDS &8| &fF-LIST'
+options:
+  chat: {label: 'Chat publico', icon: 'paper', description: 'Muestra los mensajes publicos del chat.'}
+  diamonds: {label: 'Avisos de diamantes', icon: 'diamond', description: 'Recibe avisos de diamantes minados.'}
+  scoreboard: {label: 'Scoreboard', icon: 'map', description: 'Muestra tu scoreboard lateral.'}
+  claim: {label: 'Territorio', icon: 'compass', description: 'Muestra el claim actual en tu scoreboard.'}
+  nametag: {label: 'Detalles de faccion', icon: 'name_tag', description: 'Muestra la faccion en los nametags.'}
+  'cooldown:SpecialItem': {label: 'Abilities', icon: 'nether_star', description: 'Muestra el cooldown general de abilities.'}
+  'cooldown:AntiTrapperTarget': {label: 'AntiTrapper', icon: 'tripwire_hook', description: 'Muestra el cooldown de AntiTrapper.'}
+  'cooldown:StormBreaker': {label: 'StormBreaker', icon: 'trident', description: 'Muestra el cooldown de StormBreaker.'}
+  'cooldown:NinjaShear': {label: 'Ninja Star', icon: 'shears', description: 'Muestra el cooldown de Ninja Star.'}
+  'cooldown:PotionCounter': {label: 'PotionCounter', icon: 'potion', description: 'Muestra el cooldown de PotionCounter.'}
+  'cooldown:EggPort': {label: 'EggPort', icon: 'egg', description: 'Muestra el cooldown de EggPort.'}
+  color: {label: 'Color del scoreboard', icon: 'purple_dye', description: 'Elige tu color favorito.'}
+  sort: {label: 'Orden de F-list', icon: 'book', description: 'Cambia el orden de las facciones.'}
+  autofeed: {label: 'Auto Feed', icon: 'apple', description: 'Mantiene llena tu barra de comida si tienes permiso.'}
