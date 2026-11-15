@@ -1,6 +1,6 @@
 {
   "name": "ryzemcbe/hardcorefactions",
-  "description": "Nucleo Legends HCF para VanillaMine / PocketMine-MP API 5",
+  "description": "Legends HardCoreFactions para RyzeMP multiversion Bedrock (API 5)",
   "type": "project",
   "private": true,
   "require": {
@@ -9,7 +9,7 @@
     "ext-mbstring": "*"
   },
   "require-dev": {
-    "pocketmine/pocketmine-mp": "5.48.4"
+    "ryzemcbe/ryzemp": "1.0.0-beta.6"
   },
   "autoload": {
     "psr-4": {
@@ -26,81 +26,64 @@
   },
   "repositories": [
     {
-      "type": "package",
-      "package": {
-        "name": "pocketmine/pocketmine-mp",
-        "version": "5.48.4",
-        "description": "VanillaMine server (PocketMine-MP 5.48.4 continuation)",
-        "type": "project",
-        "license": "LGPL-3.0",
-        "source": {
-          "type": "git",
-          "url": "https://gitlab.com/VanillaMine/VanillaMine.git",
-          "reference": "6e7e176f253db75bdee87483d9efac8818cf3c49"
-        },
-        "require": {
-          "php": "^8.1",
-          "php-64bit": "*",
-          "ext-chunkutils2": "^0.3.1",
-          "ext-crypto": "^0.3.1",
-          "ext-ctype": "*",
-          "ext-curl": "*",
-          "ext-date": "*",
-          "ext-encoding": "~1.0.0",
-          "ext-gmp": "*",
-          "ext-hash": "*",
-          "ext-igbinary": "^3.0.1",
-          "ext-json": "*",
-          "ext-leveldb": "^0.2.1 || ^0.3.0",
-          "ext-mbstring": "*",
-          "ext-morton": "^0.1.0",
-          "ext-openssl": "*",
-          "ext-pcre": "*",
-          "ext-phar": "*",
-          "ext-pmmpthread": "^6.1.0",
-          "ext-reflection": "*",
-          "ext-simplexml": "*",
-          "ext-sockets": "*",
-          "ext-spl": "*",
-          "ext-yaml": ">=2.0.0",
-          "ext-zip": "*",
-          "ext-zlib": ">=1.2.11",
-          "composer-runtime-api": "^2.0",
-          "adhocore/json-comment": "~1.2.0",
-          "netresearch/jsonmapper": "~v5.0.0",
-          "pocketmine/bedrock-block-upgrade-schema": "~5.2.0+bedrock-1.21.110",
-          "pocketmine/bedrock-data": "~6.7.0+bedrock-1.26.30",
-          "pocketmine/bedrock-item-upgrade-schema": "~1.17.0+bedrock-1.26.20",
-          "pocketmine/bedrock-protocol": "~58.0.0+bedrock-1.26.30",
-          "pocketmine/binaryutils": "^0.2.1",
-          "pocketmine/callback-validator": "~1.0.4",
-          "pocketmine/color": "^0.3.0",
-          "pocketmine/errorhandler": "^0.7.0",
-          "pocketmine/log": "^0.4.0",
-          "pocketmine/math": "~1.0.0",
-          "pocketmine/nbt": "~1.2.0",
-          "pocketmine/raklib": "~1.2.0",
-          "pocketmine/raklib-ipc": "~1.0.0",
-          "pocketmine/snooze": "^0.5.0",
-          "ramsey/uuid": "~4.9.0",
-          "symfony/filesystem": "~6.4.0"
-        },
-        "replace": {
-          "symfony/polyfill-ctype": "*",
-          "symfony/polyfill-mbstring": "*"
-        },
-        "autoload": {
-          "psr-4": {
-            "pocketmine\\": [
-              "src/",
-              "generated/"
-            ]
-          },
-          "files": [
-            "src/CoreConstants.php"
-          ]
-        }
-      }
+      "type": "vcs",
+      "url": "https://github.com/RyzeCompany/RyzeMP.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/BedrockBlockUpgradeSchema.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/BedrockData.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/BedrockItemUpgradeSchema.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/BedrockProtocol.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/BinaryUtils.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/CallbackValidator.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/Color.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/ErrorHandler.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/Log.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/Math.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/NBT.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/RakLib.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/RakLibIpc.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/PocketMine-MP-Reborn/Snooze.git"
     }
   ]
 }
