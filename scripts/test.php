@@ -9,7 +9,7 @@ $keepGoing = in_array('--keep-going', $argv, true);
 $files = glob($root.'/tests/*Test.php'); sort($files);
 foreach($files as $file){
     $name = basename($file);
-    $native = str_starts_with($name, 'Native') || $name === 'CommandFlowTest.php';
+    $native = str_starts_with($name, 'Native');
     if(($mode === 'portable' && $native) || ($mode === 'native' && !$native)){continue;}
     $process = proc_open([getenv('HCF_PHP_BINARY') ?: PHP_BINARY, $file], [1=>['pipe','w'],2=>['redirect',1]], $pipes, $root);
     if(!is_resource($process)){throw new RuntimeException('Could not launch '.$name);}
