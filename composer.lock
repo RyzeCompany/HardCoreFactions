@@ -4,8 +4,9 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "313c223a5c20bae2dbb51f662ec29187",
-    "packages": [
+    "content-hash": "c6b6dc041dcbcca2ace678463fe71043",
+    "packages": [],
+    "packages-dev": [
         {
             "name": "adhocore/json-comment",
             "version": "1.2.1",
@@ -208,6 +209,34 @@
             "published-time": "2025-10-02T14:21:20+00:00"
         },
         {
+            "name": "pocketmine/bedrock-data",
+            "version": "6.7.0+bedrock-1.26.30",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/pmmp/BedrockData.git",
+                "reference": "bdb44a48fb6beffb6e9f6864f06d2232eb62b6a3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/pmmp/BedrockData/zipball/bdb44a48fb6beffb6e9f6864f06d2232eb62b6a3",
+                "reference": "bdb44a48fb6beffb6e9f6864f06d2232eb62b6a3",
+                "shasum": ""
+            },
+            "type": "library",
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "CC0-1.0"
+            ],
+            "description": "Blobs of data generated from Minecraft: Bedrock Edition, used by PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/pmmp/BedrockData/issues",
+                "source": "https://github.com/pmmp/BedrockData/tree/bedrock-1.26.30"
+            },
+            "abandoned": true,
+            "time": "2026-06-22T19:41:55+00:00",
+            "published-time": "2026-06-22T19:43:53+00:00"
+        },
+        {
             "name": "pocketmine/bedrock-item-upgrade-schema",
             "version": "1.17.0",
             "source": {
@@ -234,6 +263,55 @@
             "abandoned": true,
             "time": "2026-05-06T13:12:04+00:00",
             "published-time": "2026-05-09T15:09:53+00:00"
+        },
+        {
+            "name": "pocketmine/bedrock-protocol",
+            "version": "58.0.1+bedrock-1.26.30",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/pmmp/BedrockProtocol.git",
+                "reference": "8eb5a390a8d913ee54b97ac71f42899ecbb5c419"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/pmmp/BedrockProtocol/zipball/8eb5a390a8d913ee54b97ac71f42899ecbb5c419",
+                "reference": "8eb5a390a8d913ee54b97ac71f42899ecbb5c419",
+                "shasum": ""
+            },
+            "require": {
+                "ext-encoding": "~1.0.0",
+                "ext-json": "*",
+                "php": "^8.1",
+                "pocketmine/binaryutils": "^0.2.0",
+                "pocketmine/color": "^0.2.0 || ^0.3.0",
+                "pocketmine/math": "^0.3.0 || ^0.4.0 || ^1.0.0",
+                "pocketmine/nbt": "^1.0.0",
+                "ramsey/uuid": "^4.1"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "2.1.0",
+                "phpstan/phpstan-phpunit": "^2.0.0",
+                "phpstan/phpstan-strict-rules": "^2.0.0",
+                "phpunit/phpunit": "^9.5 || ^10.0 || ^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "pocketmine\\network\\mcpe\\protocol\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "LGPL-3.0"
+            ],
+            "description": "An implementation of the Minecraft: Bedrock Edition protocol in PHP",
+            "support": {
+                "issues": "https://github.com/pmmp/BedrockProtocol/issues",
+                "source": "https://github.com/pmmp/BedrockProtocol/tree/58.0.1+bedrock-1.26.30"
+            },
+            "abandoned": true,
+            "time": "2026-07-05T17:46:09+00:00",
+            "published-time": "2026-07-06T20:38:09+00:00"
         },
         {
             "name": "pocketmine/binaryutils",
@@ -544,6 +622,82 @@
             "published-time": "2025-09-19T22:25:56+00:00"
         },
         {
+            "name": "pocketmine/pocketmine-mp",
+            "version": "5.48.4",
+            "source": {
+                "type": "git",
+                "url": "https://gitlab.com/VanillaMine/VanillaMine.git",
+                "reference": "6e7e176f253db75bdee87483d9efac8818cf3c49"
+            },
+            "require": {
+                "adhocore/json-comment": "~1.2.0",
+                "composer-runtime-api": "^2.0",
+                "ext-chunkutils2": "^0.3.1",
+                "ext-crypto": "^0.3.1",
+                "ext-ctype": "*",
+                "ext-curl": "*",
+                "ext-date": "*",
+                "ext-encoding": "~1.0.0",
+                "ext-gmp": "*",
+                "ext-hash": "*",
+                "ext-igbinary": "^3.0.1",
+                "ext-json": "*",
+                "ext-leveldb": "^0.2.1 || ^0.3.0",
+                "ext-mbstring": "*",
+                "ext-morton": "^0.1.0",
+                "ext-openssl": "*",
+                "ext-pcre": "*",
+                "ext-phar": "*",
+                "ext-pmmpthread": "^6.1.0",
+                "ext-reflection": "*",
+                "ext-simplexml": "*",
+                "ext-sockets": "*",
+                "ext-spl": "*",
+                "ext-yaml": ">=2.0.0",
+                "ext-zip": "*",
+                "ext-zlib": ">=1.2.11",
+                "netresearch/jsonmapper": "~v5.0.0",
+                "php": "^8.1",
+                "php-64bit": "*",
+                "pocketmine/bedrock-block-upgrade-schema": "~5.2.0+bedrock-1.21.110",
+                "pocketmine/bedrock-data": "~6.7.0+bedrock-1.26.30",
+                "pocketmine/bedrock-item-upgrade-schema": "~1.17.0+bedrock-1.26.20",
+                "pocketmine/bedrock-protocol": "~58.0.0+bedrock-1.26.30",
+                "pocketmine/binaryutils": "^0.2.1",
+                "pocketmine/callback-validator": "~1.0.4",
+                "pocketmine/color": "^0.3.0",
+                "pocketmine/errorhandler": "^0.7.0",
+                "pocketmine/log": "^0.4.0",
+                "pocketmine/math": "~1.0.0",
+                "pocketmine/nbt": "~1.2.0",
+                "pocketmine/raklib": "~1.2.0",
+                "pocketmine/raklib-ipc": "~1.0.0",
+                "pocketmine/snooze": "^0.5.0",
+                "ramsey/uuid": "~4.9.0",
+                "symfony/filesystem": "~6.4.0"
+            },
+            "replace": {
+                "symfony/polyfill-ctype": "*",
+                "symfony/polyfill-mbstring": "*"
+            },
+            "type": "project",
+            "autoload": {
+                "psr-4": {
+                    "pocketmine\\": [
+                        "src/",
+                        "generated/"
+                    ]
+                },
+                "files": [
+                    "src/CoreConstants.php"
+                ]
+            },
+            "license": [
+                "LGPL-3.0"
+            ],
+            "description": "VanillaMine server (PocketMine-MP 5.48.4 continuation)"
+        },
+        {
             "name": "pocketmine/raklib",
             "version": "1.2.1",
             "source": {
@@ -830,254 +984,17 @@
             "published-time": "2026-09-16T11:41:15+00:00"
         },
         {
-            "name": "ryzecompany/invmenu",
-            "version": "v4.7.6",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/RyzeCompany/InvMenu.git",
-                "reference": "401777692414cb7849e0ef9e03327673e2d43c7b"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/RyzeCompany/InvMenu/zipball/401777692414cb7849e0ef9e03327673e2d43c7b",
-                "reference": "401777692414cb7849e0ef9e03327673e2d43c7b",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.1",
-                "ryzemcbe/ryzemp": "^5.44.2-p1"
-            },
-            "replace": {
-                "muqsit/invmenu": "self.version"
-            },
-            "type": "library",
-            "extra": {
-                "virion": {
-                    "spec": "3.0",
-                    "namespace-root": "muqsit\\invmenu"
-                }
-            },
-            "autoload": {
-                "classmap": [
-                    "src"
-                ]
-            },
-            "license": [
-                "GPL-3.0-only"
-            ],
-            "authors": [
-                {
-                    "name": "Muqsit",
-                    "email": "hackhack05@gmail.com"
-                },
-                {
-                    "name": "RyzeCompany",
-                    "homepage": "https://github.com/RyzeCompany"
-                }
-            ],
-            "description": "Virtual inventory API for multiversion RyzeMP",
-            "homepage": "https://github.com/RyzeCompany/InvMenu",
-            "keywords": [
-                "bedrock",
-                "inventory",
-                "minecraft",
-                "pocketmine",
-                "ryzemp",
-                "virion"
-            ],
-            "support": {
-                "source": "https://github.com/RyzeCompany/InvMenu"
-            },
-            "time": "2026-11-13T15:17:57+00:00"
-        },
-        {
-            "name": "ryzemcbe/bedrock-data",
-            "version": "v1.0.0-beta.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/RyzeCompany/BedrockData.git",
-                "reference": "e7e7b7f1b2e125b87792d27cb9a61d74120b08c8"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/RyzeCompany/BedrockData/zipball/e7e7b7f1b2e125b87792d27cb9a61d74120b08c8",
-                "reference": "e7e7b7f1b2e125b87792d27cb9a61d74120b08c8",
-                "shasum": ""
-            },
-            "type": "library",
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "CC0-1.0"
-            ],
-            "description": "Blobs of data generated from Minecraft: Bedrock Edition, used by PocketMine-MP",
-            "homepage": "https://github.com/RyzeCompany/BedrockData",
-            "support": {
-                "issues": "https://github.com/RyzeCompany/BedrockData/issues",
-                "source": "https://github.com/RyzeCompany/BedrockData"
-            },
-            "time": "2026-10-31T03:38:53+00:00",
-            "published-time": "2026-10-31T03:39:18+00:00"
-        },
-        {
-            "name": "ryzemcbe/bedrock-protocol",
-            "version": "v1.0.0-beta.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/RyzeCompany/BedrockProtocol.git",
-                "reference": "011ee6194dbf33af63b839d15b1ec097a7a7b128"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/RyzeCompany/BedrockProtocol/zipball/011ee6194dbf33af63b839d15b1ec097a7a7b128",
-                "reference": "011ee6194dbf33af63b839d15b1ec097a7a7b128",
-                "shasum": ""
-            },
-            "require": {
-                "ext-encoding": "~1.0.0",
-                "ext-json": "*",
-                "php": "^8.1",
-                "pocketmine/binaryutils": "^0.2.0",
-                "pocketmine/color": "^0.2.0 || ^0.3.0",
-                "pocketmine/math": "^0.3.0 || ^0.4.0 || ^1.0.0",
-                "pocketmine/nbt": "^1.0.0",
-                "ramsey/uuid": "^4.1"
-            },
-            "require-dev": {
-                "phpstan/phpstan": "2.1.0",
-                "phpstan/phpstan-phpunit": "^2.0.0",
-                "phpstan/phpstan-strict-rules": "^2.0.0",
-                "phpunit/phpunit": "^9.5 || ^10.0 || ^11.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "pocketmine\\network\\mcpe\\protocol\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "LGPL-3.0-or-later"
-            ],
-            "description": "An implementation of the Minecraft: Bedrock Edition protocol in PHP",
-            "homepage": "https://github.com/RyzeCompany/BedrockProtocol",
-            "support": {
-                "issues": "https://github.com/RyzeCompany/BedrockProtocol/issues",
-                "source": "https://github.com/RyzeCompany/BedrockProtocol"
-            },
-            "time": "2026-10-31T03:38:49+00:00",
-            "published-time": "2026-10-31T03:39:18+00:00"
-        },
-        {
-            "name": "ryzemcbe/ryzemp",
-            "version": "5.44.2-p1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/RyzeCompany/RyzeMP.git",
-                "reference": "3878f227378232995b6b82f6b14d08044cfe08aa"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/RyzeCompany/RyzeMP/zipball/3878f227378232995b6b82f6b14d08044cfe08aa",
-                "reference": "3878f227378232995b6b82f6b14d08044cfe08aa",
-                "shasum": ""
-            },
-            "require": {
-                "adhocore/json-comment": "~1.2.0",
-                "composer-runtime-api": "^2.1",
-                "ext-chunkutils2": "^0.3.1",
-                "ext-crypto": "^0.3.1",
-                "ext-ctype": "*",
-                "ext-curl": "*",
-                "ext-date": "*",
-                "ext-encoding": "~1.0.0",
-                "ext-gmp": "*",
-                "ext-hash": "*",
-                "ext-igbinary": "^3.0.1",
-                "ext-json": "*",
-                "ext-leveldb": "^0.2.1 || ^0.3.0",
-                "ext-mbstring": "*",
-                "ext-morton": "^0.1.0",
-                "ext-openssl": "*",
-                "ext-pcre": "*",
-                "ext-phar": "*",
-                "ext-pmmpthread": "^6.1.0",
-                "ext-reflection": "*",
-                "ext-simplexml": "*",
-                "ext-sockets": "*",
-                "ext-spl": "*",
-                "ext-yaml": ">=2.0.0",
-                "ext-zip": "*",
-                "ext-zlib": ">=1.2.11",
-                "netresearch/jsonmapper": "~v5.0.0",
-                "php": "^8.1",
-                "php-64bit": "*",
-                "pocketmine/bedrock-block-upgrade-schema": "~5.2.0+bedrock-1.21.110",
-                "pocketmine/bedrock-item-upgrade-schema": "~1.17.0+bedrock-1.26.20",
-                "pocketmine/binaryutils": "^0.2.1",
-                "pocketmine/callback-validator": "~1.0.4",
-                "pocketmine/color": "^0.3.0",
-                "pocketmine/errorhandler": "^0.7.0",
-                "pocketmine/log": "^0.4.0",
-                "pocketmine/math": "~1.0.0",
-                "pocketmine/nbt": "~1.2.0",
-                "pocketmine/raklib": "~1.2.0",
-                "pocketmine/raklib-ipc": "~1.0.0",
-                "pocketmine/snooze": "^0.5.0",
-                "ramsey/uuid": "~4.9.0",
-                "ryzemcbe/bedrock-data": "1.0.0-beta.2",
-                "ryzemcbe/bedrock-protocol": "1.0.0-beta.2",
-                "symfony/filesystem": "~6.4.0"
-            },
-            "replace": {
-                "cortexpe/commando": "3.3.0",
-                "pocketmine/pocketmine-mp": "*",
-                "symfony/polyfill-ctype": "*",
-                "symfony/polyfill-mbstring": "*"
-            },
-            "require-dev": {
-                "phpstan/phpstan": "2.1.46",
-                "phpstan/phpstan-phpunit": "^2.0.0",
-                "phpstan/phpstan-strict-rules": "^2.0.0",
-                "phpunit/phpunit": "^10.5.24"
-            },
-            "type": "project",
-            "autoload": {
-                "files": [
-                    "src/CoreConstants.php"
-                ],
-                "psr-4": {
-                    "pocketmine\\": [
-                        "src/",
-                        "generated/"
-                    ],
-                    "CortexPE\\Commando\\": "lib/commando/src/CortexPE/Commando/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "LGPL-3.0-or-later"
-            ],
-            "description": "RyzeMP: a multiversion Minecraft Bedrock server built on the PocketMine-MP 5 API",
-            "homepage": "https://github.com/RyzeCompany/RyzeMP",
-            "support": {
-                "issues": "https://github.com/RyzeCompany/RyzeMP/issues",
-                "source": "https://github.com/RyzeCompany/RyzeMP"
-            },
-            "time": "2026-10-31T13:23:34+00:00",
-            "published-time": "2026-10-31T13:26:46+00:00"
-        },
-        {
             "name": "symfony/filesystem",
-            "version": "v6.4.48",
+            "version": "v6.4.50",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/filesystem.git",
-                "reference": "e3ff48b19ac71ee79f89021122211710b892ae0b"
+                "reference": "9c54f695d2fcfb0bb21c8003b7a038bc631aa2e9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/filesystem/zipball/e3ff48b19ac71ee79f89021122211710b892ae0b",
-                "reference": "e3ff48b19ac71ee79f89021122211710b892ae0b",
+                "url": "https://api.github.com/repos/symfony/filesystem/zipball/9c54f695d2fcfb0bb21c8003b7a038bc631aa2e9",
+                "reference": "9c54f695d2fcfb0bb21c8003b7a038bc631aa2e9",
                 "shasum": ""
             },
             "require": {
@@ -1114,7 +1031,7 @@
             "description": "Provides basic utilities for the filesystem",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/filesystem/tree/v6.4.48"
+                "source": "https://github.com/symfony/filesystem/tree/v6.4.50"
             },
             "funding": [
                 {
@@ -1134,11 +1051,10 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-06T17:30:58+00:00",
-            "published-time": "2026-10-14T06:43:23+00:00"
+            "time": "2026-11-04T08:16:31+00:00",
+            "published-time": "2026-11-04T11:24:13+00:00"
         }
     ],
-    "packages-dev": [],
     "aliases": [],
     "minimum-stability": "beta",
     "stability-flags": {},
