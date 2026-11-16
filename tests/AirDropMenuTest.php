@@ -12,7 +12,8 @@ $a=new MenuPlayer('Alice',$world,$core->getMenuManager());$b=new MenuPlayer('Bob
 $server->players=['Alice'=>$a,'Bob'=>$b];foreach($server->players as $p){$p->permission=true;$core->getFactionManager()->observe($p);}$sql->drain();
 $open=function($p) use($core){$core->dispatchHcfCommand($p,'airdrops',['loot']);$session=InvMenuHandler::getPlayerManager()->get($p);$session->dispatcher->finish();return $p->window;};
 $first=$open($a);$other=$open($b);
-dropMenuCheck($first->getSize()===54&&$first->getContents()===[]&&$core->getMenuManager()->owns($first),'editor AirDrop abre cofre doble vacio con InvMenu empaquetado');
+dropMenuCheck($first->getSize()===54&&count($first->getContents())===8&&$core->getMenuManager()->owns($first),'editor AirDrop abre ocho premios iniciales con InvMenu empaquetado');
+$first->clearAll(); // El administrador puede sustituir el botin completo.
 $item=(new Item('diamond'))->setCount(3);$a->getInventory()->setItemInHand($item);
 $core->dispatchHcfCommand($a,'airdrops',['item','command','say','configured']);
 $first->setItem(0,$a->getInventory()->getItemInHand());
