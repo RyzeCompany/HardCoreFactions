@@ -4,7 +4,7 @@ La tienda usa el balance personal del nucleo y los 14 encantamientos ya registra
 
 ## Configurar precios
 
-En `plugin_data/HardCoreFactions/enchants.yml`, configura `shop.prices` con el coste entero positivo de cada libro. `null` significa que ese libro no tiene precio y no permite comprarlo. Todos los precios iniciales son `null` para que el propietario defina su economia. Al actualizar una configuracion anterior se añade el bloque `shop` sin cambiar los valores de los efectos.
+En `plugin_data/HardCoreFactions/enchants.yml`, configura `shop.prices` con el coste entero positivo de cada libro. `null` significa que ese libro no tiene precio y no permite comprarlo. Los precios de lanzamiento ahora están configurados en `resources/enchants.yml` (entre $5.000 y $50.000), pero cada propietario puede equilibrarlos. `null` sigue desactivando compras individualmente. Al actualizar una configuracion anterior se añade el bloque `shop` sin cambiar los valores de los efectos.
 
 Claves: `speed`, `fire_resistance`, `invisibility`, `jump_boost`, `night_vision`, `glowing`, `implants`, `gappler`, `nutrition`, `water_breathing`, `smelting_touch`, `recover`, `rage`, `gears`.
 
