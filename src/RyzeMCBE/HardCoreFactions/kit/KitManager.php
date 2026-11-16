@@ -121,7 +121,14 @@ final class KitManager{
     }
     public function execute(CommandSender $sender,string $command,array $args) : bool{
         try{
-            if($command==='kitadmin' || ($command==='kit' && in_array(strtolower($args[0]??''),['create','delete','edit'],true))){(new KitAdmin($this->core,$this))->execute($sender,$args,$command==='kit');return true;}
+            if($command==='kitadmin'){
+                if(!$sender instanceof Player){throw new DomainException('/kitadmin solo esta disponible en el juego.');}
+                if($args!==[]){throw new DomainException('Usa /kitadmin sin subcomandos: toda la administracion esta en la GUI.');}
+                (new KitAdminMenu($this->core,$this))->open($sender);return true;
+            }
+            if($command==='kit' && in_array(strtolower($args[0]??''),['create','delete','edit'],true)){
+                (new KitAdmin($this->core,$this))->execute($sender,$args,true);return true;
+            }
             if(!$sender instanceof Player){throw new DomainException('Este comando requiere un jugador.');}
             $menus=new KitMenus($this->core,$this);$sub=strtolower($args[0]??'');
             if($sub===''){$menus->open($sender);}elseif($sub==='preview'){$menus->preview($sender,strtolower($args[1]??''));}
