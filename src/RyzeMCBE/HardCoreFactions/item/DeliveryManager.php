@@ -82,11 +82,6 @@ final class DeliveryManager{
                     // Keep the durable prize in the outbox; never drop it on the ground.
                     unset($this->processing[$id]);return;
                 }
-                if(($record['action']['type']??'')==='kit' && !\RyzeMCBE\HardCoreFactions\kit\KitManager::fits($player,ItemCodec::decodeAll($record['items']),ItemCodec::decodeAll($record['armor']))){
-                    $this->actionOutcome($record,false);
-                    unset($this->records[$id],$this->ready[$id],$this->processing[$id]);$this->stage();$this->storage->flush();
-                    $player->sendMessage('§cNo tienes espacio suficiente para recibir el kit.');return;
-                }
                 $debits = ItemCodec::decodeAll($record["debitItems"] ?? []);
                 if(!self::canDebit($player,$debits)){
                     $this->actionOutcome($record,false);

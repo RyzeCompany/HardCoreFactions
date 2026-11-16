@@ -14,12 +14,14 @@ use RyzeMCBE\HardCoreFactions\storage\StateStore;
 final class KitManager{
     private array $kits;
     private array $cooldowns;
+    private array $claimedAt;
     private array $categories;
     private array $menus;
     private int $revision=0;
     public function __construct(private HardCoreFactions $core,private StateStore $storage){
         $this->kits=$storage->collection('kits');$this->cooldowns=$storage->collection('kit-cooldowns');
         $this->categories=$storage->collection('kit-categories');$this->menus=$storage->collection('kit-menus');
+        $this->claimedAt=$storage->collection('kit-claim-times');
         foreach($this->kits as $id=>&$kit){$kit+=['category'=>'general','cooldown'=>14400,'description'=>'','slot'=>-1,'order'=>0,'enabled'=>true,'icon'=>''];}unset($kit);
         if($this->kits!==[] && !isset($this->categories['general'])){$this->categories['general']=self::categoryRecord('general','&6General');}
     }
@@ -38,7 +40,15 @@ final class KitManager{
     public function revision() : int{return $this->revision;}
     public static function sorted(array $records) : array{uasort($records,static fn(array $a,array $b):int=>[($a['slot']??-1)<0?999:$a['slot'],$a['order']??0,$a['name']]<=>[($b['slot']??-1)<0?999:$b['slot'],$b['order']??0,$b['name']]);return $records;}
     public function inCategory(string $id) : array{return array_filter($this->kits(),static fn(array $r):bool=>$r['category']===$id);}
-    public function remaining(Player $p,string $id) : int{return max(0,(int)($this->cooldowns[FactionManager::uuid($p)][$id]??0)-time());}
+    public static function effectiveCooldown(int $configured,bool $sotw) : int{return $sotw?3600:$configured;}
+    public function remaining(Player $p,string $id) : int{
+        $uuid=FactionManager::uuid($p);
+        if(isset($this->claimedAt[$uuid][$id]) && isset($this->kits[$id])){
+            return max(0,(int)$this->claimedAt[$uuid][$id]+self::effectiveCooldown((int)$this->kits[$id]['cooldown'],$this->core->getGameplayManager()->sotw())-time());
+        }
+        // Previous beta entries carry an expiry only. Preserve their original deadline.
+        return max(0,(int)($this->cooldowns[$uuid][$id]??0)-time());
+    }
     public static function permitted(Player $p,string $permission) : bool{return $permission==='' || strtolower($permission)==='none' || $p->hasPermission($permission);}
     public function menu(string $id) : array{return $this->menus[$id]??['title'=>$id==='categories'?'&6&lKITS':'&8Kits: '.($this->categories[$id]['format']??$id),'rows'=>6];}
     public function putMenu(string $id,array $r) : void{
@@ -59,10 +69,11 @@ final class KitManager{
     }
     public function delete(string $id,bool $category=false) : void{
         if($category){if($this->inCategory($id)!==[]){throw new DomainException('La categoria todavia contiene kits.');}unset($this->categories[$id],$this->menus[$id]);}
-        else{unset($this->kits[$id]);foreach($this->cooldowns as &$records){unset($records[$id]);}unset($records);}$this->save();
+        else{unset($this->kits[$id]);foreach($this->cooldowns as &$records){unset($records[$id]);}unset($records);foreach($this->claimedAt as &$records){unset($records[$id]);}unset($records);}$this->save();
     }
     public function reset(?string $owner,?string $kit) : void{
-        foreach($this->cooldowns as $uuid=>&$records){if($owner!==null && $owner!==$uuid){continue;}if($kit===null){$records=[];}else{unset($records[$kit]);}}unset($records);$this->save();
+        foreach($this->cooldowns as $uuid=>&$records){if($owner!==null && $owner!==$uuid){continue;}if($kit===null){$records=[];}else{unset($records[$kit]);}}unset($records);
+        foreach($this->claimedAt as $uuid=>&$records){if($owner!==null && $owner!==$uuid){continue;}if($kit===null){$records=[];}else{unset($records[$kit]);}}unset($records);$this->save();
     }
     public function layout(?string $category,array $slots,int $revision) : void{
         if($revision!==$this->revision){throw new DomainException('El catalogo cambio. Abre el editor de nuevo.');}
@@ -73,7 +84,7 @@ final class KitManager{
         foreach($slots as $id=>$slot){if($category===null){$this->categories[$id]['slot']=$slot;$this->categories[$id]['order']=$order++;}else{$this->kits[$id]['slot']=$slot;$this->kits[$id]['order']=$order++;}}$this->save();
     }
     private function save() : void{
-        ++$this->revision;$this->storage->replace('kits',$this->kits);$this->storage->replace('kit-categories',$this->categories);$this->storage->replace('kit-menus',$this->menus);$this->storage->replace('kit-cooldowns',$this->cooldowns);$this->storage->flush();
+        ++$this->revision;$this->storage->replace('kits',$this->kits);$this->storage->replace('kit-categories',$this->categories);$this->storage->replace('kit-menus',$this->menus);$this->storage->replace('kit-cooldowns',$this->cooldowns);$this->storage->replace('kit-claim-times',$this->claimedAt);$this->storage->flush();
     }
     public static function fits(Player $p,array $items,array $armor) : bool{
         $required=count($items);foreach($armor as $slot=>$item){if(!$p->getArmorInventory()->getItem($slot)->isNull()){++$required;}}
@@ -86,16 +97,27 @@ final class KitManager{
         if(!$force && (!$r['enabled'] || !($category['enabled']??false))){$p->sendMessage('§cEse kit esta deshabilitado.');return;}
         $free=$this->core->getGameplayManager()->eventRemaining('freekits')>0;
         if(!$force && !$free && (!self::permitted($p,$r['permission']) || !self::permitted($p,$category['permission']))){$p->sendMessage('§cNo tienes permiso para usar este kit.');return;}
-        if(!$force && $r['cooldown']>0 && $this->remaining($p,$id)>0){$p->sendMessage('§cDebes esperar '.\RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($this->remaining($p,$id),true).'.');return;}
+        if(!$force && $this->remaining($p,$id)>0){$p->sendMessage('§cDebes esperar '.\RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($this->remaining($p,$id),true).'.');return;}
         $items=ItemCodec::decodeAll($r['items']);$armor=ItemCodec::decodeAll($r['armor']);
         if($items===[] && $armor===[]){$p->sendMessage('§cEse kit no contiene objetos.');return;}
-        if(!self::fits($p,$items,$armor)){$p->sendMessage('§cNo tienes espacio suficiente para recibir el kit.');return;}
-        $until=$force || $r['cooldown']===0?0:time()+$r['cooldown'];$previous=$this->cooldowns[$uuid][$id]??0;
-        if($until>0){$this->cooldowns[$uuid][$id]=$until;$this->storage->replace('kit-cooldowns',$this->cooldowns);}
-        $this->core->getDeliveryManager()->queue($uuid,$items,$armor,messages:['§aRecibiste el kit '.DefaultCatalogue::text($r['format']).'§a.'],action:['type'=>'kit','kit'=>$id,'until'=>$until,'previous'=>$previous]);
+        // DeliveryManager persists the inventory receipt first; overflow is dropped once after SQL confirmation.
+        $now=time();$duration=self::effectiveCooldown((int)$r['cooldown'],$this->core->getGameplayManager()->sotw());
+        $until=$force || $duration===0?0:$now+$duration;
+        $previous=$this->cooldowns[$uuid][$id]??0;$previousClaimed=$this->claimedAt[$uuid][$id]??0;
+        if($until>0){
+            $this->cooldowns[$uuid][$id]=$until;$this->claimedAt[$uuid][$id]=$now;
+            $this->storage->replace('kit-cooldowns',$this->cooldowns);
+            $this->storage->replace('kit-claim-times',$this->claimedAt);
+        }
+        $this->core->getDeliveryManager()->queue($uuid,$items,$armor,messages:['§aRecibiste el kit '.DefaultCatalogue::text($r['format']).'§a.'],action:['type'=>'kit','kit'=>$id,'until'=>$until,'previous'=>$previous,'previousClaimed'=>$previousClaimed]);
     }
     public function deliveryFailed(string $uuid,array $action) : void{
-        if(($action['until']??0)>0 && ($this->cooldowns[$uuid][$action['kit']]??0)===$action['until']){$this->cooldowns[$uuid][$action['kit']]=$action['previous']??0;$this->storage->replace('kit-cooldowns',$this->cooldowns);}
+        if(($action['until']??0)>0 && ($this->cooldowns[$uuid][$action['kit']]??0)===$action['until']){
+            $this->cooldowns[$uuid][$action['kit']]=$action['previous']??0;
+            if(($action['previousClaimed']??0)>0){$this->claimedAt[$uuid][$action['kit']]=$action['previousClaimed'];}
+            else{unset($this->claimedAt[$uuid][$action['kit']]);}
+            $this->storage->replace('kit-cooldowns',$this->cooldowns);$this->storage->replace('kit-claim-times',$this->claimedAt);
+        }
     }
     public function execute(CommandSender $sender,string $command,array $args) : bool{
         try{

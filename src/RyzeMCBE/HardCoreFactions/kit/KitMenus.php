@@ -33,7 +33,7 @@ final class KitMenus{
             $items[$slot]=$this->icon($r,'chest')->setCustomName(($id===$selected?'§a':'').DefaultCatalogue::text($r['format']))->setLore([DefaultCatalogue::text($r['description'])]);$actions[$slot]=['category',$id];}
         $definitions=array_filter($this->kits->inCategory($selected),static fn(array $r):bool=>$r['enabled']);
         foreach($definitions as $id=>$r){$slot=$this->slot($r['slot'],self::KIT_SLOTS,$items);if($slot===null){continue;}
-            $items[$slot]=$this->icon($r,'paper')->setCustomName(DefaultCatalogue::text($r['format']))->setLore([DefaultCatalogue::text($r['description']),'§7Cooldown: '.\RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time($r['cooldown'],true),$this->available($p,$id,$r),'§7Haz clic para reclamar.']);$actions[$slot]=['kit',$id];}
+            $items[$slot]=$this->icon($r,'paper')->setCustomName(DefaultCatalogue::text($r['format']))->setLore([DefaultCatalogue::text($r['description']),'§7Cooldown: '.\RyzeMCBE\HardCoreFactions\presentation\ScoreRows::time(KitManager::effectiveCooldown((int)$r['cooldown'],$this->core->getGameplayManager()->sotw()),true),$this->available($p,$id,$r),'§7Haz clic para reclamar.']);$actions[$slot]=['kit',$id];}
         if($definitions===[]){$items[22]=DefaultCatalogue::material('barrier')->setCustomName('§cSin kits disponibles');}
         $this->core->getMenuManager()->catalogue($p,DefaultCatalogue::text($this->kits->menu('categories')['title']),$items,function(Player $p,int $slot) use($actions):void{
             if(!isset($actions[$slot])){return;}[$type,$id]=$actions[$slot];
