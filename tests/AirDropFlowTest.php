@@ -15,7 +15,14 @@ $db=tempnam(sys_get_temp_dir(),'hcf-drop-');$folder=sys_get_temp_dir().'/hcf-dro
 [$core,$sql,$store,$server,$world]=flowCore($db,$folder,world:new AirDropTestWorld('world'));
 $a=new HcfPlayer('Alice',$world);$b=new HcfPlayer('Bob',$world);$server->players=['Alice'=>$a,'Bob'=>$b];
 foreach($server->players as $p){$core->getFactionManager()->observe($p);}$sql->drain();
-$m=$core->getAirDropManager();$a->getInventory()->setItem(0,$m->token(2));$clicked=new Position(500,64,500,$world);$target=new Position(500,65,500,$world);
+$m=$core->getAirDropManager();
+$seed=$store->collection('airdrop-loot')['default']['entries']??[];
+dropCheck(count($seed)===8,'nueva instalacion prepara ocho premios AirDrop en SQL');
+// Validate an administrator intentionally leaving the catalog empty: it must stay empty.
+$empty=['version'=>'empty-admin','entries'=>[]];
+(new ReflectionProperty($m,'loot'))->setValue($m,$empty);
+$store->replace('airdrop-loot',['default'=>$empty]);$store->flush();$sql->drain();
+$a->getInventory()->setItem(0,$m->token(2));$clicked=new Position(500,64,500,$world);$target=new Position(500,65,500,$world);
 $caught=false;try{$m->activate($a,$clicked);}catch(DomainException $e){$caught=$e->getMessage()==='airdrop_loot_empty';}
 dropCheck($caught&&$a->getInventory()->getItem(0)->getCount()===2&&$store->collection('airdrops')===[],'loot vacio no consume token ni crea despliegue');
 dropLoot($m,$store);$store->flush();$sql->drain();
