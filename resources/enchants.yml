@@ -1,24 +1,23 @@
 # Efectos y tienda de custom enchants. Las compras usan el balance del nucleo.
 # Todos los libros se venden en nivel I; dos libros iguales del mismo nivel
 # se combinan para subir uno, respetando el maximo de cada encantamiento.
-# null = sin precio configurado y compra deshabilitada para ese libro.
-# Cambia cada null por un entero positivo y ejecuta /hcf reload.
+# Precios iniciales Legends HCF: null deshabilita las compras. Ajusta y usa /hcf reload.
 shop:
   prices:
-    speed: null
-    fire_resistance: null
-    invisibility: null
-    jump_boost: null
-    night_vision: null
-    glowing: null
-    implants: null
-    gappler: null
-    nutrition: null
-    water_breathing: null
-    smelting_touch: null
-    recover: null
-    rage: null
-    gears: null
+    speed: 12000
+    fire_resistance: 10000
+    invisibility: 16000
+    jump_boost: 12000
+    night_vision: 5000
+    glowing: 8000
+    implants: 25000
+    gappler: 28000
+    nutrition: 18000
+    water_breathing: 5000
+    smelting_touch: 22000
+    recover: 35000
+    rage: 50000
+    gears: 45000
 
 # Estos valores de Implants, Nutrition y Recover son un balance inicial
 # configurable: las capturas no indican cantidades, probabilidades o duraciones.
