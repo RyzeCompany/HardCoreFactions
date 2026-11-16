@@ -38,7 +38,7 @@ $crates->execute($a,'crate',['remove','test']);$crates->breakBlock($b,$second);
 catCheck($crates->at($first)===null && $crates->at($second)===null,'retirar por nombre cancela colocaciones antiguas pendientes de otros administradores');
 $crates->execute($a,'crate',['place','test']);$crates->breakBlock($a,$second);$sql->drain();
 $full=[];for($i=0;$i<36;++$i){$full[$i]=new Item('stone');}
-$a->getInventory()->setContents($full);$kits->claim($a,'fresh');$kits->claim($a,'fresh');
+$a->getInventory()->setContents($full);$a->getInventory()->full=true;$kits->claim($a,'fresh');$kits->claim($a,'fresh');
 catCheck($kits->remaining($a,'fresh')>3500 && $core->getDeliveryManager()->pending($a)
     && count($a->getInventory()->getContents())===36,'kit con inventario lleno espera recibo SQL y bloquea doble reclamacion');
 $sql->drain();
@@ -47,8 +47,8 @@ catCheck($kits->remaining($a,'fresh')>3500 && !$core->getDeliveryManager()->pend
     'kit confirmado entrega armadura y suelta excedente una sola vez');
 $previousDrops=count($world->drops);
 $kits->reset('alice','fresh');$sql->drain();
-$a->getInventory()->clearAll();$a->getArmorInventory()->clearAll();$kits->claim($a,'fresh');
-$a->getInventory()->setContents($full);$sql->drain();
+$a->getInventory()->full=false;$a->getInventory()->clearAll();$a->getArmorInventory()->clearAll();$kits->claim($a,'fresh');
+$a->getInventory()->setContents($full);$a->getInventory()->full=true;$sql->drain();
 catCheck($kits->remaining($a,'fresh')>3500 && !$core->getDeliveryManager()->pending($a)
     && count($world->drops)>$previousDrops,'si se llena durante COMMIT el excedente se suelta sin cancelar cooldown');
 $kits->delete('fresh');$crates->execute($a,'crate',['delete','other']);$kits->installDefaults($catalog);$crates->installDefaults($catalog);$sql->drain();
