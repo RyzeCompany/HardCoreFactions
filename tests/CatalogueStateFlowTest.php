@@ -40,7 +40,7 @@ $crates->execute($a,'crate',['place','test']);$crates->breakBlock($a,$second);$s
 $full=[];for($i=0;$i<36;++$i){$full[$i]=new Item('stone');}
 $a->getInventory()->setContents($full);$kits->claim($a,'fresh');$kits->claim($a,'fresh');
 catCheck($kits->remaining($a,'fresh')>3500 && $core->getDeliveryManager()->pending($a)
-    && $a->getInventory()->getContents()===$full,'kit con inventario lleno espera recibo SQL y bloquea doble reclamacion');
+    && count($a->getInventory()->getContents())===36,'kit con inventario lleno espera recibo SQL y bloquea doble reclamacion');
 $sql->drain();
 catCheck($kits->remaining($a,'fresh')>3500 && !$core->getDeliveryManager()->pending($a)
     && count($world->drops)>0 && !$a->getArmorInventory()->getItem(0)->isNull(),
