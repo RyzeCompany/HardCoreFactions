@@ -96,8 +96,8 @@ foreach($iterator as $file){
     $phar->addFromString("src/RyzeMCBE/HardCoreFactions/libs/invmenu/" . $relative, $code);
 }
 $phar->addFile($invmenu . "/LICENSE", "licenses/InvMenu-LICENSE");
-$phar->addFromString("licenses/InvMenu-NOTICE", "InvMenu v4.7.6, Muqsit and RyzeCompany, GPL-3.0-only.\n" .
-    "Source: https://github.com/RyzeCompany/InvMenu\nRevision: 401777692414cb7849e0ef9e03327673e2d43c7b\n" .
+$phar->addFromString("licenses/InvMenu-NOTICE", "InvMenu unreleased legacy-GUI test commit, Muqsit and RyzeCompany, GPL-3.0-only.\n" .
+    "Source: https://github.com/RyzeCompany/InvMenu\nRevision: 9df85f4043c5249199fad3de08a5295150d21886\n" .
     "Pinned checkout, namespaces relocated to RyzeMCBE\\HardCoreFactions\\libs\\invmenu during packaging.\n");
 
 // Shade CortexPE/Commando for the RyzeMP beta.6 ParameterizedCommand adapter.
