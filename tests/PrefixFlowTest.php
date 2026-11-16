@@ -118,7 +118,7 @@ prefixCheck($menu->getInventory()->getSize() === 54 && str_contains($menu->getIn
     $menu->getInventory()->getItem(0)->kind === 'magenta_stained_glass_pane', 'InvMenu real muestra catalogo centrado con bordes, colores y balance, omitiendo productos deshabilitados');
 $manager->open($other); prefixMenu($other); $moneyBeforeGui = $state->balance('other');
 $locked = implode(' ', prefixMenu($other)->getInventory()->getItem(11)->getLore());
-prefixCheck(str_contains($locked, '§cLOCK') && str_contains($locked, '$75') && str_contains($locked, 'store.kirosmc.cc'),
+prefixCheck(str_contains($locked, '§cLOCK') && str_contains($locked, '$75') && str_contains($locked, 'store.legendsmc.site'),
     'prefijo bloqueado muestra precio, LOCK rojo y tienda');
 foreach(prefixMenu($other)->getInventory()->getItem(11)->getLore() as $line){prefixCheck(str_starts_with($line, '§r'), 'cada linea del lore restablece el formato para evitar cursiva');}
 prefixClick($core, $other, 11); $confirmation = prefixMenu($other);
@@ -230,7 +230,7 @@ $other->permissionOverrides['hardcorefactions.prefix.expensive'] = false; $other
 $manager->applyConfiguration($definitions, $menuSettings);
 file_put_contents($folder . '/prefixes.yml', yaml_emit(['prefixes' => ['legacy' => ['text' => '[Legacy]', 'price' => 5]]]));
 $legacyManager = new PrefixManager($core, $store); $legacyManager->open($other); $legacyMenu = prefixMenu($other);
-prefixCheck(str_contains(implode(' ', $legacyMenu->getInventory()->getItem(10)->getLore()), 'store.kirosmc.cc') && $legacyMenu->getInventory()->getItem(11)->isNull(),
+prefixCheck(str_contains(implode(' ', $legacyMenu->getInventory()->getItem(10)->getLore()), 'store.legendsmc.site') && $legacyMenu->getInventory()->getItem(11)->isNull(),
     'configuracion existente sin menu usa el nuevo lore sin agregar productos ni sobrescribir el archivo');
 $other->removeCurrentWindow();
 prefixCheck($sql->waitCalls === 0, 'compras y seleccion no bloquean el hilo esperando SQLite');
