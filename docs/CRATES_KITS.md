@@ -36,20 +36,15 @@ El catalogo incluido en `resources/default-catalogue.json` se instala una sola v
 
 La primera instalacion agrega solo los nombres que falten y conserva registros anteriores. Actualizar, reiniciar o volver a llamar al instalador no sobrescribe ediciones ni restaura defaults eliminados. No se deben borrar los marcadores para recargar la configuracion. Los objetos usan NBT nativo de RyzeMP serializado en las filas SQLite; no se intenta leer NBT binario de Allay/Engine.
 
-Las entregas reutilizan el outbox y los recibos del inventario nativo. La llave o el package se debita una vez despues del COMMIT. Los kits verifican espacio antes de iniciar la entrega y otra vez al confirmarla; si el espacio cambia, se restaura el cooldown anterior. Las piezas ocupadas de armadura se entregan al inventario sin reemplazarlas.
+Las entregas reutilizan el outbox y los recibos del inventario nativo. La llave o el package se debita una vez despues del COMMIT. Los kits se entregan mediante un recibo SQL/nativo incluso con el inventario lleno: el excedente se suelta una vez confirmada la transición. Los premios de tiempo y reclaims conservan su requisito de espacio. Las piezas ocupadas de armadura se entregan al inventario sin reemplazarlas.
 
 ## Comandos
 
 - `/gkit`, `/kits` y `/kit`: menu combinado de 54 espacios con interfaz clasica; formularios de categorias/kits con interfaz Pocket.
 - `/gkit <kit|categoria>`, `/gkit preview <kit>`, `/gkit cooldowns`.
-- `/kitadmin create <kit> <categoria> <segundos> <permiso|none>` captura inventario y armadura.
-- `/kitadmin save|edit|delete|seticon|enable|disable <kit>`.
-- `/kitadmin setdisplay|setdescription|setpermission|setcooldown|setcategory <kit> <valor>`.
-- `/kitadmin give|giveforce|resetcooldown <jugador> <kit>`. Ambas entregas administrativas ignoran permiso, estado y cooldown del kit, como en la referencia; necesitan espacio.
-- `/kitadmin resetcooldowns <jugador>`, `/kitadmin resetglobal <kit>`.
-- `/kitadmin category create <categoria> <nombre>`, `category edit|delete|seticon|enable|disable <categoria>`, `category list`.
-- `/kitadmin layout <categoria>`, `/kitadmin category layout`: mover iconos y cerrar para guardar. No se permite extraerlos al inventario personal. Cada icono debe permanecer exactamente una vez.
-- `/kitadmin setsize <categoria> <3|6>`, `settitle <categoria> <titulo>`, `category setsize <3|6>`, `category settitle <titulo>`. Los tamaños se aplican al editor y a los ajustes por categoria; la vista clasica combinada conserva sus 54 espacios, como en Java.
+- `/kitadmin`: abre una **GUI única** de administración, sin subcomandos. Permite crear, editar y borrar kits/categorías; capturar inventario y armadura, elegir iconos, habilitar/deshabilitar, cambiar permiso, nombre, lore y cooldown mediante Forms; entregar kits a un jugador, reiniciar cooldowns y organizar iconos. La navegación entre páginas del menú utiliza el mismo cofre. Solo OP.
+- Durante **SOTW**, reclamar cualquier kit genera un cooldown de una hora. Fuera de SOTW se vuelve a calcular desde el momento del reclamo con su cooldown normal. Los registros de fechas se guardan en la colección SQLite `kit-claim-times` sin migración de esquema.
+- **Inventario lleno:** la entrega confirmada permite el kit. Los objetos que no caben se sueltan en el suelo al finalizar el recibo SQL/nativo; no se consume otra vez el kit y el cooldown no se duplica. Se conserva el tratamiento de recibos pendiente ante reinicios.
 - `/crate create <nombre> <color> <premios> <HOPPER|CHEST|DOUBLE_CHEST>`, `/crate list`, `/crate preview <crate>`.
 - `/crate place <crate>`, `/crate remove <namecrate>`, `/crate delete <crate>`.
 - `/crate edit content|keyitem <crate>`, `/crate edit rewards|hologram|effect <crate> <valor>`.
