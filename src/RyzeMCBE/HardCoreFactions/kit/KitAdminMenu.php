@@ -119,6 +119,7 @@ final class KitAdminMenu{
             16=>['barrier','§cEliminar kit'],
             19=>['map','§bVista previa'],
             20=>['chest','§eOrganizar kits de su categoria'],
+            21=>['clock','§bReiniciar cooldown de un jugador'],
             48=>['arrow','§eVolver a todos los kits']
         ];
         foreach($options as $slot=>[$material,$label]){$items[$slot]=$this->item($material,$label);}
@@ -141,6 +142,7 @@ final class KitAdminMenu{
             });return;}
             if($slot===19){$this->preview($viewer,$id);return;}
             if($slot===20){$this->layout($viewer,$current['category']);return;}
+            if($slot===21){$this->resetPlayer($viewer,$id);return;}
         });
     }
     private function preview(Player $p,string $id) : void{
@@ -204,6 +206,17 @@ final class KitAdminMenu{
                 if($target===null || !$target->isConnected()){throw new DomainException('Jugador no conectado.');}
                 $this->kits->claim($target,$id,true);$this->kit($viewer,$id);
             },'§5LEGENDS | Entregar '.$id);
+    }
+    private function resetPlayer(Player $p,string $id) : void{
+        $version=$this->kits->revision();
+        $this->form($p,[['type'=>'input','text'=>'Jugador conectado','placeholder'=>'Nombre']],
+            function(Player $viewer,array $data) use($id,$version):void{
+                $this->unchanged($version);
+                $target=$this->core->getServer()->getPlayerExact(trim($data[0]));
+                if($target===null || !$target->isConnected()){throw new DomainException('Jugador no conectado.');}
+                $this->kits->reset(\RyzeMCBE\HardCoreFactions\faction\FactionManager::uuid($target),$id);
+                $viewer->sendMessage('§aCooldown de '.$id.' reiniciado para '.$target->getName().'.');$this->kit($viewer,$id);
+            },'§5LEGENDS | Reset cooldown');
     }
     private function categories(Player $p) : void{
         $records=$this->kits->categories();$items=[4=>$this->item('book','§dCategorias de kits')];$actions=[];
