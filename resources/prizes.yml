@@ -4,6 +4,6 @@ rewards:
   reward-30m: {slot: 20, time-seconds: 1800, crate: king, amount: 2, name: King}
   reward-1h: {slot: 21, time-seconds: 3600, crate: mythic, amount: 2, name: Mythic}
   reward-2h: {slot: 22, time-seconds: 7200, crate: legends, amount: 1, name: Legends}
-  reward-3h-zeus: {slot: 23, time-seconds: 10800, crate: zeus, amount: 10, name: Zeus}
+  reward-3h-zeus: {slot: 23, time-seconds: 10800, crate: zeus, amount: 1, name: Zeus}
   reward-3h-infernal: {slot: 24, time-seconds: 10800, crate: infernal, amount: 1, name: Infernal}
   reward-4h: {slot: 30, time-seconds: 14400, crate: koth, amount: 1, name: KOTH}
