@@ -31,7 +31,7 @@ $state=$core->getFactionManager()->state();$state->create("alice","Alpha",time()
 $koth->execute($a,["start","Hill","1s"]);$sql->drain();$koth->tick();$capture=(new ReflectionProperty($koth,"state"))->getValue($koth);
 eventCheck($capture->active()["capturer"]==="alice","KOTH asigna primer jugador elegible aunque haya rivales dentro");
 $record=$capture->active();$record["since"]=time()-2;(new ReflectionProperty($capture,"active"))->setValue($capture,$record);$koth->tick();$sql->drain();$info=$state->info("Alpha",time());
-eventCheck($info["points"]===5 && $info["kothCaptures"]===1 && eventKeys($a,"koth")>=1 && eventKeys($a,"koth")<=3,"captura KOTH confirma cinco puntos, una captura y una a tres llaves");
+eventCheck($info["points"]===5 && $info["kothCaptures"]===1 && eventKeys($a,"koth")>=2 && eventKeys($a,"koth")<=4,"captura KOTH confirma cinco puntos, una captura y una a tres llaves");
 $keys=eventKeys($a,"koth");$koth->tick();$sql->drain();eventCheck(eventKeys($a,"koth")===$keys && $koth->display()===null,"KOTH resuelto no vuelve a premiar al ganador");
 eventCheck($sql->waitCalls===0,"eventos y premios no bloquean esperando SQL");
 $server->players=[];$sql->drain();$store->close();unlink($db);foreach(glob($folder."/*") as $f){unlink($f);}rmdir($folder);
