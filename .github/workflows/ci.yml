@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: RyzeCompany/InvMenu
-          ref: 401777692414cb7849e0ef9e03327673e2d43c7b
+          ref: 9df85f4043c5249199fad3de08a5295150d21886
           path: .build-deps/invmenu
           persist-credentials: false
       - uses: actions/checkout@v4
