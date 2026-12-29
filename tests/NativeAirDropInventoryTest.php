@@ -46,12 +46,17 @@ $other=new DispenserInventory($inventory->getHolder());
 inventoryCheck($identify->invoke($manager,$other)===null,'inventario ajeno en mismas coordenadas no suplanta el AirDrop');
 $virtualDispenser=new DispenserInventory(new Position(0,0,0,null));
 inventoryCheck($identify->invoke($manager,$virtualDispenser)===null,'dispensador sin mundo no provoca AssumptionFailedError');
-$hopper=(new ReflectionClass(\pocketmine\block\Hopper::class))->newInstanceWithoutConstructor();
-$item=new \pocketmine\item\Item(new \pocketmine\item\ItemIdentifier(99999),'Test');
-$normal=new \pocketmine\event\inventory\HopperTransferItemEvent($hopper,$menu,0,$virtualDispenser,0,$item);$manager->onHopper($normal);
-inventoryCheck(!$normal->isCancelled(),'tolva con inventarios sin mundo se ignora sin bloquear la transferencia');
-$protected=new \pocketmine\event\inventory\HopperTransferItemEvent($hopper,$menu,0,$inventory,0,$item);$manager->onHopper($protected);
-inventoryCheck($protected->isCancelled(),'tolva hacia un AirDrop real conserva la proteccion contra extracciones');
+if(!class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){throw new RuntimeException('RyzeMP debe incluir HopperTransferItemEvent');}
+{
+    $hopper=(new ReflectionClass(\pocketmine\block\Hopper::class))->newInstanceWithoutConstructor();
+    $item=new \pocketmine\item\Item(new \pocketmine\item\ItemIdentifier(99999),'Test');
+    $normal=new \pocketmine\event\inventory\HopperTransferItemEvent($hopper,$menu,0,$virtualDispenser,0,$item);
+    $manager->onHopper($normal);
+    inventoryCheck(!$normal->isCancelled(),'tolva con inventarios sin mundo no bloquea transferencia');
+    $protected=new \pocketmine\event\inventory\HopperTransferItemEvent($hopper,$menu,0,$inventory,0,$item);
+    $manager->onHopper($protected);
+    inventoryCheck($protected->isCancelled(),'tolva hacia AirDrop se cancela cuando existe evento');
+}
 $reads=$world->tileReads;$world->testLoaded=false;
 inventoryCheck($identify->invoke($manager,$inventory)===null&&$world->tileReads===$reads,'mundo descargado se descarta antes de consultar tiles');
 $position=new Position(0,0,0,null);

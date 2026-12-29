@@ -1,16 +1,15 @@
 {
   "name": "ryzemcbe/hardcorefactions",
-  "description": "Nucleo HCF para el fork PocketMine-MP de RyzeMCBE (API 5)",
+  "description": "Legends HardCoreFactions para RyzeMP multiversion Bedrock (API 5)",
   "type": "project",
   "private": true,
   "require": {
     "php": "^8.1",
     "ext-sqlite3": "*",
-    "ext-mbstring": "*",
-    "ryzecompany/invmenu": "^4.7.6"
+    "ext-mbstring": "*"
   },
   "require-dev": {
-    "ryzemcbe/ryzemp": "^5.44.2-p1"
+    "ryzemcbe/ryzemp": "1.0.0-beta.6"
   },
   "autoload": {
     "psr-4": {
@@ -25,10 +24,10 @@
     },
     "sort-packages": true
   },
-  "repositories": {
-    "invmenu": {
+  "repositories": [
+    {
       "type": "vcs",
-      "url": "https://github.com/RyzeCompany/InvMenu.git"
+      "url": "https://github.com/RyzeCompany/RyzeMP.git"
     }
-  }
+  ]
 }

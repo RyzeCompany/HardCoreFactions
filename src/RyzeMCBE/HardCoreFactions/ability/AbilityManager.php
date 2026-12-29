@@ -136,19 +136,41 @@ final class AbilityManager implements Listener{
         $item=StringToItemParser::getInstance()->parse($data['item']);$item->setCustomName(str_replace('&','§',$data['name']));
         $item->setLore(array_map(static fn(string $s)=>str_replace('&','§',$s),$data['lore'] ?? []));return $item;
     }
-    public function open(Player $p) : void{
+    /** Existing ability items, navigated without reopening the native inventory. */
+    public function open(Player $p,int $requestedPage=0) : void{
         if(!$p->hasPermission('hardcorefactions.abilities.use')){$this->message($p,'command_no_permission');return;}
-        if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() || $this->core->getDeliveryManager()->pending($p) || $this->core->getLoggerManager()->isPending($p)){return;}
-        $now=$this->core->getServer()->getTick();$id=$p->getId();if(($this->opened[$id] ?? -20)>$now-10){return;}$this->opened[$id]=$now;
-        $items=[];$menu=$this->settings['menu'];$border=$this->decoration($menu['border']);
+        if(!$this->core->isReady() || !$p->isConnected() || !$p->isAlive() ||
+            $this->core->getDeliveryManager()->pending($p) || $this->core->getLoggerManager()->isPending($p)){return;}
+        $now=$this->core->getServer()->getTick();$id=$p->getId();
+        if($requestedPage===0 && ($this->opened[$id]??-20)>$now-10 && $this->core->getMenuManager()->dynamic($p)===null){return;}
+        $this->opened[$id]=$now;
+        $abilities=$this->core->getSpecialItemManager()->names();
+        $pages=max(1,(int)ceil(count($abilities)/28));
+        $page=max(0,min($requestedPage,$pages-1));
+        $menu=$this->settings['menu'];$border=$this->decoration($menu['border']);$items=[];
         for($slot=0;$slot<54;++$slot){$items[$slot]=clone $border;}
-        foreach(array_chunk($this->core->getSpecialItemManager()->names(),7) as $row=>$abilities){
-            if($row>=4){break;}$start=intdiv(9-count($abilities),2);
-            foreach($abilities as $col=>$ability){$items[($row+1)*9+$start+$col]=$this->core->getSpecialItemManager()->create($ability)[0];}
+        foreach(array_chunk(array_slice($abilities,$page*28,28),7) as $row=>$rowAbilities){
+            $start=(int)floor((9-count($rowAbilities))/2);
+            foreach($rowAbilities as $col=>$ability){
+                $items[($row+1)*9+$start+$col]=$this->core->getSpecialItemManager()->create($ability)[0];
+            }
         }
-        $items[45]=$this->decoration($menu['info']);$items[49]=$this->decoration($menu['close']);
-        $this->core->getMenuManager()->catalogue($p,str_replace('&','§',$menu['title']),$items);
+        $info=$this->decoration($menu['info']);
+        $info->setLore(array_merge($info->getLore(),['§r§7Abilities: §f'.count($abilities),
+            '§r§7Pagina: §f'.($page+1).'/'.$pages]));
+        $items[45]=$info;
+        if($page>0){$items[48]=\RyzeMCBE\HardCoreFactions\catalogue\DefaultCatalogue::material('arrow')
+            ->setCustomName('§ePagina anterior');}
+        if($page<$pages-1){$items[50]=\RyzeMCBE\HardCoreFactions\catalogue\DefaultCatalogue::material('arrow')
+            ->setCustomName('§ePagina siguiente');}
+        $items[49]=$this->decoration($menu['close']);
+        $this->core->getMenuManager()->catalogue($p,str_replace('&','§',$menu['title']),$items,
+            function(Player $viewer,int $slot) use($page,$pages):void{
+                if($slot===48 && $page>0){$this->open($viewer,$page-1);}
+                elseif($slot===50 && $page<$pages-1){$this->open($viewer,$page+1);}
+            },scope:'abilities');
     }
+
     private function npcCommand(Player $p,string $action) : void{
         if($this->busy){throw new DomainException('abilities_npc_busy');}
         if($action==='spawn' && $this->record!==null){throw new DomainException('abilities_npc_exists');}

@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace RyzeMCBE\HardCoreFactions\command;
 
-use CortexPE\Commando\BaseCommand;
-use CortexPE\Commando\BaseSubCommand;
+use RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand;
+use RyzeMCBE\HardCoreFactions\libs\commando\BaseSubCommand;
 use pocketmine\command\CommandSender;
+use pocketmine\command\parameter\ParameterizedCommand;
+use pocketmine\command\parameter\CommandParameter as RyzeMPCommandParameter;
 use pocketmine\player\Player;
 use pocketmine\network\mcpe\protocol\types\command\CommandOverload;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 
-final class HcfCommand extends BaseCommand{
+final class HcfCommand extends BaseCommand implements ParameterizedCommand{
     public function __construct(private HardCoreFactions $core, private CommandRegistry $registry, string $name, private array $definition, private object $metadata){
         parent::__construct($core, $name, $metadata->getDescription() ?? "", $metadata->getAliases());
         $this->setPermissionMessage($core->getMessages()->get("command_no_permission"));
@@ -33,9 +35,26 @@ final class HcfCommand extends BaseCommand{
         return parent::testPermissionSilent($target, $permission);
     }
     public function onRun(CommandSender $sender, string $aliasUsed, array $args) : void{
-        $this->core->dispatchHcfCommand($sender, $this->getName(), $this->getRawArguments());
+        $this->core->dispatchHcfCommand($sender, $this->getName(), array_values($args));
     }
-    /** Preserve correlated NPC variants through RyzeMP's native metadata API. */
+    /** RyzeMP beta.6 native API-5 command overloads; no PacketHooker is needed. */
+    public function getOverloads() : array{
+        $result=[];
+        foreach($this->definition["subs"] as $name=>$def){
+            $variants=$def["variants"]??[$def["args"]];
+            foreach($variants as $variant){
+                $parameters=[RyzeMPCommandParameter::enum("subcommand","hcf:".$this->getName().":".$name,
+                    HcfArgument::wireValues([$name,...$def["aliases"]]))];
+                foreach($variant as $spec){$parameters[]=(new HcfArgument($this->registry,$spec))->getRyzeMPParameter();}
+                $result[]=$parameters;
+            }
+        }
+        $root=[];
+        foreach($this->definition["args"] as $spec){$root[]=(new HcfArgument($this->registry,$spec))->getRyzeMPParameter();}
+        if($root!==[] || $result===[] || $this->getName()!=="crate"){$result[]=$root;}
+        return $result;
+    }
+    /** Legacy network overload representation retained for regression comparisons. */
     public function getNetworkOverloads(CommandSender $sender) : array{
         if(!$this->getOwningPlugin()->isEnabled() || !$this->testPermissionSilent($sender)){return [];}
         foreach($this->getConstraints() as $constraint){if(!$constraint->isVisibleTo($sender)){return [];}}
@@ -76,6 +95,6 @@ final class HcfSubCommand extends BaseSubCommand{
         foreach($this->definition["args"] as $position => $argument){$this->registerArgument($position, new HcfArgument($this->registry, $argument));}
     }
     public function onRun(CommandSender $sender, string $aliasUsed, array $args) : void{
-        $this->core->dispatchHcfCommand($sender, $this->rootName, $this->parent->getRawArguments());
+        $this->core->dispatchHcfCommand($sender, $this->rootName, [$this->getName(), ...array_values($args)]);
     }
 }

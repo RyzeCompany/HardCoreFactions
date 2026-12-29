@@ -41,8 +41,8 @@ $defaults=$store->collection('reclaims');
 legendsCheck(count($defaults)===17 && $defaults['default']['time']===86400
     && $defaults['partner']['time']===86400,'17 reclaims iniciales de 24h');
 $guest=ItemCodec::decodeAll($defaults['default']['items']);
-legendsCheck(count($guest)===7 && $guest[0]->getCount()===10
-    && $guest[5]->getCount()===10 && $guest[6]->getCount()===2,'reclaim Guest: llaves, packages y airdrops nativos');
+legendsCheck(count($guest)===5 && $guest[0]->getCount()===2
+    && $guest[4]->getCount()===1,'reclaim Guest equilibrado: seis llaves, sin packages ni airdrops gratis');
 $reclaim->installDefaults();$sql->drain();
 legendsCheck(count($store->collection('reclaims'))===17,'defaults idempotentes');
 $p=new HcfPlayer('Alice',$world);$server->players=['Alice'=>$p];

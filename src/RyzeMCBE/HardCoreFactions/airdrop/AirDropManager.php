@@ -46,7 +46,19 @@ final class AirDropManager implements Listener{
     private bool $stopped=false;
     public function __construct(private HardCoreFactions $core,private StateStore $storage){
         $core->saveResource('airdrops.yml');$this->settings=AirDropConfig::validate((new Config($core->getDataFolder().'airdrops.yml',Config::YAML))->getAll());
-        $this->loot=$storage->collection('airdrop-loot')['default']??['version'=>'','entries'=>[]];
+        $savedLoot=$storage->collection('airdrop-loot');
+        $this->loot=$savedLoot['default']??['version'=>'','entries'=>[]];
+        if(!array_key_exists('default',$savedLoot) && ($this->settings['initial-loot']??[])!==[]){
+            $items=[];
+            foreach($this->settings['initial-loot'] as $slot=>$definition){
+                $item=\RyzeMCBE\HardCoreFactions\catalogue\DefaultCatalogue::material($definition['item'])->setCount($definition['amount']);
+                $item->getNamedTag()->setInt(AirDropLoot::CHANCE,$definition['chance']);
+                $items[$slot]=$item;
+            }
+            $this->loot=['version'=>bin2hex(random_bytes(12)),'entries'=>AirDropLoot::entries($items)];
+            $storage->replace('airdrop-loot',['default'=>$this->loot]);
+            $storage->flush();
+        }
         if(!is_string($this->loot['version']??null)||!is_array($this->loot['entries']??null)){throw new \RuntimeException('Loot AirDrop SQL invalido.');}
         // Decode and validate operational data at startup, without drawing or executing commands.
         AirDropLoot::entries(AirDropLoot::editor($this->loot['entries']));

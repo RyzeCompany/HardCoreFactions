@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . "/support/TerritoryDoubles.php";
-require_once __DIR__ . "/support/CombatDoubles.php";
+require_once __DIR__ . "/support/FlowBootstrap.php";
 spl_autoload_register(static function(string $class) : void{
     $path = __DIR__ . "/../src/" . str_replace("\\", "/", $class) . ".php";
     if(is_file($path)){require_once $path;}

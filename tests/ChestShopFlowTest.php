@@ -45,5 +45,19 @@ $admin=new MenuPlayer('Admin',$world,$core->getMenuManager());$admin->permission
 $shops->execute($admin,'shop',['edit']);chestFinish($admin);$server->tick+=20;chestClick($core, $admin,2);chestFinish($admin);$server->tick+=20;chestClick($core, $admin,16);chestFinish($admin);$server->tick+=20;chestClick($core, $admin,34);chestFinish($admin);$server->tick+=20;chestClick($core, $admin,40);$sql->drain();chestFinish($admin);
 $added=$shops->entries('shop')[2];chestCheck($added['price']===101&&$added['quantity']===2&&ItemCodec::decode($added['item'])->kind==='diamond','editor de cofre crea producto y cambia precio y cantidad sin comandos extra');
 $server->tick+=20;chestClick($core, $admin,2);chestFinish($admin);$admin->permission=false;$server->tick+=20;chestClick($core, $admin,42);$sql->drain();chestCheck(count($shops->entries('shop'))===3,'retirar permiso durante la edicion impide guardar o eliminar');
+$viewer=new MenuPlayer('Viewer',$world,$core->getMenuManager());
+$viewer->permission=true;$viewer->permissionOverrides['hardcorefactions.shop']=true;
+$server->players['Viewer']=$viewer;
+$core->getFactionManager()->observe($viewer);$sql->drain();
+$server->tick+=20;$shops->execute($viewer,'shop',[]);
+$window=chestFinish($viewer)->getInventory();
+chestCheck($viewer->window===$window && $window->getSize()===54
+    && $window->getItem(4)->kind==='emerald'
+    && $window->getItem(27)->kind!=='air',
+    'GUI Shop muestra balance, categoria y productos en cofre doble');
+$server->tick+=20;chestClick($core,$viewer,10);
+chestCheck($viewer->window===$window,
+    'Navegar por categorias mantiene el mismo inventario nativo');
+$viewer->removeCurrentWindow();
 chestCheck($sql->waitCalls===0,'tienda y edicion nunca esperan el worker SQL');$server->players=[];$store->close();unlink($db);foreach(glob($folder.'/*') as $f){unlink($f);}rmdir($folder);
 }

@@ -105,30 +105,8 @@ final class CommandCatalog{
             'delete'=>$s([$kit],permission:'hardcorefactions.kit.admin',op:true),
             'edit'=>$s([$kit,$a('field','enum',false,['items','permission','format']),$a('value','text',true)],permission:'hardcorefactions.kit.admin',op:true)
         ];
-        $admin=[
-            'create'=>$s([$a('name'),$category,$a('seconds','integer'),$a('permission','permission')]),
-            'list'=>$s([$a('category','category',true)],player:false),
-            'setcooldown'=>$s([$kit,$a('seconds','integer')],player:false),
-            'setcategory'=>$s([$kit,$category],player:false),
-            'setpermission'=>$s([$kit,$a('permission','permission')],player:false),
-            'setdisplay'=>$s([$kit,$a('text','text')],player:false),
-            'setdescription'=>$s([$kit,$a('text','text')],player:false),
-            'resetcooldowns'=>$s([$player],player:false),'layout'=>$s([$category]),
-            'setsize'=>$s([$category,$a('rows','enum',false,['3','6'])],player:false),
-            'settitle'=>$s([$category,$a('title','text')],player:false),'refresh'=>$s(player:false),
-            'category'=>$s([$a('action','enum',false,['create','edit','delete','list','seticon','enable','disable','layout','setsize','settitle']),$a('value','text',true)],player:false)+[
-                'variants'=>[
-                    [$a('action','enum',false,['create']),$a('name'),$a('title','text')],
-                    [$a('action','enum',false,['edit','delete','seticon','enable','disable']),$category],
-                    [$a('action','enum',false,['list','layout'])],
-                    [$a('action','enum',false,['setsize']),$a('rows','enum',false,['3','6'])],
-                    [$a('action','enum',false,['settitle']),$a('title','text')]
-                ]
-            ]
-        ];
-        foreach(['save','edit','delete','seticon','enable','disable','resetglobal'] as $action){$admin[$action]=$s([$kit],player:!in_array($action,['enable','disable','resetglobal'],true));}
-        foreach(['give','giveforce','resetcooldown'] as $action){$admin[$action]=$s([$player,$kit],player:false);}
-        $definitions['kitadmin']=$root(subs:$admin,ingame:false,op:true);
+        // The native command is intentionally one GUI-only overload; no text subcommands.
+        $definitions['kitadmin']=$root(op:true);
         $definitions['crate']=$root(subs:[
             'create'=>$s([$a('name','string',true),$a('color','string',true),$a('rewards','integer',true),$a('menu','enum',true,['HOPPER','CHEST','DOUBLE_CHEST','1','2','3'])]),
             'list'=>$s(player:false),'effects'=>$s(player:false),'place'=>$s([$crate]),'remove'=>$s([$a('namecrate','crate_choice')],player:false),'delete'=>$s([$crate],player:false),

@@ -4,7 +4,6 @@ namespace RyzeMCBE\HardCoreFactions\airdrop;
 use pocketmine\block\tile\Dispenser;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\nbt\tag\ListTag;
-use pocketmine\network\mcpe\convert\TypeConverter;
 
 /** Native nine-slot display. SQLite owns its items; chunk snapshots never carry a second loot copy. */
 final class AirDropTile extends Dispenser{
@@ -17,8 +16,8 @@ final class AirDropTile extends Dispenser{
     protected function writeSaveData(CompoundTag $nbt) : void{
         $this->saveName($nbt);$nbt->setString('HCFAirDrop',$this->airdropId)->setTag('Items',new ListTag([]));
     }
-    public function addAdditionalSpawnData(CompoundTag $nbt, TypeConverter $typeConverter) : void{
-        parent::addAdditionalSpawnData($nbt, $typeConverter);$nbt->setString('id','Dispenser');
+    public function addAdditionalSpawnData(CompoundTag $nbt) : void{
+        parent::addAdditionalSpawnData($nbt);$nbt->setString('id','Dispenser');
     }
     protected function onBlockDestroyedHook() : void{$this->inventory->clearAll();}
 }

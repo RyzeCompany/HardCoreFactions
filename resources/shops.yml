@@ -1,0 +1,966 @@
+# Catálogo HCF predeterminado. Textos en messages/shop.yml; precios por lote.
+config-version: 1
+title: '@messages:shop.catalog.title'
+categories:
+- id: blocks
+  name: '@messages:shop.catalog.categories.blocks.name'
+  products:
+  - id: stone
+    name: '@messages:shop.catalog.categories.blocks.products.stone.name'
+    item: minecraft:stone
+    amount: 64
+    buy: 150
+  - id: cobblestone
+    name: '@messages:shop.catalog.categories.blocks.products.cobblestone.name'
+    item: minecraft:cobblestone
+    amount: 64
+    buy: 100
+  - id: stone_bricks
+    name: '@messages:shop.catalog.categories.blocks.products.stone_bricks.name'
+    item: minecraft:stone_bricks
+    amount: 64
+    buy: 250
+  - id: smooth_stone
+    name: '@messages:shop.catalog.categories.blocks.products.smooth_stone.name'
+    item: minecraft:smooth_stone
+    amount: 64
+    buy: 250
+  - id: quartz_block
+    name: '@messages:shop.catalog.categories.blocks.products.quartz_block.name'
+    item: minecraft:quartz_block
+    amount: 64
+    buy: 800
+  - id: quartz_bricks
+    name: '@messages:shop.catalog.categories.blocks.products.quartz_bricks.name'
+    item: minecraft:quartz_bricks
+    amount: 64
+    buy: 800
+  - id: obsidian
+    name: '@messages:shop.catalog.categories.blocks.products.obsidian.name'
+    item: minecraft:obsidian
+    amount: 16
+    buy: 800
+  - id: end_stone
+    name: '@messages:shop.catalog.categories.blocks.products.end_stone.name'
+    item: minecraft:end_stone
+    amount: 64
+    buy: 400
+  - id: end_bricks
+    name: '@messages:shop.catalog.categories.blocks.products.end_bricks.name'
+    item: minecraft:end_bricks
+    amount: 64
+    buy: 450
+  - id: brick_block
+    name: '@messages:shop.catalog.categories.blocks.products.brick_block.name'
+    item: minecraft:brick_block
+    amount: 64
+    buy: 350
+  - id: dirt
+    name: '@messages:shop.catalog.categories.blocks.products.dirt.name'
+    item: minecraft:dirt
+    amount: 64
+    buy: 80
+  - id: grass_block
+    name: '@messages:shop.catalog.categories.blocks.products.grass_block.name'
+    item: minecraft:grass_block
+    amount: 64
+    buy: 150
+  - id: sand
+    name: '@messages:shop.catalog.categories.blocks.products.sand.name'
+    item: minecraft:sand
+    amount: 64
+    buy: 100
+  - id: gravel
+    name: '@messages:shop.catalog.categories.blocks.products.gravel.name'
+    item: minecraft:gravel
+    amount: 64
+    buy: 100
+  - id: sandstone
+    name: '@messages:shop.catalog.categories.blocks.products.sandstone.name'
+    item: minecraft:sandstone
+    amount: 64
+    buy: 200
+  - id: netherrack
+    name: '@messages:shop.catalog.categories.blocks.products.netherrack.name'
+    item: minecraft:netherrack
+    amount: 64
+    buy: 100
+  - id: glowstone
+    name: '@messages:shop.catalog.categories.blocks.products.glowstone.name'
+    item: minecraft:glowstone
+    amount: 32
+    buy: 400
+  - id: sea_lantern
+    name: '@messages:shop.catalog.categories.blocks.products.sea_lantern.name'
+    item: minecraft:sea_lantern
+    amount: 32
+    buy: 500
+  - id: oak_log
+    name: '@messages:shop.catalog.categories.blocks.products.oak_log.name'
+    item: minecraft:oak_log
+    amount: 64
+    buy: 400
+  - id: oak_planks
+    name: '@messages:shop.catalog.categories.blocks.products.oak_planks.name'
+    item: minecraft:oak_planks
+    amount: 64
+    buy: 125
+  - id: spruce_log
+    name: '@messages:shop.catalog.categories.blocks.products.spruce_log.name'
+    item: minecraft:spruce_log
+    amount: 64
+    buy: 400
+  - id: spruce_planks
+    name: '@messages:shop.catalog.categories.blocks.products.spruce_planks.name'
+    item: minecraft:spruce_planks
+    amount: 64
+    buy: 125
+  - id: birch_log
+    name: '@messages:shop.catalog.categories.blocks.products.birch_log.name'
+    item: minecraft:birch_log
+    amount: 64
+    buy: 400
+  - id: birch_planks
+    name: '@messages:shop.catalog.categories.blocks.products.birch_planks.name'
+    item: minecraft:birch_planks
+    amount: 64
+    buy: 125
+  - id: jungle_log
+    name: '@messages:shop.catalog.categories.blocks.products.jungle_log.name'
+    item: minecraft:jungle_log
+    amount: 64
+    buy: 400
+  - id: jungle_planks
+    name: '@messages:shop.catalog.categories.blocks.products.jungle_planks.name'
+    item: minecraft:jungle_planks
+    amount: 64
+    buy: 125
+  - id: acacia_log
+    name: '@messages:shop.catalog.categories.blocks.products.acacia_log.name'
+    item: minecraft:acacia_log
+    amount: 64
+    buy: 400
+  - id: acacia_planks
+    name: '@messages:shop.catalog.categories.blocks.products.acacia_planks.name'
+    item: minecraft:acacia_planks
+    amount: 64
+    buy: 125
+  - id: dark_oak_log
+    name: '@messages:shop.catalog.categories.blocks.products.dark_oak_log.name'
+    item: minecraft:dark_oak_log
+    amount: 64
+    buy: 400
+  - id: dark_oak_planks
+    name: '@messages:shop.catalog.categories.blocks.products.dark_oak_planks.name'
+    item: minecraft:dark_oak_planks
+    amount: 64
+    buy: 125
+- id: glass
+  name: '@messages:shop.catalog.categories.glass.name'
+  products:
+  - id: glass
+    name: '@messages:shop.catalog.categories.glass.products.glass.name'
+    item: minecraft:glass
+    amount: 64
+    buy: 250
+  - id: glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.glass_pane.name'
+    item: minecraft:glass_pane
+    amount: 64
+    buy: 150
+  - id: white_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.white_stained_glass.name'
+    item: minecraft:white_stained_glass
+    amount: 64
+    buy: 300
+  - id: white_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.white_stained_glass_pane.name'
+    item: minecraft:white_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: orange_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.orange_stained_glass.name'
+    item: minecraft:orange_stained_glass
+    amount: 64
+    buy: 300
+  - id: orange_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.orange_stained_glass_pane.name'
+    item: minecraft:orange_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: magenta_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.magenta_stained_glass.name'
+    item: minecraft:magenta_stained_glass
+    amount: 64
+    buy: 300
+  - id: magenta_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.magenta_stained_glass_pane.name'
+    item: minecraft:magenta_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: light_blue_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.light_blue_stained_glass.name'
+    item: minecraft:light_blue_stained_glass
+    amount: 64
+    buy: 300
+  - id: light_blue_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.light_blue_stained_glass_pane.name'
+    item: minecraft:light_blue_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: yellow_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.yellow_stained_glass.name'
+    item: minecraft:yellow_stained_glass
+    amount: 64
+    buy: 300
+  - id: yellow_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.yellow_stained_glass_pane.name'
+    item: minecraft:yellow_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: lime_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.lime_stained_glass.name'
+    item: minecraft:lime_stained_glass
+    amount: 64
+    buy: 300
+  - id: lime_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.lime_stained_glass_pane.name'
+    item: minecraft:lime_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: pink_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.pink_stained_glass.name'
+    item: minecraft:pink_stained_glass
+    amount: 64
+    buy: 300
+  - id: pink_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.pink_stained_glass_pane.name'
+    item: minecraft:pink_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: gray_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.gray_stained_glass.name'
+    item: minecraft:gray_stained_glass
+    amount: 64
+    buy: 300
+  - id: gray_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.gray_stained_glass_pane.name'
+    item: minecraft:gray_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: light_gray_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.light_gray_stained_glass.name'
+    item: minecraft:light_gray_stained_glass
+    amount: 64
+    buy: 300
+  - id: light_gray_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.light_gray_stained_glass_pane.name'
+    item: minecraft:light_gray_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: cyan_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.cyan_stained_glass.name'
+    item: minecraft:cyan_stained_glass
+    amount: 64
+    buy: 300
+  - id: cyan_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.cyan_stained_glass_pane.name'
+    item: minecraft:cyan_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: purple_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.purple_stained_glass.name'
+    item: minecraft:purple_stained_glass
+    amount: 64
+    buy: 300
+  - id: purple_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.purple_stained_glass_pane.name'
+    item: minecraft:purple_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: blue_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.blue_stained_glass.name'
+    item: minecraft:blue_stained_glass
+    amount: 64
+    buy: 300
+  - id: blue_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.blue_stained_glass_pane.name'
+    item: minecraft:blue_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: brown_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.brown_stained_glass.name'
+    item: minecraft:brown_stained_glass
+    amount: 64
+    buy: 300
+  - id: brown_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.brown_stained_glass_pane.name'
+    item: minecraft:brown_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: green_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.green_stained_glass.name'
+    item: minecraft:green_stained_glass
+    amount: 64
+    buy: 300
+  - id: green_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.green_stained_glass_pane.name'
+    item: minecraft:green_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: red_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.red_stained_glass.name'
+    item: minecraft:red_stained_glass
+    amount: 64
+    buy: 300
+  - id: red_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.red_stained_glass_pane.name'
+    item: minecraft:red_stained_glass_pane
+    amount: 64
+    buy: 180
+  - id: black_stained_glass
+    name: '@messages:shop.catalog.categories.glass.products.black_stained_glass.name'
+    item: minecraft:black_stained_glass
+    amount: 64
+    buy: 300
+  - id: black_stained_glass_pane
+    name: '@messages:shop.catalog.categories.glass.products.black_stained_glass_pane.name'
+    item: minecraft:black_stained_glass_pane
+    amount: 64
+    buy: 180
+- id: decoration
+  name: '@messages:shop.catalog.categories.decoration.name'
+  products:
+  - id: white_wool
+    name: '@messages:shop.catalog.categories.decoration.products.white_wool.name'
+    item: minecraft:white_wool
+    amount: 64
+    buy: 250
+  - id: white_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.white_concrete.name'
+    item: minecraft:white_concrete
+    amount: 64
+    buy: 350
+  - id: orange_wool
+    name: '@messages:shop.catalog.categories.decoration.products.orange_wool.name'
+    item: minecraft:orange_wool
+    amount: 64
+    buy: 250
+  - id: orange_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.orange_concrete.name'
+    item: minecraft:orange_concrete
+    amount: 64
+    buy: 350
+  - id: magenta_wool
+    name: '@messages:shop.catalog.categories.decoration.products.magenta_wool.name'
+    item: minecraft:magenta_wool
+    amount: 64
+    buy: 250
+  - id: magenta_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.magenta_concrete.name'
+    item: minecraft:magenta_concrete
+    amount: 64
+    buy: 350
+  - id: light_blue_wool
+    name: '@messages:shop.catalog.categories.decoration.products.light_blue_wool.name'
+    item: minecraft:light_blue_wool
+    amount: 64
+    buy: 250
+  - id: light_blue_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.light_blue_concrete.name'
+    item: minecraft:light_blue_concrete
+    amount: 64
+    buy: 350
+  - id: yellow_wool
+    name: '@messages:shop.catalog.categories.decoration.products.yellow_wool.name'
+    item: minecraft:yellow_wool
+    amount: 64
+    buy: 250
+  - id: yellow_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.yellow_concrete.name'
+    item: minecraft:yellow_concrete
+    amount: 64
+    buy: 350
+  - id: lime_wool
+    name: '@messages:shop.catalog.categories.decoration.products.lime_wool.name'
+    item: minecraft:lime_wool
+    amount: 64
+    buy: 250
+  - id: lime_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.lime_concrete.name'
+    item: minecraft:lime_concrete
+    amount: 64
+    buy: 350
+  - id: pink_wool
+    name: '@messages:shop.catalog.categories.decoration.products.pink_wool.name'
+    item: minecraft:pink_wool
+    amount: 64
+    buy: 250
+  - id: pink_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.pink_concrete.name'
+    item: minecraft:pink_concrete
+    amount: 64
+    buy: 350
+  - id: gray_wool
+    name: '@messages:shop.catalog.categories.decoration.products.gray_wool.name'
+    item: minecraft:gray_wool
+    amount: 64
+    buy: 250
+  - id: gray_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.gray_concrete.name'
+    item: minecraft:gray_concrete
+    amount: 64
+    buy: 350
+  - id: light_gray_wool
+    name: '@messages:shop.catalog.categories.decoration.products.light_gray_wool.name'
+    item: minecraft:light_gray_wool
+    amount: 64
+    buy: 250
+  - id: light_gray_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.light_gray_concrete.name'
+    item: minecraft:light_gray_concrete
+    amount: 64
+    buy: 350
+  - id: cyan_wool
+    name: '@messages:shop.catalog.categories.decoration.products.cyan_wool.name'
+    item: minecraft:cyan_wool
+    amount: 64
+    buy: 250
+  - id: cyan_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.cyan_concrete.name'
+    item: minecraft:cyan_concrete
+    amount: 64
+    buy: 350
+  - id: purple_wool
+    name: '@messages:shop.catalog.categories.decoration.products.purple_wool.name'
+    item: minecraft:purple_wool
+    amount: 64
+    buy: 250
+  - id: purple_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.purple_concrete.name'
+    item: minecraft:purple_concrete
+    amount: 64
+    buy: 350
+  - id: blue_wool
+    name: '@messages:shop.catalog.categories.decoration.products.blue_wool.name'
+    item: minecraft:blue_wool
+    amount: 64
+    buy: 250
+  - id: blue_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.blue_concrete.name'
+    item: minecraft:blue_concrete
+    amount: 64
+    buy: 350
+  - id: brown_wool
+    name: '@messages:shop.catalog.categories.decoration.products.brown_wool.name'
+    item: minecraft:brown_wool
+    amount: 64
+    buy: 250
+  - id: brown_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.brown_concrete.name'
+    item: minecraft:brown_concrete
+    amount: 64
+    buy: 350
+  - id: green_wool
+    name: '@messages:shop.catalog.categories.decoration.products.green_wool.name'
+    item: minecraft:green_wool
+    amount: 64
+    buy: 250
+  - id: green_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.green_concrete.name'
+    item: minecraft:green_concrete
+    amount: 64
+    buy: 350
+  - id: red_wool
+    name: '@messages:shop.catalog.categories.decoration.products.red_wool.name'
+    item: minecraft:red_wool
+    amount: 64
+    buy: 250
+  - id: red_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.red_concrete.name'
+    item: minecraft:red_concrete
+    amount: 64
+    buy: 350
+  - id: black_wool
+    name: '@messages:shop.catalog.categories.decoration.products.black_wool.name'
+    item: minecraft:black_wool
+    amount: 64
+    buy: 250
+  - id: black_concrete
+    name: '@messages:shop.catalog.categories.decoration.products.black_concrete.name'
+    item: minecraft:black_concrete
+    amount: 64
+    buy: 350
+  - id: stone_brick_slab
+    name: '@messages:shop.catalog.categories.decoration.products.stone_brick_slab.name'
+    item: minecraft:stone_brick_slab
+    amount: 64
+    buy: 180
+  - id: stone_brick_stairs
+    name: '@messages:shop.catalog.categories.decoration.products.stone_brick_stairs.name'
+    item: minecraft:stone_brick_stairs
+    amount: 64
+    buy: 180
+  - id: cobblestone_slab
+    name: '@messages:shop.catalog.categories.decoration.products.cobblestone_slab.name'
+    item: minecraft:cobblestone_slab
+    amount: 64
+    buy: 180
+  - id: stone_stairs
+    name: '@messages:shop.catalog.categories.decoration.products.stone_stairs.name'
+    item: minecraft:stone_stairs
+    amount: 64
+    buy: 180
+  - id: quartz_slab
+    name: '@messages:shop.catalog.categories.decoration.products.quartz_slab.name'
+    item: minecraft:quartz_slab
+    amount: 64
+    buy: 300
+  - id: quartz_stairs
+    name: '@messages:shop.catalog.categories.decoration.products.quartz_stairs.name'
+    item: minecraft:quartz_stairs
+    amount: 64
+    buy: 300
+  - id: oak_slab
+    name: '@messages:shop.catalog.categories.decoration.products.oak_slab.name'
+    item: minecraft:oak_slab
+    amount: 64
+    buy: 180
+  - id: oak_stairs
+    name: '@messages:shop.catalog.categories.decoration.products.oak_stairs.name'
+    item: minecraft:oak_stairs
+    amount: 64
+    buy: 180
+  - id: spruce_slab
+    name: '@messages:shop.catalog.categories.decoration.products.spruce_slab.name'
+    item: minecraft:spruce_slab
+    amount: 64
+    buy: 180
+  - id: spruce_stairs
+    name: '@messages:shop.catalog.categories.decoration.products.spruce_stairs.name'
+    item: minecraft:spruce_stairs
+    amount: 64
+    buy: 180
+- id: traps
+  name: '@messages:shop.catalog.categories.traps.name'
+  products:
+  - id: trapdoor
+    name: '@messages:shop.catalog.categories.traps.products.trapdoor.name'
+    item: minecraft:trapdoor
+    amount: 16
+    buy: 160
+  - id: spruce_trapdoor
+    name: '@messages:shop.catalog.categories.traps.products.spruce_trapdoor.name'
+    item: minecraft:spruce_trapdoor
+    amount: 16
+    buy: 160
+  - id: iron_trapdoor
+    name: '@messages:shop.catalog.categories.traps.products.iron_trapdoor.name'
+    item: minecraft:iron_trapdoor
+    amount: 8
+    buy: 320
+  - id: fence_gate
+    name: '@messages:shop.catalog.categories.traps.products.fence_gate.name'
+    item: minecraft:fence_gate
+    amount: 16
+    buy: 160
+  - id: spruce_fence_gate
+    name: '@messages:shop.catalog.categories.traps.products.spruce_fence_gate.name'
+    item: minecraft:spruce_fence_gate
+    amount: 16
+    buy: 160
+  - id: oak_fence
+    name: '@messages:shop.catalog.categories.traps.products.oak_fence.name'
+    item: minecraft:oak_fence
+    amount: 32
+    buy: 160
+  - id: spruce_fence
+    name: '@messages:shop.catalog.categories.traps.products.spruce_fence.name'
+    item: minecraft:spruce_fence
+    amount: 32
+    buy: 160
+  - id: wooden_door
+    name: '@messages:shop.catalog.categories.traps.products.wooden_door.name'
+    item: minecraft:wooden_door
+    amount: 8
+    buy: 120
+  - id: iron_door
+    name: '@messages:shop.catalog.categories.traps.products.iron_door.name'
+    item: minecraft:iron_door
+    amount: 8
+    buy: 320
+  - id: ladder
+    name: '@messages:shop.catalog.categories.traps.products.ladder.name'
+    item: minecraft:ladder
+    amount: 32
+    buy: 160
+  - id: web
+    name: '@messages:shop.catalog.categories.traps.products.web.name'
+    item: minecraft:web
+    amount: 16
+    buy: 400
+  - id: water_bucket
+    name: '@messages:shop.catalog.categories.traps.products.water_bucket.name'
+    item: minecraft:water_bucket
+    amount: 1
+    buy: 80
+  - id: lava_bucket
+    name: '@messages:shop.catalog.categories.traps.products.lava_bucket.name'
+    item: minecraft:lava_bucket
+    amount: 1
+    buy: 120
+  - id: slime
+    name: '@messages:shop.catalog.categories.traps.products.slime.name'
+    item: minecraft:slime
+    amount: 16
+    buy: 400
+  - id: ice
+    name: '@messages:shop.catalog.categories.traps.products.ice.name'
+    item: minecraft:ice
+    amount: 32
+    buy: 200
+  - id: packed_ice
+    name: '@messages:shop.catalog.categories.traps.products.packed_ice.name'
+    item: minecraft:packed_ice
+    amount: 32
+    buy: 300
+- id: redstone
+  name: '@messages:shop.catalog.categories.redstone.name'
+  products:
+  - id: piston
+    name: '@messages:shop.catalog.categories.redstone.products.piston.name'
+    item: minecraft:piston
+    amount: 8
+    buy: 400
+  - id: sticky_piston
+    name: '@messages:shop.catalog.categories.redstone.products.sticky_piston.name'
+    item: minecraft:sticky_piston
+    amount: 8
+    buy: 600
+  - id: redstone
+    name: '@messages:shop.catalog.categories.redstone.products.redstone.name'
+    item: minecraft:redstone
+    amount: 32
+    buy: 80
+  - id: repeater
+    name: '@messages:shop.catalog.categories.redstone.products.repeater.name'
+    item: minecraft:repeater
+    amount: 8
+    buy: 240
+  - id: comparator
+    name: '@messages:shop.catalog.categories.redstone.products.comparator.name'
+    item: minecraft:comparator
+    amount: 8
+    buy: 320
+  - id: observer
+    name: '@messages:shop.catalog.categories.redstone.products.observer.name'
+    item: minecraft:observer
+    amount: 8
+    buy: 400
+  - id: lever
+    name: '@messages:shop.catalog.categories.redstone.products.lever.name'
+    item: minecraft:lever
+    amount: 16
+    buy: 80
+  - id: stone_button
+    name: '@messages:shop.catalog.categories.redstone.products.stone_button.name'
+    item: minecraft:stone_button
+    amount: 16
+    buy: 80
+  - id: wooden_pressure_plate
+    name: '@messages:shop.catalog.categories.redstone.products.wooden_pressure_plate.name'
+    item: minecraft:wooden_pressure_plate
+    amount: 16
+    buy: 120
+  - id: stone_pressure_plate
+    name: '@messages:shop.catalog.categories.redstone.products.stone_pressure_plate.name'
+    item: minecraft:stone_pressure_plate
+    amount: 16
+    buy: 120
+  - id: redstone_torch
+    name: '@messages:shop.catalog.categories.redstone.products.redstone_torch.name'
+    item: minecraft:redstone_torch
+    amount: 16
+    buy: 120
+  - id: tripwire_hook
+    name: '@messages:shop.catalog.categories.redstone.products.tripwire_hook.name'
+    item: minecraft:tripwire_hook
+    amount: 8
+    buy: 160
+  - id: string
+    name: '@messages:shop.catalog.categories.redstone.products.string.name'
+    item: minecraft:string
+    amount: 32
+    buy: 120
+- id: base
+  name: '@messages:shop.catalog.categories.base.name'
+  products:
+  - id: chest
+    name: '@messages:shop.catalog.categories.base.products.chest.name'
+    item: minecraft:chest
+    amount: 8
+    buy: 200
+  - id: trapped_chest
+    name: '@messages:shop.catalog.categories.base.products.trapped_chest.name'
+    item: minecraft:trapped_chest
+    amount: 8
+    buy: 320
+  - id: hopper
+    name: '@messages:shop.catalog.categories.base.products.hopper.name'
+    item: minecraft:hopper
+    amount: 4
+    buy: 400
+  - id: dispenser
+    name: '@messages:shop.catalog.categories.base.products.dispenser.name'
+    item: minecraft:dispenser
+    amount: 8
+    buy: 400
+  - id: dropper
+    name: '@messages:shop.catalog.categories.base.products.dropper.name'
+    item: minecraft:dropper
+    amount: 8
+    buy: 300
+  - id: furnace
+    name: '@messages:shop.catalog.categories.base.products.furnace.name'
+    item: minecraft:furnace
+    amount: 8
+    buy: 160
+  - id: crafting_table
+    name: '@messages:shop.catalog.categories.base.products.crafting_table.name'
+    item: minecraft:crafting_table
+    amount: 1
+    buy: 25
+  - id: anvil
+    name: '@messages:shop.catalog.categories.base.products.anvil.name'
+    item: minecraft:anvil
+    amount: 1
+    buy: 500
+  - id: brewing_stand
+    name: '@messages:shop.catalog.categories.base.products.brewing_stand.name'
+    item: minecraft:brewing_stand
+    amount: 1
+    buy: 250
+  - id: enchanting_table
+    name: '@messages:shop.catalog.categories.base.products.enchanting_table.name'
+    item: minecraft:enchanting_table
+    amount: 1
+    buy: 1000
+  - id: bookshelf
+    name: '@messages:shop.catalog.categories.base.products.bookshelf.name'
+    item: minecraft:bookshelf
+    amount: 16
+    buy: 400
+  - id: torch
+    name: '@messages:shop.catalog.categories.base.products.torch.name'
+    item: minecraft:torch
+    amount: 64
+    buy: 100
+- id: pvp
+  name: '@messages:shop.catalog.categories.pvp.name'
+  products:
+  - id: healing_ii
+    name: '@messages:shop.catalog.categories.pvp.products.healing_ii.name'
+    item: minecraft:splash_potion
+    amount: 1
+    potion-type: STRONG_HEALING
+    buy: 60
+  - id: speed_ii
+    name: '@messages:shop.catalog.categories.pvp.products.speed_ii.name'
+    item: minecraft:potion
+    amount: 1
+    potion-type: STRONG_SWIFTNESS
+    buy: 200
+  - id: fire_resistance
+    name: '@messages:shop.catalog.categories.pvp.products.fire_resistance.name'
+    item: minecraft:potion
+    amount: 1
+    potion-type: LONG_FIRE_RESISTANCE
+    buy: 200
+  - id: ender_pearl
+    name: '@messages:shop.catalog.categories.pvp.products.ender_pearl.name'
+    item: minecraft:ender_pearl
+    amount: 16
+    buy: 1200
+  - id: cooked_beef
+    name: '@messages:shop.catalog.categories.pvp.products.cooked_beef.name'
+    item: minecraft:cooked_beef
+    amount: 64
+    buy: 160
+  - id: golden_carrot
+    name: '@messages:shop.catalog.categories.pvp.products.golden_carrot.name'
+    item: minecraft:golden_carrot
+    amount: 64
+    buy: 400
+  - id: bow
+    name: '@messages:shop.catalog.categories.pvp.products.bow.name'
+    item: minecraft:bow
+    amount: 1
+    buy: 500
+  - id: arrow
+    name: '@messages:shop.catalog.categories.pvp.products.arrow.name'
+    item: minecraft:arrow
+    amount: 64
+    buy: 200
+  - id: diamond_sword
+    name: '@messages:shop.catalog.categories.pvp.products.diamond_sword.name'
+    item: minecraft:diamond_sword
+    amount: 1
+    buy: 1000
+  - id: diamond_helmet
+    name: '@messages:shop.catalog.categories.pvp.products.diamond_helmet.name'
+    item: minecraft:diamond_helmet
+    amount: 1
+    buy: 500
+  - id: diamond_chestplate
+    name: '@messages:shop.catalog.categories.pvp.products.diamond_chestplate.name'
+    item: minecraft:diamond_chestplate
+    amount: 1
+    buy: 800
+  - id: diamond_leggings
+    name: '@messages:shop.catalog.categories.pvp.products.diamond_leggings.name'
+    item: minecraft:diamond_leggings
+    amount: 1
+    buy: 700
+  - id: diamond_boots
+    name: '@messages:shop.catalog.categories.pvp.products.diamond_boots.name'
+    item: minecraft:diamond_boots
+    amount: 1
+    buy: 400
+  - id: diamond_pickaxe
+    name: '@messages:shop.catalog.categories.pvp.products.diamond_pickaxe.name'
+    item: minecraft:diamond_pickaxe
+    amount: 1
+    buy: 1000
+  - id: diamond_axe
+    name: '@messages:shop.catalog.categories.pvp.products.diamond_axe.name'
+    item: minecraft:diamond_axe
+    amount: 1
+    buy: 1000
+  - id: diamond_shovel
+    name: '@messages:shop.catalog.categories.pvp.products.diamond_shovel.name'
+    item: minecraft:diamond_shovel
+    amount: 1
+    buy: 500
+- id: farming
+  name: '@messages:shop.catalog.categories.farming.name'
+  products:
+  - id: nether_wart
+    name: '@messages:shop.catalog.categories.farming.products.nether_wart.name'
+    item: minecraft:nether_wart
+    amount: 32
+    buy: 150
+  - id: soul_sand
+    name: '@messages:shop.catalog.categories.farming.products.soul_sand.name'
+    item: minecraft:soul_sand
+    amount: 64
+    buy: 250
+  - id: sugar_cane
+    name: '@messages:shop.catalog.categories.farming.products.sugar_cane.name'
+    item: minecraft:sugar_cane
+    amount: 32
+    buy: 120
+  - id: wheat_seeds
+    name: '@messages:shop.catalog.categories.farming.products.wheat_seeds.name'
+    item: minecraft:wheat_seeds
+    amount: 32
+    buy: 50
+  - id: melon_seeds
+    name: '@messages:shop.catalog.categories.farming.products.melon_seeds.name'
+    item: minecraft:melon_seeds
+    amount: 32
+    buy: 100
+  - id: pumpkin_seeds
+    name: '@messages:shop.catalog.categories.farming.products.pumpkin_seeds.name'
+    item: minecraft:pumpkin_seeds
+    amount: 32
+    buy: 100
+  - id: carrot
+    name: '@messages:shop.catalog.categories.farming.products.carrot.name'
+    item: minecraft:carrot
+    amount: 32
+    buy: 100
+  - id: potato
+    name: '@messages:shop.catalog.categories.farming.products.potato.name'
+    item: minecraft:potato
+    amount: 32
+    buy: 100
+  - id: melon_slice
+    name: '@messages:shop.catalog.categories.farming.products.melon_slice.name'
+    item: minecraft:melon_slice
+    amount: 32
+    buy: 100
+  - id: bone_meal
+    name: '@messages:shop.catalog.categories.farming.products.bone_meal.name'
+    item: minecraft:bone_meal
+    amount: 32
+    buy: 100
+  - id: glass_bottle
+    name: '@messages:shop.catalog.categories.farming.products.glass_bottle.name'
+    item: minecraft:glass_bottle
+    amount: 16
+    buy: 40
+  - id: gunpowder
+    name: '@messages:shop.catalog.categories.farming.products.gunpowder.name'
+    item: minecraft:gunpowder
+    amount: 32
+    buy: 320
+  - id: glowstone_dust
+    name: '@messages:shop.catalog.categories.farming.products.glowstone_dust.name'
+    item: minecraft:glowstone_dust
+    amount: 32
+    buy: 240
+  - id: blaze_powder
+    name: '@messages:shop.catalog.categories.farming.products.blaze_powder.name'
+    item: minecraft:blaze_powder
+    amount: 32
+    buy: 320
+  - id: sugar
+    name: '@messages:shop.catalog.categories.farming.products.sugar.name'
+    item: minecraft:sugar
+    amount: 32
+    buy: 80
+  - id: magma_cream
+    name: '@messages:shop.catalog.categories.farming.products.magma_cream.name'
+    item: minecraft:magma_cream
+    amount: 16
+    buy: 240
+  - id: ghast_tear
+    name: '@messages:shop.catalog.categories.farming.products.ghast_tear.name'
+    item: minecraft:ghast_tear
+    amount: 8
+    buy: 400
+  - id: spider_eye
+    name: '@messages:shop.catalog.categories.farming.products.spider_eye.name'
+    item: minecraft:spider_eye
+    amount: 16
+    buy: 120
+  - id: fermented_spider_eye
+    name: '@messages:shop.catalog.categories.farming.products.fermented_spider_eye.name'
+    item: minecraft:fermented_spider_eye
+    amount: 16
+    buy: 200
+  - id: glistering_melon_slice
+    name: '@messages:shop.catalog.categories.farming.products.glistering_melon_slice.name'
+    item: minecraft:glistering_melon_slice
+    amount: 16
+    buy: 160
+  - id: blaze_rod
+    name: '@messages:shop.catalog.categories.farming.products.blaze_rod.name'
+    item: minecraft:blaze_rod
+    amount: 16
+    buy: 400
+sell-prices:
+- item: minecraft:gold_block
+  price: 20
+- item: minecraft:redstone_block
+  price: 10
+- item: minecraft:iron_block
+  price: 15
+- item: minecraft:coal_block
+  price: 10
+- item: minecraft:lapis_block
+  price: 15
+- item: minecraft:emerald_block
+  price: 35
+- item: minecraft:diamond_block
+  price: 30

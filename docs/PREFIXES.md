@@ -49,7 +49,7 @@ rango, sus permisos, el nametag ni el scoreboard, y no otorgan ventajas.
 ## Catalogo
 
 Edita `plugin_data/HardCoreFactions/prefixes.yml`. El catalogo predeterminado incluye
-los nueve prefijos del servidor, con sus colores, permisos y precio de 1000.
+los ocho prefijos del servidor, con sus colores, permisos y precio de 1000.
 Puedes editarlo o quitar productos; una recarga no restaura los que hayas retirado.
 
 ```yaml
@@ -102,7 +102,7 @@ El lore se configura en `prefixes.yml`, dentro de `menu`:
 
 | Opcion | Uso |
 | --- | --- |
-| `store` | Direccion de la tienda; por defecto `store.kirosmc.cc`. |
+| `store` | Direccion de la tienda; por defecto `store.legendsmc.site`. |
 | `states.locked` / `states.unlocked` | Textos y colores de LOCK y UNLOCK. |
 | `lore.locked` | Prefijo bloqueado que se puede comprar; muestra su precio. |
 | `lore.permission-only` | Prefijo bloqueado con `price: null`. |

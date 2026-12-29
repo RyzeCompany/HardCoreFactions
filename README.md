@@ -6,7 +6,7 @@ y las 26 particulas de NPC de HCF Java, con renderizado nativo y limites de emis
 Beta.47 corrige el autocompletado de `/crate edit`, cambia la retirada a
 `/crate remove <namecrate>` y adapta el [diseno de scoreboard de HCF Java](docs/SCOREBOARD.md).
 
-**Base actual: RyzeMP, instalado desde Composer (`ryzemcbe/ryzemp`).** Los 62 comandos usan la API nativa de comandos del servidor. InvMenu procede de `ryzecompany/invmenu` y se incluye aislado en el PHAR. [Dependencias, migracion y compilacion](docs/POCKETMINE_COMMANDO.md).
+**Base actual: RyzeMP v1.0.0-beta.6 (API de plugins 5.44.2).** Los 64 comandos usan ParameterizedCommand del servidor. InvMenu v4.7.6 y Commando se empaquetan con namespaces exclusivos en el PHAR, sin depender del servidor antiguo. [Dependencias, migracion y compilacion](docs/RYZEMP_COMPATIBILITY.md).
 
 Beta.46 incorpora como defaults los 17 kits, 4 categorias y 6 crates de HCF, con 84 premios, 15 abilities y Partner Packages. Cada crate tiene una sola ubicacion activa; el catalogo se instala una vez en SQLite y conserva las ediciones posteriores. [Catalogo, comandos y guardado](docs/CRATES_KITS.md).
 

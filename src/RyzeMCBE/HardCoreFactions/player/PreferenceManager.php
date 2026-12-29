@@ -15,13 +15,14 @@ final class PreferenceManager{
     public const DEFAULTS = ['chat'=>true,'diamonds'=>true,'scoreboard'=>true,'claim'=>true,'nametag'=>true,
         'cooldown:SpecialItem'=>true,'cooldown:AntiTrapperTarget'=>true,'cooldown:StormBreaker'=>true,
         'cooldown:NinjaShear'=>true,'cooldown:PotionCounter'=>true,'cooldown:EggPort'=>true,
-        'color'=>'default','f-sort'=>'online-desc'];
+        'color'=>'default','f-sort'=>'online-desc','one-tap-pearl'=>true,'one-tap-potion'=>true];
     public const COLORS = ['default'=>'Original','6'=>'Dorado','e'=>'Amarillo','b'=>'Aqua','a'=>'Verde','d'=>'Rosa','9'=>'Azul','f'=>'Blanco','c'=>'Rojo'];
     public const ORDERS = ['online-desc'=>'Conectados: mayor a menor','online-asc'=>'Conectados: menor a mayor',
         'dtr-desc'=>'DTR: mayor a menor','dtr-asc'=>'DTR: menor a mayor'];
     private const TOGGLES=[11=>'chat',12=>'diamonds',13=>'scoreboard',14=>'claim',15=>'nametag',
         28=>'cooldown:SpecialItem',29=>'cooldown:AntiTrapperTarget',30=>'cooldown:StormBreaker',
-        32=>'cooldown:NinjaShear',33=>'cooldown:PotionCounter',34=>'cooldown:EggPort'];
+        32=>'cooldown:NinjaShear',33=>'cooldown:PotionCounter',34=>'cooldown:EggPort',
+        37=>'one-tap-pearl',39=>'one-tap-potion'];
     private const COLOR_SLOTS=[10=>'default',11=>'6',12=>'e',13=>'b',14=>'a',15=>'d',16=>'9',21=>'f',23=>'c'];
     private const COLOR_ITEMS=['default'=>'paper','6'=>'orange_dye','e'=>'yellow_dye','b'=>'light_blue_dye','a'=>'lime_dye',
         'd'=>'pink_dye','9'=>'blue_dye','f'=>'white_dye','c'=>'red_dye'];

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace RyzeMCBE\HardCoreFactions\command;
 
-use CortexPE\Commando\args\RawStringArgument;
+use RyzeMCBE\HardCoreFactions\libs\commando\args\RawStringArgument;
 use pocketmine\command\CommandSender;
+use pocketmine\command\parameter\CommandParameter as RyzeMPCommandParameter;
 use pocketmine\network\mcpe\protocol\AvailableCommandsPacket;
 use pocketmine\network\mcpe\protocol\types\command\CommandHardEnum;
 use pocketmine\network\mcpe\protocol\types\command\CommandParameter;
@@ -43,12 +44,37 @@ final class HcfArgument extends RawStringArgument{
         if($type === "enum"){return in_array(strtolower($testString), array_map("strtolower", $this->spec["values"]), true);}
         if($type === "duration"){try{KothManager::duration($testString); return true;}catch(\DomainException){return false;}}
         if($type === "number"){return is_numeric($testString) && is_finite((float) $testString);}
-        if($type === "integer"){return (new \CortexPE\Commando\args\IntegerArgument($this->name))->canParse($testString, $sender);}
+        if($type === "integer"){return (new \RyzeMCBE\HardCoreFactions\libs\commando\args\IntegerArgument($this->name))->canParse($testString, $sender);}
         if(in_array($type, ["amount", "amount_all", "balance", "key_amount"], true)){
             if(($type === "amount_all" && strtolower($testString) === "all") || ($type === "balance" && $testString === "0")){return true;}
             try{$amount = FactionState::amount($testString); return $type !== "key_amount" || $amount <= 2304;}catch(\DomainException){return false;}
         }
         return true;
+    }
+    /** API-5 parameter objects supported directly by RyzeMP beta.6. */
+    public function getRyzeMPParameter() : RyzeMPCommandParameter{
+        $name=$this->spec["name"];
+        $optional=(bool)$this->spec["optional"];
+        $type=$this->spec["type"];
+        if($type==="enum"){
+            $values=self::wireValues($this->spec["values"]);
+            return $values!==[] ? RyzeMPCommandParameter::enum($name,"hcf:".$name.":".substr(hash("sha256",implode("\0",$values)),0,12),$values,$optional)
+                : RyzeMPCommandParameter::string($name,$optional);
+        }
+        if(in_array($type,["crate","crate_choice"],true)){
+            $values=self::wireValues($this->registry->suggestions("crate"));
+            if($values!==[]){
+                return RyzeMPCommandParameter::enum($name,"hcf:crate_choice:".substr(hash("sha256",implode("\0",$values)),0,12),$values,$optional);
+            }
+        }
+        $values=$this->registry->suggestions($type);
+        if($values!==[]){return RyzeMPCommandParameter::softEnum($name,"hcf:".$type,$values,$optional);}
+        return match($type){
+            "integer","amount","balance","key_amount"=>RyzeMPCommandParameter::int($name,$optional),
+            "number"=>RyzeMPCommandParameter::float($name,$optional),
+            "text"=>RyzeMPCommandParameter::rawText($name,$optional),
+            default=>RyzeMPCommandParameter::string($name,$optional)
+        };
     }
     public function getNetworkParameterData() : CommandParameter{return $this->getNetworkParameterDataFor();}
     public function getNetworkParameterDataFor(?CommandSender $sender = null) : CommandParameter{

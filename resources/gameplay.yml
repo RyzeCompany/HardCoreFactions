@@ -5,12 +5,12 @@ golden-apple-seconds: 30
 enchanted-apple-seconds: 3600
 # Las crates deben existir antes de iniciar KeyAll.
 keyall-rewards:
-  Silver: 15
-  Hades: 8
-  Hermes: 5
-  Zeus: 4
-  Swox: 2
-  Summer: 2
+  King: 2
+  Mythic: 1
+  Legends: 1
+  Zeus: 1
+  Infernal: 1
+  KOTH: 1
 
 # Reglas del mundo; 0 desactiva el borde.
 border-limit: 1200

@@ -89,9 +89,12 @@ final class HardCoreFactions extends PluginBase{
     private \RyzeMCBE\HardCoreFactions\command\CommandRegistry $commandRegistry;
 
     protected function onLoad() : void{
-        if(!class_exists(\pocketmine\command\CommandMetadata::class) || \pocketmine\command\CommandMetadata::API_VERSION < 1 ||
-            !class_exists(\CortexPE\Commando\BaseCommand::class)){
-            throw new \RuntimeException("HardCoreFactions requiere la API nativa de comandos de RyzeMP (CommandMetadata API >= 1).");
+        if(!interface_exists(\pocketmine\command\parameter\ParameterizedCommand::class) ||
+            !class_exists(\RyzeMCBE\HardCoreFactions\libs\commando\BaseCommand::class)){
+            throw new \RuntimeException("HardCoreFactions requiere RyzeMP v1.0.0-beta.6 y Commando integrado.");
+        }
+        if(!class_exists(\pocketmine\event\inventory\HopperTransferItemEvent::class)){
+            throw new \RuntimeException('RyzeMP beta.6 debe proporcionar HopperTransferItemEvent para proteger claims y AirDrops.');
         }
         \RyzeMCBE\HardCoreFactions\airdrop\AirDropManager::registerTile();
         \RyzeMCBE\HardCoreFactions\item\ArmorEnchantment::register();
@@ -125,6 +128,7 @@ final class HardCoreFactions extends PluginBase{
         $this->getServer()->getPluginManager()->registerEvents($this->getHologramService(), $this);
         $this->factionManager = new FactionManager($this, $this->storage);
         $this->preferenceManager = new \RyzeMCBE\HardCoreFactions\player\PreferenceManager($this,$this->storage);
+        $this->getServer()->getPluginManager()->registerEvents(new \RyzeMCBE\HardCoreFactions\player\TouchProjectileListener($this),$this);
         $this->statsManager = new StatsManager($this, $this->storage);
         $this->utilityManager = new \RyzeMCBE\HardCoreFactions\gameplay\UtilityManager($this, $this->storage);
         $settings = new Config($this->getDataFolder() . "hcf.yml", Config::YAML);
@@ -432,6 +436,7 @@ final class HardCoreFactions extends PluginBase{
         $this->crateManager->installDefaults($catalogue);
         $this->partnerPackageManager->installDefaults();
         $this->reclaimManager->installDefaults();
+        $this->shopManager->installDefaults();
     }
     public function getCrateManager() : CrateManager{return $this->crateManager;}
     public function getGameplayManager() : \RyzeMCBE\HardCoreFactions\gameplay\GameplayManager{return $this->gameplayManager;}

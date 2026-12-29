@@ -7,6 +7,8 @@ use pocketmine\command\CommandSender;
 use pocketmine\player\Player;
 use pocketmine\item\Item;
 use pocketmine\item\VanillaItems;
+use pocketmine\utils\Config;
+use RyzeMCBE\HardCoreFactions\catalogue\DefaultCatalogue;
 use RyzeMCBE\HardCoreFactions\HardCoreFactions;
 use RyzeMCBE\HardCoreFactions\faction\FactionManager;
 use RyzeMCBE\HardCoreFactions\item\ItemCodec;
@@ -15,9 +17,11 @@ use RyzeMCBE\HardCoreFactions\storage\StateStore;
 /** Read-only chest buttons; prices never become part of the traded item. */
 final class ChestShopManager{
     private array $catalogues;
+    private bool $freshCatalogue=false;
     public function __construct(private HardCoreFactions $core,private StateStore $store){
         $this->catalogues=$store->collection('shop-catalogue');
         if($this->catalogues!==[]){return;}
+        $this->freshCatalogue=$store->collection('shops')===[];
         $this->catalogues=['shop'=>['revision'=>1,'entries'=>[]],'sell'=>['revision'=>1,'entries'=>[]]];
         $seen=[];
         foreach($store->collection('shops') as $source=>$old){
@@ -29,12 +33,194 @@ final class ChestShopManager{
         }
         $this->store->replace('shop-catalogue',$this->catalogues);$this->store->flush();
     }
+
+    /** Seed exactly the eight Java HCF categories and seven sell prices on a new core. */
+    public function installDefaults() : void{
+        if(!$this->freshCatalogue){return;}
+        $this->core->saveResource('shops.yml');
+        $catalogue=(new Config($this->core->getDataFolder().'shops.yml',Config::YAML))->getAll();
+        $categories=$catalogue['categories']??null;
+        $salePrices=$catalogue['sell-prices']??null;
+        if(!is_array($categories) || !is_array($salePrices) || $categories===[]){throw new DomainException('shops.yml: catalogo incompleto.');}
+        $buy=[];$sell=[];$categoryList=[];$seen=[];$unsupported=[];
+        foreach($categories as $category){
+            $id=$category['id']??null;
+            if(!is_string($id) || !preg_match('/^[a-z0-9_-]+$/',$id) || isset($seen[$id])){throw new DomainException('shops.yml: categoria invalida.');}
+            $seen[$id]=true;
+            $categoryList[]=['id'=>$id,'name'=>self::label($id)];
+            foreach($category['products']??[] as $product){
+                $itemId=$product['item']??null;$name=$product['id']??null;
+                $amount=$product['amount']??null;$price=$product['buy']??null;
+                if(!is_string($itemId)||!is_string($name)||!is_int($amount)||!is_int($price)||$price<1 || $amount<1){
+                    throw new DomainException('shops.yml: producto invalido en '.$id);
+                }
+                try{$item=self::supportedItem($itemId);}
+                catch(\RuntimeException){$unsupported[$itemId]=true;continue;}
+                if(isset($product['potion-type'])){
+                    if(!$item instanceof \pocketmine\item\Potion && !$item instanceof \pocketmine\item\SplashPotion){
+                        throw new DomainException('shops.yml: potion-type invalido para '.$name);
+                    }
+                    $type=constant(\pocketmine\item\PotionType::class.'::'.strtoupper($product['potion-type']));
+                    $item->setType($type);
+                }
+                if($amount>$item->getMaxStackSize()){throw new DomainException('shops.yml: stack invalido: '.$name);}
+                $buy[]=['id'=>$id.':'.$name,'category'=>$id,'label'=>self::label($name),
+                    'item'=>ItemCodec::encode($item->setCount(1)),'quantity'=>$amount,'price'=>$price];
+            }
+        }
+        foreach($salePrices as $row){
+            if(!is_string($row['item']??null)||!is_int($row['price']??null)||$row['price']<1){throw new DomainException('shops.yml: precio de venta invalido.');}
+            try{$item=self::supportedItem($row['item']);}
+            catch(\RuntimeException){$unsupported[$row['item']]=true;continue;}
+            $id=str_replace('minecraft:','',$row['item']);
+            $sell[]=['id'=>'sell:'.$id,'category'=>'sell','label'=>self::label($id),
+                'item'=>ItemCodec::encode($item->setCount(1)),'quantity'=>1,'price'=>$row['price']];
+        }
+        $this->catalogues=['shop'=>['revision'=>1,'entries'=>$buy],
+            'sell'=>['revision'=>1,'entries'=>$sell],'categories'=>$categoryList];
+        if($unsupported!==[]){
+            $this->core->getLogger()->warning('Shop Java: productos omitidos porque RyzeMP no incluye los objetos: '.implode(', ',array_keys($unsupported)));
+        }
+        $this->store->replace('shop-catalogue',$this->catalogues);
+        $this->store->flush();
+        $this->freshCatalogue=false;
+    }
+
+    private static function supportedItem(string $identifier) : Item{
+        // Bedrock Java uses the current item identifier; RyzeMP still exposes the older alias.
+        if($identifier==='minecraft:glistering_melon_slice'){
+            $identifier='minecraft:glistering_melon';
+        }
+        try{return DefaultCatalogue::material($identifier);}
+        catch(\RuntimeException $notRegistered){
+            // RyzeMP exposes some obtainable blocks only as VanillaBlocks entries.
+            // Preserve the original item form, not a surrogate, for piston/observer/dropper.
+            $blockName=strtoupper(str_replace('minecraft:','',$identifier));
+            try{$block=\pocketmine\block\VanillaBlocks::$blockName();}
+            catch(\Throwable){throw $notRegistered;}
+            return $block->asItem();
+        }
+    }
+
+    private static function label(string $id) : string{
+        return ucwords(str_replace(['_','-'],[' ',' '],$id));
+    }
+
+    private function categories() : array{
+        $categories=$this->catalogues['categories']??[];
+        if(!is_array($categories)){$categories=[];}
+        foreach($this->entries('shop') as $entry){
+            $id=$entry['category']??'custom';
+            if(!is_string($id)){$id='custom';}
+            if(!in_array($id,array_column($categories,'id'),true)){
+                $categories[]=['id'=>$id,'name'=>self::label($id)];
+            }
+        }
+        return $categories;
+    }
+
+    /** One native inventory throughout category selection and page navigation. */
+    /** Categories and products reuse one InvMenu container throughout navigation. */
+    private function openCatalog(Player $p,?string $selected=null,int $page=0,int $categoryPage=0) : void{
+        if(!$this->available($p)){return;}
+        $categories=$this->categories();
+        if($categories===[]){$p->sendMessage('§eNo hay productos en la tienda.');return;}
+        $categoryPage=max(0,min($categoryPage,(int)max(0,ceil(count($categories)/7)-1)));
+        $visible=array_slice($categories,$categoryPage*7,7);
+        if($selected===null || !in_array($selected,array_column($categories,'id'),true)){
+            $selected=$visible[0]['id'];
+        }
+        $entries=array_values(array_filter($this->entries('shop'),
+            static fn(array $row):bool=>($row['category']??'custom')===$selected));
+        $pages=max(1,(int)ceil(count($entries)/18));
+        $page=max(0,min($page,$pages-1));
+        $revision=$this->catalogues['shop']['revision'];
+        $balance=$this->core->getFactionManager()->state()->balance(FactionManager::uuid($p));
+        $items=[];
+        $items[4]=DefaultCatalogue::material('emerald')->setCustomName('§r§l§5LEGENDS §8| §fSHOP')
+            ->setLore(['§r§7Balance: §a$'.number_format($balance),
+                '§r§7Categoria: §f'.self::label($selected),
+                '§r§7Pagina: §f'.($page+1).'/'.$pages]);
+        $iconIds=['blocks'=>'stone','glass'=>'glass','decoration'=>'flower_pot','traps'=>'cobweb',
+            'redstone'=>'redstone','base'=>'chest','pvp'=>'diamond_sword','farming'=>'wheat','custom'=>'paper'];
+        foreach($visible as $i=>$category){
+            $slot=10+$i;$active=$category['id']===$selected;
+            try{$icon=DefaultCatalogue::material($iconIds[$category['id']]??'chest');}
+            catch(\Throwable){$icon=DefaultCatalogue::material('paper');}
+            $items[$slot]=$icon->setCustomName(($active?'§r§a§l':'§r§7').$category['name'])
+                ->setLore([$active?'§r§aSeleccionada':'§r§ePulsa para abrir.']);
+            $items[$slot+9]=DefaultCatalogue::material($active?'lime_stained_glass_pane':'gray_stained_glass_pane')->setCustomName(' ');
+        }
+        $items[9]=DefaultCatalogue::material('arrow')->setCustomName('§eCategorias anteriores');
+        $items[17]=DefaultCatalogue::material('arrow')->setCustomName('§eMas categorias');
+        foreach(array_slice($entries,$page*18,18) as $i=>$entry){
+            $item=ItemCodec::decode($entry['item'])->setCount($entry['quantity']);
+            $items[27+$i]=$item->setCustomName('§r§f'.($entry['label']??$item->getName()))
+                ->setLore(['§r§7Cantidad: §f'.$entry['quantity'],
+                    '§r§6Precio: §e$'.number_format($entry['price']),
+                    '§r§ePulsa para comprar.']);
+        }
+        $items[45]=DefaultCatalogue::material('arrow')->setCustomName('§ePagina anterior');
+        $items[48]=DefaultCatalogue::material('diamond_ore')->setCustomName('§aVender todo')
+            ->setLore(['§r§7Vende objetos con precio configurado.']);
+        $items[49]=DefaultCatalogue::material('barrier')->setCustomName('§cCerrar');
+        $items[53]=DefaultCatalogue::material('arrow')->setCustomName('§ePagina siguiente');
+        $this->core->getMenuManager()->catalogue($p,'§l§5LEGENDS §8| §fSHOP',$items,
+            function(Player $viewer,int $slot) use($categories,$visible,$selected,$page,$categoryPage,$entries,$revision):void{
+                if(!$this->available($viewer)){return;}
+                if($slot>=10 && $slot<17 && isset($visible[$slot-10])){
+                    $this->openCatalog($viewer,$visible[$slot-10]['id'],0,$categoryPage);return;
+                }
+                if($slot===9 && $categoryPage>0){$this->openCatalog($viewer,null,0,$categoryPage-1);return;}
+                if($slot===17 && ($categoryPage+1)*7<count($categories)){
+                    $this->openCatalog($viewer,null,0,$categoryPage+1);return;
+                }
+                if($slot===45){$this->openCatalog($viewer,$selected,$page-1,$categoryPage);return;}
+                if($slot===53){$this->openCatalog($viewer,$selected,$page+1,$categoryPage);return;}
+                if($slot===48){$this->sellAll($viewer);$this->openCatalog($viewer,$selected,$page,$categoryPage);return;}
+                if($slot<27 || $slot>44){return;}
+                if($revision!==$this->catalogues['shop']['revision']){
+                    $this->openCatalog($viewer,$selected,$page,$categoryPage);return;
+                }
+                $entry=$entries[$page*18+$slot-27]??null;
+                if($entry!==null){$this->trade($viewer,'shop',$entry,$revision);}
+            },scope:'shop:shop');
+    }
+
+    /** Existing delivery outbox debits exact unmodified inventory items once. */
+    public function sellAll(Player $p) : void{
+        if(!$this->available($p)){return;}
+        $debits=[];$total=0;$count=0;
+        foreach($p->getInventory()->getContents() as $stack){
+            if($stack->isNull()){continue;}
+            foreach($this->entries('sell') as $row){
+                $template=ItemCodec::decode($row['item']);
+                if(!$stack->equals($template,true,true)){continue;}
+                $price=$row['price'];$size=$stack->getCount();
+                if(!is_int($price) || $price<1 || $size<1 || $size>intdiv(PHP_INT_MAX,$price)
+                    || $total>PHP_INT_MAX-$price*$size){
+                    $p->sendMessage('§cEl valor de venta es demasiado grande.');return;
+                }
+                $debits[]=clone $stack;
+                $total+=$price*$size;$count+=$size;break;
+            }
+        }
+        if($debits===[]){$p->sendMessage('§eNo tienes objetos vendibles.');return;}
+        $uuid=FactionManager::uuid($p);
+        if($this->core->getFactionManager()->state()->balance($uuid)>PHP_INT_MAX-$total){
+            $p->sendMessage('§cSaldo maximo alcanzado.');return;
+        }
+        $this->core->getDeliveryManager()->queue($uuid,[],debitItems:$debits,credit:$total,
+            messages:['§aVendiste '.$count.' objetos por $'.number_format($total).'.']);
+    }
+
     private function admin(Player $p) : bool{return $p->hasPermission('hardcorefactions.shop.admin') || $this->core->getServer()->isOp($p->getName());}
     public function execute(CommandSender $sender,string $kind,array $args) : bool{
         if(!$sender instanceof Player){$sender->sendMessage('§cEste comando requiere un jugador.');return true;}
         $edit=$args===['edit'];
         if(($args!==[]&&!$edit) || ($edit&&!$this->admin($sender))){$sender->sendMessage('§cUso: /'.$kind.($this->admin($sender)?' [edit]':''));return true;}
-        $this->open($sender,$kind,0,$edit);return true;
+        if($kind==='shop' && !$edit){$this->openCatalog($sender);}
+        else{$this->open($sender,$kind,0,$edit);}return true;
     }
     public function entries(string $kind) : array{return $this->catalogues[$kind]['entries'];}
     private function available(Player $p) : bool{
@@ -58,7 +244,7 @@ final class ChestShopManager{
                 if($edit){
                     if(!$this->admin($p)){return;}
                     if($entry===null){$item=$p->getInventory()->getItemInHand();if($item->isNull()||$item->getNamedTag()->getString('HCF_Staff','')!==''){$p->sendMessage('§cSujeta el objeto que quieres añadir.');return;}
-                        $quantity=$item->getCount();$item->setCount(1);$entry=['id'=>bin2hex(random_bytes(16)),'item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>1];}
+                        $quantity=$item->getCount();$item->setCount(1);$entry=['id'=>bin2hex(random_bytes(16)),'category'=>'custom','item'=>ItemCodec::encode($item),'quantity'=>$quantity,'price'=>1];}
                     $this->edit($p,$kind,$entry,$revision,$page);return;
                 }
                 if($entry!==null){$this->trade($p,$kind,$entry,$revision);}

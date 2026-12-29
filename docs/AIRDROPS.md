@@ -1,6 +1,6 @@
 # AirDrops integrados en HCF
 
-Beta.33 adapta Greek AirDrops a la API de RyzeMP y los servicios del núcleo. No requiere Vital, otro AirDrops ni otra copia de InvMenu. El dispensador compartido conserva nueve espacios; el editor administrativo conserva el cofre doble de 54 espacios. El loot inicial está vacío: no se añaden premios ficticios ni se importa un `loot.yml` externo automáticamente.
+Beta.33 adapta Greek AirDrops a la API de RyzeMP y los servicios del núcleo. No requiere Vital, otro AirDrops ni otra copia de InvMenu. El dispensador compartido conserva nueve espacios; el editor administrativo conserva el cofre doble de 54 espacios. El catálogo inicial ahora contiene ocho premios Vanilla moderados (obsidiana, oro, diamantes, perlas, manzanas, esmeraldas, varas de blaze y mesa de encantamientos). **Solo se instala cuando no existe un registro `airdrop-loot/default` en SQLite**; si un administrador lo dejó vacío o lo modificó, no se repone automáticamente.
 
 | Comando | Resultado |
 | --- | --- |

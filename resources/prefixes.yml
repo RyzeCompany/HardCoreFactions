@@ -4,14 +4,8 @@
 # El permiso desbloquea sin pagar. Si se retira, una compra previa sigue siendo valida.
 # permission es opcional: por defecto se usa hardcorefactions.prefix.<id>.
 # text acepta colores con & o § y debe ocupar una sola linea.
-# Catalogo predeterminado: puedes configurar sus prefijos, precios y permisos.
+# Catalogo predeterminado Legends: puedes configurar nombres, precios y permisos.
 prefixes:
-  nigga:
-    enabled: true
-    text: '&7[&5NIGGA&7]'
-    icon: paper
-    price: 1000
-    permission: hardcorefactions.prefix.nigga
   vip:
     enabled: true
     text: '&7[&1VIP&7]'
@@ -78,7 +72,7 @@ prefixes:
 # Variables: {prefix}, {price}, {status}, {store}. Cada lista reemplaza su lore completo.
 # Los titulos y nombres de los botones se mantienen en messages.yml.
 menu:
-  store: 'store.kirosmc.cc'
+  store: 'store.legendsmc.site'
   states:
     locked: '&cLOCK'
     unlocked: '&aUNLOCK'
